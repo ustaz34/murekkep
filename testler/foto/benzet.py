@@ -254,6 +254,8 @@ def ana(arg=None):
     ç.add_argument("--iplik", type=int, default=2, help="süreç başına iplik")
     ç.add_argument("--kahinsiz", action="store_true", help="okunabilirlik ölçümünü atla (biraz daha hızlı)")
     ç.add_argument("--vitrin", metavar="AD", help="gösterişli tanıtım fotoğrafı (bkz. --liste)")
+    ç.add_argument("--vitrin-en", type=int, default=2016, metavar="PİKSEL", help="vitrin görüntüsünün eni")
+    ç.add_argument("--telefon-ekrani", metavar="RESİM", help="--vitrin telefon: telefonun ekranında görünecek resim")
     ç.add_argument("--liste", action="store_true", help="bütün seçenekleri yazar")
     s = vars(ç.parse_args(arg))
     if s["liste"]:

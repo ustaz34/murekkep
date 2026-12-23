@@ -1,13 +1,14 @@
 #!/usr/bin/env ruby
 # Mürekkep makinesi, Ruby ile. Tarifi belgeler/makine.md dosyasındadır.
 #
-#     ruby --yjit makine.rb ham.img                                uçbirimde çalıştırır
-#     ruby --yjit makine.rb ham.img --kare 60 --cikti ekran.pbm    60 kare yürütür, ekranı yazar
-#     ruby --yjit makine.rb --uyum sinama.img 4000                 uyum sınaması (testler/uyum/OKU.md)
+#     ruby makine.rb ham.img                                uçbirimde çalıştırır
+#     ruby makine.rb ham.img --kare 60 --cikti ekran.pbm    60 kare yürütür, ekranı yazar
+#     ruby makine.rb --uyum sinama.img 4000                 uyum sınaması (testler/uyum/OKU.md)
 #
 # Uçbirimde Ctrl-Q kapatır, Ctrl-D çalışan işi keser; PgDn yaklaşıp aşağı iner, PgUp geri çıkar.
 require "io/console"
 require "zlib"
+Warning[:experimental] = false                  # IO::Buffer sürümlerde hâlâ "deneysel" görünür
 
 # ---------------------------------------------------------------- makine
 
@@ -22,41 +23,31 @@ class Makine
   attr_reader :aygıtlar
 
   def initialize(görüntü, aygıtlar)
-    @w = Array.new(BELLEK / 4, 0)               # bellek, işaretli sözcükler olarak
+    @m = IO::Buffer.new(BELLEK)                 # bellek; sıfırlarla açılır
+    @m.set_string(görüntü)
     @r = Array.new(65536, 0)                    # yazmaçlar
     @yığın = []
-    @pc = @f = @sayaç = 0                       # pc bayt değil sözcük sayar
+    @pc = @f = @sayaç = 0
     @durdu = false
     @aygıtlar = aygıtlar
-    yaz(0, görüntü)
-  end
-
-  # Bellekten bir parçayı dizgi olarak alır; bir dizgiyi belleğe koyar.
-  def oku(yer, boy) = boy > 0 ? @w[yer >> 2..yer + boy - 1 >> 2].pack("l<*").byteslice(yer & 3, boy) : "".b
-
-  def yaz(yer, veri)
-    return if veri.empty?
-    aralık = yer >> 2..yer + veri.bytesize - 1 >> 2
-    parça = @w[aralık].pack("l<*")
-    parça[yer & 3, veri.bytesize] = veri.b
-    @w[aralık] = parça.unpack("l<*")
   end
 
   # 4 adresinde yazılı işe geçer; orada 0 yazıyorsa makine durur.
   def kes(neden)
-    @durdu = @w[1] == 0
+    iş = @m.get_value(:s32, 4)
+    @durdu = iş == 0
     return if @durdu
     @yığın.clear
-    @pc, @f, @r[0] = @w[1] & 65535, 0, neden
+    @pc, @f, @r[0] = 4 * (iş & 65535), 0, neden
   end
 
   # En çok n komut yürütür.
   def yürüt(n)
-    w, r, yığın, pc, f, kalan = @w, @r, @yığın, @pc, @f, n
+    m, r, yığın, pc, f, kalan = @m, @r, @yığın, @pc, @f, n
     while kalan > 0
       kalan -= 1
-      k = w[pc]
-      pc = pc + 1 & 0x1FFFFF
+      k = m.get_value(:s32, pc)
+      pc = pc + 4 & SONU
       a = f + (k >> 8 & 255)
       x = r[f + (k >> 16 & 255)]
       y = k & 128 != 0 ? k >> 24 : r[f + (k >> 24 & 255)]
@@ -64,11 +55,11 @@ class Makine
       when 0                                                              # AYGIT
         b, no = f + (k >> 16 & 255), k >> 24 & 255
         if no == 0 then @durdu = true
-        else r[a] = kırp(@aygıtlar.yanıtla(self, no, x, r[b + 1], r[b + 2]))
+        else r[a] = kırp(@aygıtlar.yanıtla(self, m, no, x, r[b + 1], r[b + 2]))
         end
         break if @durdu
       when 1 then r[a] = k >> 16                                          # AL
-      when 2 then r[a] = w[pc]; pc = pc + 1 & 0x1FFFFF                    # UZUN
+      when 2 then r[a] = m.get_value(:s32, pc); pc = pc + 4 & SONU        # UZUN
       when 3 then r[a] = kırp(x + y)                                      # TOPLA
       when 4 then r[a] = kırp(x - y)                                      # ÇIKAR
       when 5 then r[a] = kırp(x * y)                                      # ÇARP
@@ -84,20 +75,18 @@ class Makine
       when 15 then r[a] = x == y ? 1 : 0                                  # EŞİT
       when 16 then r[a] = x < y ? 1 : 0                                   # KÜÇÜK
       when 17 then r[a] = x <= y ? 1 : 0                                  # ENÇOK
-      when 18 then r[a] = w[(x + y & SONU) >> 2] >> 8 * (x + y & 3) & 255 # OKU
-      when 19                                                             # YAZ
-        yer, sola = (x + y & SONU) >> 2, 8 * (x + y & 3)
-        w[yer] = kırp(w[yer] & ~(255 << sola) | (r[a] & 255) << sola)
-      when 20 then r[a] = w[(x + 4 * y & SONU) >> 2]                      # OKU4
-      when 21 then w[(x + 4 * y & SONU) >> 2] = r[a]                      # YAZ4
-      when 22 then r[a] = w[k >> 16 & 65535]                              # GENELDEN
-      when 23 then w[k >> 16 & 65535] = r[a]                              # GENELE
-      when 24 then pc = pc + (k >> 16) & 0x1FFFFF                         # GİT
-      when 25 then pc = pc + (k >> 16) & 0x1FFFFF if r[a] == 0            # SIFIRSA
-      when 26 then pc = pc + (k >> 16) & 0x1FFFFF if r[a] != 0            # DOLUYSA
+      when 18 then r[a] = m.get_value(:U8, x + y & SONU)                  # OKU
+      when 19 then m.set_value(:U8, x + y & SONU, r[a] & 255)             # YAZ
+      when 20 then r[a] = m.get_value(:s32, x + 4 * y & SONU - 3)         # OKU4
+      when 21 then m.set_value(:s32, x + 4 * y & SONU - 3, r[a])          # YAZ4
+      when 22 then r[a] = m.get_value(:s32, 4 * (k >> 16 & 65535))        # GENELDEN
+      when 23 then m.set_value(:s32, 4 * (k >> 16 & 65535), r[a])         # GENELE
+      when 24 then pc = pc + 4 * (k >> 16) & SONU                         # GİT
+      when 25 then pc = pc + 4 * (k >> 16) & SONU if r[a] == 0            # SIFIRSA
+      when 26 then pc = pc + 4 * (k >> 16) & SONU if r[a] != 0            # DOLUYSA
       when 27, 28                                                         # ÇAĞIR, ÇAĞIRT
         yığın.push(pc, f)
-        pc, f = (k & 31 == 27 ? k >> 16 : x) & 65535, a
+        pc, f = 4 * ((k & 31 == 27 ? k >> 16 : x) & 65535), a
         if yığın.size > 2 * 4096 || f > 65024
           @pc, @f = pc, f
           kes(2)
@@ -110,18 +99,20 @@ class Makine
         pc, f = yığın.pop(2)
       when 30                                                             # KOPYALA
         hedef, kaynak = r[a] & SONU, x & SONU
-        yaz(hedef, oku(kaynak, [r[f + (k >> 24 & 255)], BELLEK - hedef, BELLEK - kaynak].min))
+        boy = [r[f + (k >> 24 & 255)], BELLEK - hedef, BELLEK - kaynak].min
+        m.set_string(m.get_string(kaynak, boy), hedef) if boy > 0
       when 31                                                             # DOLDUR
         hedef = r[a] & SONU
-        yaz(hedef, (x & 255).chr * [0, [r[f + (k >> 24 & 255)], BELLEK - hedef].min].max)
+        boy = [r[f + (k >> 24 & 255)], BELLEK - hedef].min
+        m.clear(x & 255, hedef, boy) if boy > 0
       end
     end
     @pc, @f, @sayaç = pc, f, @sayaç + n - kalan
   end
 
   def künye
-    crc = [@w, @r].map { format("%08x", Zlib.crc32(_1.pack("l<*"))) }
-    [@durdu ? "durdu" : "doldu", @sayaç, *crc, @pc * 4, @f].join(" ")
+    crc = [@m.get_string, @r.pack("l<*")].map { format("%08x", Zlib.crc32(_1)) }
+    [@durdu ? "durdu" : "doldu", @sayaç, *crc, @pc, @f].join(" ")
   end
 end
 
@@ -135,22 +126,22 @@ class Başsız
     @son_kare, @kare, @saklanan = son_kare, 0, "".b
   end
 
-  def yanıtla(m, no, s0, s1, s2)
+  def yanıtla(makine, m, no, s0, s1, s2)
     yer = s0 & SONU
     boy = [0, [s1, BELLEK - yer].min].max
     case no
     when 1
       @kare += 1
-      @resim = m.oku(yer, [512 * 48, BELLEK - yer].min).ljust(512 * 48, "\0")
-      m.durdu = göster
+      @resim = m.get_string(yer, [512 * 48, BELLEK - yer].min).ljust(512 * 48, "\0")
+      makine.durdu = göster
       return saat[0]
     when 2 then return s0.between?(0, 2) ? saat[s0] : 0
     when 3 then return olay
     when 5 then damla(s0, s1, s2)
-    when 7 then sakla(m.oku(yer, boy)) if boy > 0
+    when 7 then sakla(m.get_string(yer, boy)) if boy > 0
     when 8
       konan = @saklanan.byteslice(0, boy)
-      m.yaz(yer, konan)
+      m.set_string(konan, yer) unless konan.empty?
       return konan.bytesize
     when 9 then return 512
     when 10 then $stderr.print((s0 & 255).chr)

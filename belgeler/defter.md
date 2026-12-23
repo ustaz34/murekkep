@@ -93,6 +93,20 @@ zemine kâğıt rengi).
 
 Biçimler: `{x:metin}`, `{x:harf}`, `{x:kesir}`, `{x:onaltılık}`, `{x:roma}`.
 
+## Hat (`hat.kalem`)
+
+Büyük başlıklar resim değildir: `veri/hat/hat.txt`, her harf için kalemin izleyeceği yolu tutar;
+`hat` o yolu kesik uçlu bir kalemle yürür. Kalınlık harfte yazılı değildir, ucun açısından doğar.
+
+| | |
+|---|---|
+| `hat(m, x, y, boy)` | metni yazar; `y` taban çizgisi, `boy` küçük harflerin yüksekliğidir (nokta) |
+| `hat_yaz(m, x, y, boy, önce, süre)` | yolun yalnızca iki an arasını boyar: `süre` her karede büyütülünce yazı kalemden akar; bitince 1 döndürür |
+| `Hat_eni` `Kalem_x` `Kalem_y` | son yazının eni; ucun yeri (1/256 nokta) |
+
+Harfler `Hedef`e, o anki `Desen` ve `Kip` ile boyanır. Kodu 1 … 8 olan harfler süstür: başlık
+altı, köşe, ayraç, yaprak, damla, üç nokta, lale, kırlangıç.
+
 ## Sayfa (`sayfa.kalem`)
 
 | | |
@@ -106,9 +120,15 @@ Biçimler: `{x:metin}`, `{x:harf}`, `{x:kesir}`, `{x:onaltılık}`, `{x:roma}`.
 | `Denetim` | Ctrl ile basılan harf (küçük harf), yoksa 0 |
 | `Zaman` `Geçen` | açılıştan beri ms; önceki kareden beri ms (en çok 100) |
 | `Eğim_x` `Eğim_y` | aygıtın eğimi, 1/10 derece |
-| `düğme(m, x, y, g)` | 22 nokta yüksek düğme çizer; dokunulup kaldırıldıysa 1. Her karede çağrılır |
+| `düğme(m, x, y, g)` | 22 nokta yüksek düğme çizer; dokunulup kaldırıldıysa ya da sekme tuşuyla seçilip giriş tuşuna basıldıysa 1. Her karede çağrılır |
+| `Seçili_düğme` | sekme tuşuyla seçilmiş düğmenin sırası (1 …), yoksa 0; `sayfa()` sıfırlar |
 | `üstünde(x, y, g, b)` | parmak bu kutuda mı |
 | `sor(m, tampon, n)` | okurdan bir satır yazı; vazgeçerse 0 |
+
+Okur durdurma tuşuna basınca ya da bir iş kendini sonsuza dek çağırınca makine `kesildi()` işine
+atlar: yığın boşalır, okur içindekiler sayfasına döner, dolap ve sistem olduğu gibi kalır. Başka
+bir programı kendi içinde çalıştıran uygulama (Kâtip böyledir) önce toparlanmak isterse
+`Kesilince`ye bir iş koyar.
 
 Hareketi kare sayısıyla değil `Geçen` ile ölç: aygıtlar 60 da, 120 de kare gösterebilir.
 Her şey hem **parmakla** hem **klavyeyle** kullanılabilmelidir; hiçbir yer yalnızca klavye ya da
@@ -128,6 +148,16 @@ Dosyalar adı, metni ve boyu olan kayıtlardır; klasör yoktur. `d = dosya("ad"
 türü. `dosya_yaz(ad, metin, boy)` yazar ve kalıcı olarak saklar (ad en çok 23 harf),
 `dosya_sil(ad)` siler; kâğıttan gelen bir dosyanın eski hâli geri gelir. Yazmak ve silmek
 önceki `D_METİN` adreslerini geçersiz kılar.
+
+## Birbirinin içinden
+
+Uygulamalar da iştir; biri ötekini çağırabilir.
+
+| | |
+|---|---|
+| `düzenle(ad)` | dosyayı Kâtip'te açar |
+| `çalıştır(metin, uzun)` | bir programı çalışan sistemin üstüne derler, yürütür, sonra her şeyi eski hâline getirir; derlenemezse yanlışın yerini, yoksa −1 döndürür |
+| `oku(ad)` | dosyayı küçük bir kitap gibi dizer: `= Ad` bölüm açar, `*eğik*`, `_kalın_`; dört boşlukla başlayan satırlar programdır |
 
 ## Yazım kuralları
 

@@ -45,7 +45,7 @@ const KOL = 3, YÜZGEÇ = 6, TÜY = 7, MANTO = 8, KAPAK = 9, YAPRAK = 10, UÇ = 
 
 let Tuval, Tuval_eni, Tuval_sonu, Ölçek;   // ölçek 256 iken bir birim bir noktadır
 let Enine_adım;
-let Yol, Işık, Dip, Kıvrım, Kırışık;       // fırçanın her adımda değişen değerleri
+let Yol, Işık, Kol_tonu, Kıvrım, Kırışık;       // fırçanın her adımda değişen değerleri
 
 const salınım = a => sin(a << 4) >> 8;       // tam tur 256, genlik 256
 
@@ -88,7 +88,7 @@ function boyası(m, t, w) {
   }
   if (k < 640) {                           // kontur, dışında ak bir hale
     if (k >= 0) return 255;
-    return m < YÜZGEÇ && Dip > 242 ? -1 : 0;
+    return m < YÜZGEÇ && Kol_tonu > 242 ? -1 : 0;
   }
   if (m < YÜZGEÇ) {
     if (m > KOL && s > 1919 && s < 5280) {                      // vantuzlar
@@ -96,7 +96,7 @@ function boyası(m, t, w) {
       k = f * f + k * k;
       if (k < 12000) return k > 6800 || k < 900 ? 255 : 0;
     }
-    return oyma(Dip + ((y - g) * 230 >> 8), (s * 7 >> 2) + y * 2);
+    return oyma(Kol_tonu + ((y - g) * 230 >> 8), (s * 7 >> 2) + y * 2);
   }
   if (m === MANTO) {
     f = (s * 13 >> 5) + (salınım((t >> 1) + (s >> 4)) >> 2) + (salınım(t + 60) >> 4);
@@ -157,7 +157,7 @@ function şerit(m, n, ayna) {
       if (w > 0) {
         const x = eğri(0, u), y = eğri(1, u), nx = böl(-dy << 16, l), ny = böl(dx << 16, l);
         Yol = s >> 4;
-        Dip = 46 + (büyüğü(y - 480 * 256, 0) * 85 >> 14) + büyüğü(330 - (Yol >> 1), 0);
+        Kol_tonu = 46 + (büyüğü(y - 480 * 256, 0) * 85 >> 14) + büyüğü(330 - (Yol >> 1), 0);
         Kıvrım = salınım(Yol * 9 >> 5);
         Kırışık = salınım((Yol * 9 >> 5) + 64);
         kesit(m, x, y, nx, ny, w);

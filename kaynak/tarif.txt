@@ -90,6 +90,8 @@ Son ikisinde uzunluk 0 ya da eksiyse bir şey olmaz; bellekten taşan kısım ya
 
 _7. Aygıtlar._ AYGIT'ın soruları r[b], r[b + 1], r[b + 2]'dedir; onlara s, t, u diyelim. Bilinmeyen aygıt 0 der. Yalnızca 1 ve 3 olsa da bilgisayar açılır.
 
+*Ekran, saat, ses:*
+
      0 DUR     makine durur
      1 EKRAN   s adresindeki resmi göster, 1/60 saniye
                bekle; açılıştan beri geçen milisaniye
@@ -99,6 +101,9 @@ _7. Aygıtlar._ AYGIT'ın soruları r[b], r[b + 1], r[b + 2]'dedir; onlara s, t,
      3 OLAY    bekleyen ilk olay, yoksa 0
      4 SES     s adresindeki t sözcüğü çal, saniyede
                22 050; kuyrukta kaç örnek beklediği
+
+*Kâğıt, dolap, klavye:*
+
      5 DAMLA   kâğıda, (s, t) noktasına u çaplı damla;
                birim 1/100 mm, eksi çap ak; u = 0:
                s × t boyundaki kâğıdı çıkar

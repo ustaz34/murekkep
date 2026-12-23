@@ -10,7 +10,7 @@ import { izdüşüm, uygula, dikdörtgen, matris } from './izdusum.js';
 import { sözcük, sayı } from './diller.js';
 import { hareketAz, renkler } from './olcu.js';
 
-const YETER_GÖZE = 2.1;        // göze başına en az bu kadar piksel yoksa okumaya değmez
+const YETER_GÖZE = 2;          // göze başına bundan az piksel varsa okumaya değmez
 const UNUTMA = 700;            // görünmeyen yaprağın çerçevesi bu kadar ms sonra silinir
 const KÂĞIT = '#f7f2e7';       // fotoğraf kâğıdın karasında da ak kâğıtlı gösterilir
 const İZCİ_ALANI = 1.28e6;     // izcinin baktığı karenin pikselleri; gözler bundan küçükte seçilmez

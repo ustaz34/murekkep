@@ -75,6 +75,14 @@ _KN = {}
 
 
 def degerlendir(C, T, N, esik, D=0.75):
+    """İki biçimden iyisi: (a) en uzun saklanan bağlamda ham sayımlar, (b) yalnızca en üst
+    düzeyde (N−1 harf) ham sayımlar. (a) budanmış, (b) budanmamış modellerde iyi sonuç verir."""
+    a = _degerlendir(C, T, N, esik, D, True)
+    b = _degerlendir(C, T, N, esik, D, False)
+    return min(a, b)
+
+
+def _degerlendir(C, T, N, esik, D, ust_ham):
     """esik: tek sayı ya da bağlam uzunluğu 2, 3, … için eşikler listesi."""
     if N not in _KN: _KN[N] = kn_sayimlari(C, N)
     K = _KN[N]
@@ -87,12 +95,13 @@ def degerlendir(C, T, N, esik, D=0.75):
     top = 0.0; m = 0
     for d in T:
         for i in range(1, len(d)):
+            L = 0                                  # saklanan en uzun bağlam
+            while L + 1 < N and i - (L + 1) >= 0 and tuple(d[i - L - 1:i]) in sakla[L + 1]: L += 1
             p = 1 / 32
-            for n in range(N):
-                if i - n < 0: break
+            for n in range(L + 1):
                 b = tuple(d[i - n:i])
-                if b not in sakla[n]: break
-                c = K[n][b]; tt = sum(c.values()); u = len(c)
+                c = (C if (n == L if ust_ham else n == N - 1) else K)[n][b]
+                tt = sum(c.values()); u = len(c)
                 p = (max(c.get(d[i], 0) - D, 0) + D * u * p) / tt
             top -= math.log2(p); m += 1
     return top / m, bayt, girdi, baglam
@@ -140,7 +149,7 @@ def ana():
         print(f"  bağlam {N - 1} harf: {b:.4f} bit/harf, {by / 1024:.0f} KB ({g} girdi)", flush=True)
     print(f"{A.butce:.0f} bayt bütçeyle (bağlam uzunluğuna göre eşikler aranarak):")
     en = None
-    E2 = (1, 12, 48, 192); E3 = (24, 96, 400, 1600); E4 = (200, 800, 10 ** 9)
+    E2 = (1, 4, 12, 24, 48); E3 = (200, 800, 1600, 3200, 10 ** 9); E4 = (1600, 10 ** 9)
     for e2 in E2:
         for e3 in E3:
             for e4 in E4:
