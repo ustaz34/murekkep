@@ -17,7 +17,7 @@ import { metne } from '../js/harfler.js';
 import { TR } from '../okuyucu/sozler.js';
 import { pdfYap } from '../okuyucu/pdf.js';
 import { bağla } from '../okuyucu/araclar/bagla.mjs';
-import { bastır, kâğıtBiçimi, damlalarıSıkıştır } from '../okuyucu/araclar/bas.mjs';
+import { bastır, bölümler, kâğıtBiçimi, damlalarıSıkıştır } from '../okuyucu/araclar/bas.mjs';
 import { hurufatOku, yazıTipi, SİMGE } from '../okuyucu/araclar/hurufat.mjs';
 import { sekmeSimgesi, uygulamaSimgesi } from '../okuyucu/araclar/resim.mjs';
 
@@ -64,6 +64,7 @@ const gömülü = JSON.stringify({
   görüntü: (sıkı ? deflateRawSync(görüntü, { level: 9 }) : görüntü).toString('base64'), sıkı,
   wasm: readFileSync(join(KÖK, 'okuyucu/makine.wasm')).toString('base64'),
   hat: readFileSync(join(KÖK, 'veri/hat/hat.txt'), 'utf8').replace(/^#.*\n/gm, ''), biçim, üstlük,
+  bölümler: bölümler().map(({ ad, ne }) => [ad, ne.replaceAll("'", '’')]),
 }).replaceAll('<', '\\u003c');
 
 const kaçış = (s) => s.replace(/[&<>"]/g, (h) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[h]);

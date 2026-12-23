@@ -29,19 +29,25 @@ function matbaayıKur() {
     try {
       return new Başsız(sistemiDerle({ ek: dosyalar, uygulama: 'matbaa', sessiz: true }));
     } catch (e) {
-      const ad = e.kalemHatası?.ileti.match(/^"(.+)" burada bilinmiyor/)?.[1];
+      const ad = e.kalemHatası?.ileti.match(/^"(.+)" (burada bilinmiyor|hiç değer almamış)/)?.[1];
       const yol = ad && adaylar.find((y) => !çekirdek.has(y) && !dosyalar.includes(y)
-        && new RegExp(`^(iş ${ad}\\(|${ad} = |sabit .*\\b${ad} = )`, 'm').test(readFileSync(y, 'utf8')));
+        && new RegExp(`^(iş ${ad}\\(|${ad} = |sabit (.*, )?${ad} = )`, 'm').test(readFileSync(y, 'utf8')));
       if (!yol) throw e;
       dosyalar.unshift(yol);
     }
   }
 }
 
+// Defterin bölümleri, içindekiler sayfasındaki sırayla: [{ ad, ne, iş }, …]
+export function bölümler() {
+  const liste = [...readFileSync(join(KÖK, 'kaynak/icindekiler.kalem'), 'utf8').matchAll(/^ {4}"(.+?)", "(.+?)", (\S+?)[,\]]/gm)];
+  if (!liste.length) throw new Error('kaynak/icindekiler.kalem: bölümler bulunamadı');
+  return liste.map(([, ad, ne, iş]) => ({ ad, ne, iş }));
+}
+
 // Görüntüyü açar, kapağı geçer, içindekilerden Matbaa'ya girip düğmesine basar.
 function görüntüyüAç(görüntü) {
-  const bölümler = readFileSync(join(KÖK, 'kaynak/icindekiler.kalem'), 'utf8').matchAll(/^ {4}"(.+?)", ".*", (\S+?)[,\]]/gm);
-  const kaçıncı = [...bölümler].findIndex(([, ad, iş]) => ad === 'Matbaa' && iş !== 'boş_sayfa');
+  const kaçıncı = bölümler().findIndex(({ ad, iş }) => ad === 'Matbaa' && iş !== 'boş_sayfa');
   if (kaçıncı < 0) throw new Error('içindekilerde Matbaa yok');
   const b = new Başsız(new Uint8Array(görüntü));
   b.senaryo('bekle 130; tuş giriş; bekle 150');

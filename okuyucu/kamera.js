@@ -6,6 +6,7 @@ const İSTEK = {
   facingMode: { ideal: 'environment' },
   width: { ideal: 3840 }, height: { ideal: 2160 },
   frameRate: { ideal: 30 },
+  resizeMode: 'none',                      // kırpılmasın, küçültülmesin
 };
 export const EN_ÇOK_ALAN = 14e6;           // işlenecek en büyük resim (piksel)
 
@@ -15,17 +16,20 @@ const NEDENLER = {
 };
 
 export class Kamera {
-  constructor(video) { this.video = video; }
+  constructor(video) { this.video = video; this.açılış = 0; }
 
-  // Açılamazsa nedenini fırlatır: izinYok, kameraYok, kameraMeşgul, güvensiz
+  // Açılamazsa nedenini fırlatır: izinYok, kameraYok, kameraMeşgul, güvensiz. Açılırken kapatılmışsa
+  // ya da yeniden açılmışsa "geçti" fırlatır; o görüntü açık bırakılmaz.
   async aç() {
+    const açılış = ++this.açılış;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error(isSecureContext ? 'kameraYok' : 'güvensiz');
     let akış;
     try {
       akış = await navigator.mediaDevices.getUserMedia({ audio: false, video: İSTEK });
     } catch (e) {
-      throw new Error(NEDENLER[e.name] ?? 'kameraYok');
+      throw new Error(açılış === this.açılış ? NEDENLER[e.name] ?? 'kameraYok' : 'geçti');
     }
+    if (açılış !== this.açılış) { akış.getTracks().forEach((t) => t.stop()); throw new Error('geçti'); }
     this.akış = akış;
     this.iz = akış.getVideoTracks()[0];
     const y = this.iz.getCapabilities?.() ?? {};
@@ -37,9 +41,12 @@ export class Kamera {
     if (!this.fotoğrafçı && w?.max * h?.max > 9e6) {
       await this.iz.applyConstraints({ width: { ideal: Math.min(4096, w.max) }, height: { ideal: Math.min(4096, h.max) }, frameRate: { ideal: 30, min: 15 } }).catch(() => {});
     }
+    if (açılış !== this.açılış) throw new Error('geçti');
     this.video.srcObject = akış;
     await this.video.play().catch(() => {});
-    if (!this.video.videoWidth) await new Promise((r) => this.video.addEventListener('loadeddata', r, { once: true }));
+    if (!this.video.videoWidth) await Promise.race([new Promise((r) => this.video.addEventListener('loadeddata', r, { once: true })), bekle(5000)]);
+    if (açılış !== this.açılış) throw new Error('geçti');
+    if (!this.video.videoWidth) { this.kapat(); throw new Error('kameraMeşgul'); }
   }
 
   get açık() { return !!this.akış; }
@@ -47,6 +54,7 @@ export class Kamera {
   get boy() { return this.video.videoHeight; }
 
   kapat() {
+    this.açılış++;
     this.akış?.getTracks().forEach((t) => t.stop());
     this.akış = this.iz = this.fotoğrafçı = null;
     this.video.srcObject = null;
@@ -75,6 +83,7 @@ export class Kamera {
   get fotoğrafÇekebilir() { return !!this.fotoğrafçı && !this.fotoğrafBozuk; }
 }
 
+const bekle = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const süreli = (söz, ms) => Promise.race([söz, new Promise((_, r) => setTimeout(() => r(new Error('zaman doldu')), ms))]);
 
 const işçiÇizer = typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function';

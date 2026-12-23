@@ -39,7 +39,7 @@ async function üstlüğüAç(metin) {
 
 const dolap = new Dolap(), ses = new Ses(bul('#hoparlör-işçisi').textContent);
 const okumaMetni = bul('#okuma-işçisi').textContent;
-let kapak = null, sonGörüntü = null;
+let kapak = null, sonGörüntü = null, açılıyor = false;
 
 const okuma = new Okuma(bul('#okuma'), okumaMetni, gömülü.biçim);
 const matbaa = new Matbaa(bul('#baskı'), { kapanınca: () => makine.odaklan() });
@@ -60,9 +60,9 @@ addEventListener('popstate', () => {
 
 // ---------------------------------------------------------------- açılış
 
-// Bilgisayarı perde arkasında açar, kâğıdın noktalarından ekranını yapar.
-async function bilgisayarıAç(veri, { levhalar, noktalar }) {
-  ses.başlat();
+// Bilgisayarı perde arkasında açar, kâğıdın noktalarından ekranını yapar. sahne(): geçişte uçacak
+// levhalar ve noktalar (gecis.js)
+async function bilgisayarıAç(veri, sahne) {
   sonGörüntü = veri;
   git('makine');
   const kap = bul('#makine');
@@ -73,30 +73,40 @@ async function bilgisayarıAç(veri, { levhalar, noktalar }) {
     await makine.bilgisayar.kur(veri);
     return makine.bilgisayar.ilkResim();
   })();
-  await geçiş({
-    levhalar, noktalar, hazır, yer: makine.y,
-    başlarken: () => { kapak.kap.classList.add('soluyor'); requestAnimationFrame(() => kap.classList.remove('geliyor')); if (okuma.açık) okuma.kapat(); },
-  });
+  const başlarken = () => { kapak.kap.classList.add('soluyor'); requestAnimationFrame(() => kap.classList.remove('geliyor')); if (okuma.açık) okuma.kapat(); };
+  try {
+    await geçiş({ ...await sahne(), hazır, yer: makine.y, başlarken });
+  } catch (e) {
+    // Geçiş bir süstür: aksarsa bilgisayar yine açılır.
+    console.error(e);
+    başlarken();
+    await hazır;
+  }
   kapak.gizle();
   makine.bilgisayar.başlat();
 }
 
-// Kapaktaki kâğıttan açılış
-async function kapaktanAç(veri) {
-  if (makine.açık) return;
-  const { biçim, üstlük } = gömülü, tuval = document.createElement('canvas'), k = kapak.a4.getBoundingClientRect();
-  tuval.width = kapak.tuval.width;
-  tuval.height = kapak.tuval.height;
-  tuval.getContext('2d').drawImage(kapak.tuval, 0, 0);
-  const köşe = (x, y, en, boy) => dikdörtgen(en, boy).map(([a, b]) => ({ x: x + a, y: y + b }));
-  await bilgisayarıAç(veri, {
-    levhalar: [{ tuval, nereden: köşe(k.left, k.top, k.width, k.height), nereye: köşe(0, 0, 1, 1) }],
-    noktalar: () => {
-      const { en, boy } = haritaBoyu(biçim), { çap } = kapak.kâğıt, n = gözeNoktaları(biçim, 0, 0, en, boy, (x, y) => çap[y * en + x] / biçim.göze);
-      for (let i = 0; i < üstlük.length; i += 3) n.push(üstlük[i] / KÂĞIT_ENİ, üstlük[i + 1] / KÂĞIT_BOYU, üstlük[i + 2] / KÂĞIT_ENİ);
-      return n;
-    },
-  });
+// Kapaktaki kâğıttan açılış. al(): bilgisayarın baytları
+async function kapaktanAç(al) {
+  if (açılıyor || makine.açık) return;
+  açılıyor = true;
+  ses.başlat();                             // tarayıcı sesi ancak dokunuşun içinde açar
+  try {
+    const { biçim, üstlük } = gömülü, veri = await al();
+    if (!veri) return;
+    const köşe = (x, y, en, boy) => dikdörtgen(en, boy).map(([a, b]) => ({ x: x + a, y: y + b }));
+    await bilgisayarıAç(veri, async () => {
+      const tuval = await kapak.levha(), k = kapak.a4.getBoundingClientRect();
+      return {
+        levhalar: [{ tuval, nereden: köşe(k.left, k.top, k.width, k.height), nereye: köşe(0, 0, 1, 1) }],
+        noktalar: () => {
+          const { en, boy } = haritaBoyu(biçim), { çap } = kapak.kâğıt, n = gözeNoktaları(biçim, 0, 0, en, boy, (x, y) => çap[y * en + x] / biçim.göze);
+          for (let i = 0; i < üstlük.length; i += 3) n.push(üstlük[i] / KÂĞIT_ENİ, üstlük[i + 1] / KÂĞIT_BOYU, üstlük[i + 2] / KÂĞIT_ENİ);
+          return n;
+        },
+      };
+    });
+  } finally { açılıyor = false; }
 }
 
 // Fotoğraftan açılış
@@ -113,7 +123,7 @@ async function kâğıdıOku(dosyalar) {
   // Yaprakların kâğıttaki yeri; başka boydaki yapraklar kâğıdın ortasına dizilir.
   const biçim = m === gömülü.biçim.m && n === gömülü.biçim.n ? gömülü.biçim
     : { m, n, ara, göze, sol: (KÂĞIT_ENİ - (2 * S + ara) * göze) / 2, üst: (KÂĞIT_BOYU - (2 * T + ara) * göze) / 2 };
-  await bilgisayarıAç(sonuç.veri, {
+  await bilgisayarıAç(sonuç.veri, () => ({
     levhalar: levhalar.map((l) => ({ tuval: l.tuval, nereden: l.nereden, nereye: yaprakKöşeleri(biçim, l.no) })),
     noktalar: () => {
       const hepsi = [];
@@ -123,14 +133,16 @@ async function kâğıdıOku(dosyalar) {
       }
       return hepsi;
     },
-  });
+  }));
 }
 
 // TARA aygıtı: makine ek bir yaprak istedi. Okunan veri döner; vazgeçilirse null.
 async function yaprakTara() {
   git('okuma');
+  makine.kap.inert = true;
   const sonuç = await okuma.oku({ tür: 1 });
   okuma.kapat();
+  makine.kap.inert = false;
   if (history.state?.yer === 'okuma') history.back();
   makine.odaklan();
   return sonuç?.veri ?? null;
@@ -241,8 +253,8 @@ async function başla() {
     gömülü, veri: gömülüGörüntü, işçi: new İşçi(okumaMetni),
     işler: {
       oku: () => kâğıdıOku(null),
-      dene: async () => kapaktanAç(await gömülüGörüntü()),
-      sonuncu: async () => { const v = await oku('bilgisayar'); if (v) kapaktanAç(v); },
+      dene: () => kapaktanAç(gömülüGörüntü),
+      sonuncu: () => kapaktanAç(() => oku('bilgisayar')),
       sürdür,
     },
   });

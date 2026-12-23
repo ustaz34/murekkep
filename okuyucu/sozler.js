@@ -26,15 +26,7 @@ export const TR = {
   'sözlük': [['a.', 'Yazı yazmaya, baskı yapmaya yarayan renkli sıvı.'], ['sf.', 'Birden çok parçadan oluşan, birleşik.']],
 
   'içindekiler.başlık': 'İçindekiler',
-  'içindekiler': [
-    ['Kâtip', 'yazı, program ve sistemin kendisi'],
-    ['Hattat', 'kamış kalem, is mürekkebi'],
-    ['Sazende', 'makamlardan taksim'],
-    ['Hezarfen', 'Galata’dan Üsküdar’a uçuş'],
-    ['Mangala', 'kırk sekiz taş, on iki kuyu'],
-    ['Meddah', 'kâğıttan bir şair'],
-    ['Matbaa', 'bu bilgisayarı yeniden basar'],
-  ],
+  'içindekiler': {},             // adlar ve sözler defterin kendi içindekiler sayfasından gelir
   'nasıl.başlık': 'Nasıl açılır',
   'nasıl': [
     '_Yazdır._ Bir A4, sıradan bir yazıcı. Kâğıt zaten elindeyse bunu geç.',
@@ -61,6 +53,7 @@ export const TR = {
   'okuma.yaklaş': 'Biraz yaklaş.',
   'okuma.sabit': 'Güzel. Sabit tut.',
   'okuma.netleş': 'Net değil; biraz sabit tut.',
+  'okuma.seçemiyor': 'Noktaları seçemiyorum. Aydınlık bir yere geç; kâğıt parlamasın.',
   'okuma.çekiliyor': 'Kıpırdama, çekiyorum…',
   'okuma.birDaha': 'Bir yaprak daha yeter.',
   'okuma.eksikler': '{n} yaprak daha gerek.',
@@ -68,6 +61,8 @@ export const TR = {
   'okuma.bakıyor': 'Fotoğrafa bakıyorum…',
   'okuma.bitti': 'Tamam. Açılıyor.',
   'okuma.bulunamadı': 'Bu fotoğrafta yaprak bulamadım. Kâğıdın tamamı görünsün, biraz daha yakından çek.',
+  'okuma.küçük': 'Kâğıdı gördüm ama noktaları çok küçük çıkmış. Daha yakından çek; yaprakları tek tek çekmek de olur.',
+  'okuma.seçemedim': 'Kâğıdı gördüm ama noktalarını seçemedim. Aydınlık bir yerde, kıpırdatmadan çek.',
   'okuma.yetmedi': 'Okuduğum aklımda, ama {n} yaprak daha gerek. Bir fotoğraf daha çek.',
   'okuma.başkaTür': 'Bu yaprakta bir dosya var, bilgisayar değil. Bilgisayarın kâğıdını göster.',
   'okuma.bilgisayar': 'Bu bir bilgisayar kâğıdı; burada ek yaprak okunur.',
@@ -81,6 +76,8 @@ export const TR = {
   'okuma.sürükle': 'Dosyayı bu sayfaya bırakabilirsin de.',
   'yer.0': 'Sol üstteki', 'yer.1': 'Sağ üstteki', 'yer.2': 'Sol alttaki', 'yer.3': 'Sağ alttaki', 'yer.n': '{n}.',
   'yer.durum': '{n}. yaprak: yüzde {yüzde}',
+
+  'geçiş.derliyor': 'Kendini kâğıttan derliyor…',
 
   'makine.ad': 'Makine',
   'makine.dur': 'Dur',
@@ -141,15 +138,18 @@ export const EN = {
   'sözlük': [['Turkish, n.', 'The coloured liquid used for writing and printing; ink.'], ['adj.', 'Made of many parts; compound.']],
 
   'içindekiler.başlık': 'Contents',
-  'içindekiler': [
-    ['Kâtip', 'writing, programs, the system itself'],
-    ['Hattat', 'a reed pen and lampblack ink'],
-    ['Sazende', 'improvises in Turkish modes'],
-    ['Hezarfen', 'a flight over the Bosphorus'],
-    ['Mangala', 'forty-eight stones, twelve pits'],
-    ['Meddah', 'a poet made of paper'],
-    ['Matbaa', 'prints this computer again'],
-  ],
+  'içindekiler': {
+    'Kâtip': 'writing, programs, the system itself',
+    'Hattat': 'a reed pen and lampblack ink',
+    'Sazende': 'improvises in Turkish modes',
+    'Hezarfen': 'a flight over the Bosphorus',
+    'Mangala': 'forty-eight stones, twelve pits',
+    'Meddah': 'a poet made of paper',
+    'Matbaa': 'prints this computer again',
+    'Örnekler': 'short programs to read and change',
+    'Kılavuz': 'learn Kalem, its language',
+    'Önsöz': 'a few words from the paper',
+  },
   'nasıl.başlık': 'How it boots',
   'nasıl': [
     '_Print it._ One A4 sheet, any printer. If you are holding the paper already, skip this.',
@@ -176,6 +176,7 @@ export const EN = {
   'okuma.yaklaş': 'Move a little closer.',
   'okuma.sabit': 'Good. Hold it there.',
   'okuma.netleş': 'It is blurry; hold still for a moment.',
+  'okuma.seçemiyor': 'I cannot make out the dots. Find more light, and avoid glare.',
   'okuma.çekiliyor': 'Hold still, taking a picture…',
   'okuma.birDaha': 'One more leaf is enough.',
   'okuma.eksikler': '{n} more leaves needed.',
@@ -183,6 +184,8 @@ export const EN = {
   'okuma.bakıyor': 'Looking at the photo…',
   'okuma.bitti': 'Done. Booting.',
   'okuma.bulunamadı': 'I found no leaf in this photo. Show the whole sheet and take it from a bit closer.',
+  'okuma.küçük': 'I can see the sheet, but its dots came out too small. Move closer; one leaf per photo is fine too.',
+  'okuma.seçemedim': 'I can see the sheet but cannot make out its dots. Find more light and hold still.',
   'okuma.yetmedi': 'I remember what I read, but {n} more is needed. Take another photo.',
   'okuma.başkaTür': 'This leaf holds a file, not a computer. Show me the computer’s sheet.',
   'okuma.bilgisayar': 'This is a computer sheet; an extra leaf is expected here.',
@@ -196,6 +199,8 @@ export const EN = {
   'okuma.sürükle': 'You can also drop the file on this page.',
   'yer.0': 'Top left', 'yer.1': 'Top right', 'yer.2': 'Bottom left', 'yer.3': 'Bottom right', 'yer.n': 'No. {n}',
   'yer.durum': 'Leaf {n}: {yüzde} percent',
+
+  'geçiş.derliyor': 'Compiling itself from the paper…',
 
   'makine.ad': 'Machine',
   'makine.dur': 'Stop',
