@@ -27,7 +27,8 @@ iş günlüğe(m): döngü m{0}: aygıt(10, m{0}); m += 1
 iş sına()
     d = dosya("sınanan")
     eğer çalıştır(d[D_METİN], d[D_BOY]) >= 0: günlüğe(TAMPONLAR); aygıt(0)
-    günlüğe("çıktı")`);
+    günlüğe("çıktı")
+    döngü Tutuyor: kare()`);
 
 const kur = (program, dosyalar = {}) => new Başsız(SINAYAN, { saklanan: dolapYap({ sınanan: bayta(program), ...dosyalar }) });
 const günlük = (b) => metne(b.günlük);
@@ -67,7 +68,7 @@ const OKUR = {
 // Metnin söylediği sonuç: bu satırlar da sayfada aynı izi bırakmalı.
 const satırSayısı = (metin) => metin.replace(/^#: .*\n/gm, '').split('\n').length - 1;
 const SONUÇ = {
-  Satranç: () => 'yazı(Daktilo, 0)\n' + Array.from({ length: 33 }, (_, k) => `yaz "${k + 1}. karede ${1 << k | 0 & k} buğday"`).join('\n').replace('33. karede 1 ', '33. karede 0 '),
+  Satranç: () => 'yazı(Daktilo, 0)\n' + Array.from({ length: 33 }, (_, k) => `yaz "${k + 1}. karede ${2 ** k | 0} buğday"`).join('\n'),
   Kedi: () => [8, 7, 6, 5, 4, 3, 2, 1, 0].map((c) => `yaz "Dört ayak üstüne! Kalan can: ${c}"`).join('\n'),
   Bugün: () => 'hat("salı", 40, 270, 44)',                   // sınama makinesinde 22 Aralık 2026
   Ayna: () => 'yaz "Anastas mum satsana"\nyaz "anastas mum satsanA"',
@@ -104,7 +105,7 @@ const ÖRNEK = {
   yılan: 'bekle 30; tuş aşağı; bekle 30; tuş sağ; bekle 30; bas 60 400; bekle 40; kaldır',
   ağaç: 'bekle 90; dokun 100 480; bekle 40',
   kilim: 'bekle 90; dokun 180 200; bekle 90',
-  ebru: 'dokun 180 200; bas 100 300; sürükle 260 300 20; kaldır; bekle 20',
+  ebru: 'bas 180 200; bekle 20; kaldır; bas 100 300; bekle 20; sürükle 260 260 20; kaldır; bekle 5',
   kum: 'bekle 40; bas 180 60; sürükle 240 80 30; kaldır; tut sağ; bekle 30; bırak sağ',
   yaşam: 'bekle 130; bas 100 200; sürükle 260 300 20; kaldır; bekle 20',
   mandelbrot: 'bekle 30; dokun 200 200; bekle 40; tuş sağ; bekle 20',
@@ -156,15 +157,20 @@ test('kılavuz baştan sona çevrilir, her bölüm tek sayfadır, kaldığı yer
   assert.deepEqual(sayfa(b), sayfalar.at(-2), 'kaldığı sayfadan açılmadı');
 });
 
-test('kılavuzda çerçeveye dokununca program çalışır, bitince sayfaya dönülür', () => {
+test('kılavuzda çerçeveye dokununca program çalışır, kalemine dokununca Kâtip açılır', () => {
   const b = new Başsız(sistem('kılavuz', ''), {});
-  b.senaryo('bekle 190; dokun 180 185; bekle 190');            // ilk sayfadaki listeden "İlk Damla"
+  b.senaryo('bekle 190; dokun 180 198; bekle 190');            // ilk sayfadaki listeden "İlk Damla"
   const kitap = sayfa(b), orta = (256 - BAŞLIK) * EN + 180;
   b.senaryo('dokun 100 130; bekle 5');
   const güneş = sayfa(b);
   assert.ok(güneş[orta] && güneş[orta - 85] && !güneş[orta - 95], 'güneş doğmadı');
   b.senaryo('dokun 180 300; bekle 190');
-  assert.deepEqual(sayfa(b), kitap);
+  assert.deepEqual(sayfa(b), kitap, 'program bitince sayfaya dönülmedi');
+  b.senaryo('dokun 326 130; bekle 5');
+  assert.ok(metne(b.saklanan).includes(PROGRAMLAR.get('Güneş').trim()), 'program dolaba konmadı');
+  assert.notDeepEqual(sayfa(b), kitap);
+  b.senaryo('dokun 40 10; bekle 190');
+  assert.deepEqual(sayfa(b), kitap, 'Kâtip kapanınca sayfaya dönülmedi');
 });
 
 test('önsöz tek sayfadır', () => {
