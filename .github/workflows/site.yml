@@ -2,8 +2,6 @@
 # seçilmelidir (Settings → Pages → Source).
 name: Site
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
