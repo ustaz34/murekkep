@@ -62,7 +62,7 @@ function perdeleriKur() {
 // ve mızrabın vuruşuna katılır; çalarken ayrıca süzgeç gerekmez. Yanıt 48 kipin toplamıdır:
 // kipler sekizde bir sekizli arayla dizilir, tohumla hafifçe serpilir. Genlikleri "kipler"
 // metnindeki harflerdir: A 0 dB, sonraki her harf 1,5 dB aşağısı.
-const GÖVDE = 2048, GÖVDE_PAYI = 512;
+const GÖVDE = 2052, GÖVDE_PAYI = 512;                 // 2052 = 57 öbek
 const Gövde = yer(GÖVDE_PAYI + GÖVDE) + GÖVDE_PAYI;
 
 function gövdeKur(kipler, q, tohum) {
@@ -93,9 +93,9 @@ function gövdeKur(kipler, q, tohum) {
 
 // ---------------------------------------------------------------- teller
 
-const ÖBEK = 32;                                      // sesler 32 örneklik öbeklerle üretilir
+const ÖBEK = 36;                                      // sesler 36 örneklik öbeklerle üretilir
 const TEL = 6;                                        // 0 1 ezginin çift teli, 2 3 4 dem, 5 boşta
-const GERİ = 1024, BANT = 4096;                       // telin bandı: geçmişi, yazılacak yeri
+const GERİ = 1024, BANT = 3600;                       // telin bandı: geçmişi, yazılacak yeri
 
 // Bir telin kaydı
 const T_BANT = 0, T_PERDE = 1, T_HEDEF = 2, T_KAYMA = 3, T_BOY = 4, T_H0 = 5, T_H1 = 6, T_H2 = 7;
@@ -126,23 +126,31 @@ function telAyar(s, ince) {
   B[s + T_H2] = kesir(q + d + Boğuk >> 1, g);
 }
 
-// Telin i .. son arasındaki örneklerini üretir, karışıma katar. En sıcak döngü budur.
+// Telin i .. son arasındaki örneklerini üretir, karışıma katar. En sıcak döngü budur; üçer üçer
+// açılmıştır, çünkü a b c üç örnekte bir başa döner. Dem telleri karışımla da titreşir (ETKİ).
 function telYürüt(s, i, son, h0, h1, h2) {
   const y = B[s + T_BANT] + Bant_yeri, o = y - B[s + T_BOY], e = B[s + T_ETKİ], x = Karışım;
-  let b = B[o + i - 1], c = B[o + i - 2], z = 0;
-  for (; i < son; i += 2) {
-    let k = B[x + i];
-    const a = B[o + i];
-    z = kesir(a, h0) + kesir(b, h1) + kesir(c, h2) + kesir(k, e) | 0;
-    B[y + i] = z;
-    B[x + i] = k + z;
-    k = B[x + 1 + i];
-    c = B[o + 1 + i];
-    z = kesir(c, h0) + kesir(a, h1) + kesir(b, h2) + kesir(k, e) | 0;
-    B[y + 1 + i] = z;
-    B[x + 1 + i] = k + z;
-    b = c; c = a;
+  let b = B[o + i - 1], c = B[o + i - 2], a = 0, k = 0, z = 0;
+  if (e) {
+    for (; i < son; i += 3) {
+      k = B[x + i]; a = B[o + i];
+      z = kesir(a, h0) + kesir(b, h1) + kesir(c, h2) + kesir(k, e) | 0;
+      B[y + i] = z; B[x + i] = k + z;
+      k = B[x + 1 + i]; c = B[o + 1 + i];
+      z = kesir(c, h0) + kesir(a, h1) + kesir(b, h2) + kesir(k, e) | 0;
+      B[y + 1 + i] = z; B[x + 1 + i] = k + z;
+      k = B[x + 2 + i]; b = B[o + 2 + i];
+      z = kesir(b, h0) + kesir(c, h1) + kesir(a, h2) + kesir(k, e) | 0;
+      B[y + 2 + i] = z; B[x + 2 + i] = k + z;
+    }
+  } else {
+    for (; i < son; i += 3) {
+      a = B[o + i]; z = kesir(a, h0) + kesir(b, h1) + kesir(c, h2) | 0; B[y + i] = z; B[x + i] += z;
+      c = B[o + 1 + i]; z = kesir(c, h0) + kesir(a, h1) + kesir(b, h2) | 0; B[y + 1 + i] = z; B[x + 1 + i] += z;
+      b = B[o + 2 + i]; z = kesir(b, h0) + kesir(c, h1) + kesir(a, h2) | 0; B[y + 2 + i] = z; B[x + 2 + i] += z;
+    }
   }
+  B[s + T_CAN] += (z < 0 ? -z : z) - B[s + T_CAN] >> 3;
 }
 
 function telÖbek(s) {
@@ -156,33 +164,33 @@ function telÖbek(s) {
     }
     B[s + T_SÜZ] = f;
     B[s + T_VUR] += ÖBEK;
-  }
+  } else if (B[s + T_CAN] < 1024 && !B[s + T_ETKİ]) return;                     // susmuş tel uyur
   let i = 0;
   while (i < ÖBEK) {
     let j = ÖBEK;
     if (B[s + T_PERDE] !== B[s + T_HEDEF] || B[s + T_OYNAK] || B[s + T_TİTREK] + 128 >> 8) {
-      if (i < 16) j = i + 16;                         // perde kayıyor ya da titriyor
+      if (i < 18) j = i + 18;                         // perde kayıyor ya da titriyor
       const h = B[s + T_KAYMA];
       B[s + T_PERDE] += arada(B[s + T_HEDEF] - B[s + T_PERDE], -h, h);
-      B[s + T_EVRE] += 18;                            // saniyede altı titreyiş
+      B[s + T_EVRE] += 20;                            // saniyede altı titreyiş
       B[s + T_TİTREK] += (B[s + T_OYNAK] << 7) - B[s + T_TİTREK] >> 7;          // giderek genişler
       telAyar(s, B[s + T_PERDE] + (kesir(B[s + T_TİTREK], sin(B[s + T_EVRE])) >> 7) + B[s + T_AYRI]);
     }
     let h0 = B[s + T_H0], h1 = B[s + T_H1], h2 = B[s + T_H2];
-    if (B[s + T_SÖN]) {                               // mızrap değdi: eski ses bir tur kısılır
-      if (B[s + T_SÖN] < j - i) j = i + B[s + T_SÖN];
-      B[s + T_SÖN] -= j - i;
+    const n = B[s + T_SÖN];
+    if (n) {                                          // mızrap değdi: eski ses bir tur kısılır
+      if (n < j - i) j = i + n;
+      B[s + T_SÖN] = n - (j - i);
       const k = B[s + T_KALAN];
       h0 = kesir(h0, k); h1 = kesir(h1, k); h2 = kesir(h2, k);
     }
     telYürüt(s, i, j, h0, h1, h2);
     i = j;
   }
-  B[s + T_CAN] = B[B[s + T_BANT] + Bant_yeri + ÖBEK - 1];
 }
 
 // t telini "ince" perdesinde çeker. şiddet 0 .. 255; oynak: sesin kıvrımı, 1/256 koma (eksiyse
-// önce pese iner, sonra tize döner); gecik: vuruş kaç örnek sonra başlasın (32'nin katı).
+// önce pese iner, sonra tize döner); gecik: vuruş kaç örnek sonra başlasın (ÖBEK'in katı).
 export function telÇek(t, ince, şiddet, oynak, gecik) {
   const s = Teller + t * TEL_BOYU;
   if (Susan >> t & 1) return;
@@ -193,7 +201,7 @@ export function telÇek(t, ince, şiddet, oynak, gecik) {
   B[s + T_TİTREK] = 0;
   B[s + T_EVRE] = 0;
   telAyar(s, ince + B[s + T_AYRI]);
-  B[s + T_SÖN] = B[s + T_BOY] + 3 & -2;
+  B[s + T_SÖN] = ((B[s + T_BOY] + 4) / 3 | 0) * 3;
   B[s + T_VUR] = -gecik;
   B[s + T_SÜZ] = 0;
   B[s + T_EN] = Dar + (B[s + T_BOY] * Oran >> 8) + rastgele(3) + 1;
@@ -201,7 +209,7 @@ export function telÇek(t, ince, şiddet, oynak, gecik) {
   B[s + T_PARLAK] = Uç + şiddet * 150;
 }
 
-// Çalan teli çekmeden başka perdeye kaydırır; hız: 16 örnekte kaç 1/256 koma.
+// Çalan teli çekmeden başka perdeye kaydırır; hız: 18 örnekte kaç 1/256 koma.
 export function telKaydır(t, ince, hız) {
   const s = Teller + t * TEL_BOYU;
   B[s + T_HEDEF] = ince;
@@ -213,20 +221,20 @@ export function telKaydır(t, ince, hız) {
 // Küçük bir kubbe: yarım hızda dönen tek halka. Bant hep geriye doğru yürür; bir yere yazılan
 // örnek, n adım sonra n ilerideki yerden okunur. Süzgeçlerin bant üzerindeki yerleri:
 //   0+41, 42+73, 116+107 geçirgen | 224+313 bekleyen | 538+283 geçirgen | 822+401 bekleyen
-const YANKI = 1224, YANKI_YOLU = 4096;
+const YANKI = 1224, YANKI_YOLU = 3600;
 const Yankı = yer(YANKI + YANKI_YOLU);
 let Yankı_yeri = 0, Yankı_loş = 0, Yankı_önce = 0, Çıkış_tabanı = 0, Kubbe = 0;
 
 // Tavana yaklaşan sesi yumuşakça büker: hiçbir örnek ±32767'yi aşamaz.
 function kırp(x) {
-  if (x > 20000) { x = arada(x - 20000, 0, 25534); return 20000 + x - (x * x / 51068 | 0); }
-  if (x < -20000) { x = arada(-20000 - x, 0, 25534); return -20000 - x + (x * x / 51068 | 0); }
+  if (x > 16383) { x = arada(x - 16384, 0, 32766); return 16384 + x - (x * x >> 16); }
+  if (x < -16384) { x = arada(-16384 - x, 0, 32766); return (x * x >> 16) - 16384 - x; }
   return x;
 }
 
 function yankıla(t) {
-  if (Yankı_yeri < 16) {
-    kopyala(Yankı + YANKI_YOLU, Yankı + Yankı_yeri, YANKI);
+  if (!Yankı_yeri) {
+    kopyala(Yankı + YANKI_YOLU, Yankı, YANKI);
     Yankı_yeri = YANKI_YOLU;
   }
   let y = Yankı + Yankı_yeri, l = Yankı_loş, ö = Yankı_önce, q = Çıkış_tabanı;
@@ -439,7 +447,7 @@ function kalışEkle(ince, süre, ş, oynak, komşu) {
     olayEkle(DEM, 0, ş >> 1, a);
     olayEkle(TİTRE, 0, oynak, a * 2);
     olayEkle(DEM, 1, ş >> 1, 0);
-    olayEkle(TİTRE, 0, oynak * 3 >> 1, arada(süre - a * 4, a, 700));
+    olayEkle(TİTRE, 0, oynak * 3 >> 1, arada(süre - a * 4, a, 620));
   } else if (r === 1) {                               // hızlanıp yavaşlayan mızrap
     olayEkle(DEM, 0, ş >> 1, 0);
     a = a * 7 >> 3;
@@ -447,7 +455,7 @@ function kalışEkle(ince, süre, ş, oynak, komşu) {
     while (kalan > a * 2) {
       olayEkle(ÇEK, ince, ş + rastgele(16), a);
       kalan -= a;
-      if (kalan * 5 > süre * 2) a = arada(a * 7 >> 3, 60, 400);
+      if (kalan * 5 > süre * 2) a = arada(a * 7 >> 3, 54, 360);
       else a = a * 9 >> 3;
       ş = arada(ş - 4, 70, 239);
     }
@@ -510,18 +518,18 @@ function icraEt(son, hız, güç) {
     if (u > 4 && !rastgele(3)) olayEkle(DEM, rastgele(2), ş * 5 >> 3, 0);
     if (b & KALIŞ || i === son - 1) { kalışEkle(ince, süre, ş, oynak, üst); continue; }
     let kıvrım = 0;                                   // ötekiler bükülür, en çok da dönülen perde
-    if (!duru && süre > 60) {
+    if (!duru && süre > 54) {
       const k = yön > 0 ? 200 : önce < d ? 800 : 450;
       kıvrım = -((k + rastgele(k)) * Kıvrak >> 8) << 8;
     }
     const r = rastgele(7);
-    if (u > 4 && r === 0 || u < 5 && süre > 90 && önce > d && r === 0) {
-      olayEkle(ÇEK, üst, ş, 26);                      // çarpma: üst komşudan bağla
-      olayEkle(BAĞ, ince, 90, süre - 26);
+    if (u > 4 && r === 0 || u < 5 && süre > 80 && önce > d && r === 0) {
+      olayEkle(ÇEK, üst, ş, 23);                      // çarpma: üst komşudan bağla
+      olayEkle(BAĞ, ince, 90, süre - 23);
     } else if (u < 5) olayEkle(ÇEK, ince, ş | kıvrım, süre);
     else if (r === 1 && önce < d) {                   // alttan kaydır
-      olayEkle(ÇEK, perdesi(i, d - 1, 1) + ince >> 1, ş, 12);
-      olayEkle(BAĞ, ince, 16, süre - 12);
+      olayEkle(ÇEK, perdesi(i, d - 1, 1) + ince >> 1, ş, 11);
+      olayEkle(BAĞ, ince, 18, süre - 11);
     } else {
       olayEkle(ÇEK, ince, ş | kıvrım, süre >> 1);     // uzun ses: ikinci yarısında
       if (r < 4) olayEkle(ÇEK, ince, ş - 25 | kıvrım, süre >> 1);               // bir daha vur
@@ -544,7 +552,7 @@ function cümleKur() {
   if (!c) { Taksim = 0; return; }
   Plan = Plan.slice(soluk && harf(Plan, 1) ? 2 : 1);
   if (c === 97) {                                     // a: demler, sonra açılış
-    for (let k = 0; k < 3; k++) olayEkle(DEM, k, 100 + k * 15, 420 - k * 60);
+    for (let k = 0; k < 3; k++) olayEkle(DEM, k, 100 + k * 15, 370 - k * 50);
     m = nağmeSeç(atlat(Makam, 47, 5), 0);
     hız = 290;
   } else if (c === 99) m = nağmeSeç(atlat(Makam, 47, 6), 1);                    // c: özgü
@@ -563,16 +571,16 @@ function cümleKur() {
     let k = n >> 1;
     for (let i = n >> 2; i < n * 3 >> 2; i++) if (B[Nota_u + i] > B[Nota_u + k]) k = i;
     icraEt(k + 1, hız, güç - 15);
-    olayEkle(DEM, 1, 80, 60 + rastgele(160));
+    olayEkle(DEM, 1, 80, 50 + rastgele(140));
   }
   icraEt(n, hız, güç);
   if (!soluk) return;
   let r = rastgele(4);                                // demleri tara, soluk al
-  if (c === 114) { olayEkle(TİTRE, 0, 20, 300); r = 0; }
-  if (r < 3) olayEkle(DEM, 0, 100, r * 60 + 26);
-  if (r < 2) olayEkle(DEM, 1, 90, r * 60 + 26);
+  if (c === 114) { olayEkle(TİTRE, 0, 20, 270); r = 0; }
+  if (r < 3) olayEkle(DEM, 0, 100, r * 54 + 23);
+  if (r < 2) olayEkle(DEM, 1, 90, r * 54 + 23);
   if (r !== 1) olayEkle(DEM, 2, 85, 0);
-  olayEkle(TİTRE, 0, 0, c === 114 ? 3500 : 260 + rastgele(460));
+  olayEkle(TİTRE, 0, 0, c === 114 ? 3100 : 230 + rastgele(410));
 }
 
 // Sıradaki olayı yapar.
@@ -583,7 +591,7 @@ function olayYap() {
   if (İzle) İzle(ne, ince, ş, süre);
   Olay_yeri = o + 1;
   Bekleme += süre + (süre * (rastgele(41) - 20) >> 8);                          // insan eli
-  if (ne === ÇEK) { telÇek(0, ince, ş & 255, ş >> 8, 0); telÇek(1, ince, (ş & 255) * 7 >> 3, ş >> 8, 32); }
+  if (ne === ÇEK) { telÇek(0, ince, ş & 255, ş >> 8, 0); telÇek(1, ince, (ş & 255) * 7 >> 3, ş >> 8, ÖBEK); }
   else if (ne === BAĞ) { telKaydır(0, ince, ş); telKaydır(1, ince, ş); }
   else if (ne === DEM) telÇek(2 + ince, B[Teller + (2 + ince) * TEL_BOYU + T_HEDEF], ş, 0, 0);
   else { B[Teller + T_OYNAK] = ş; B[Teller + TEL_BOYU + T_OYNAK] = ş; }         // TİTRE
@@ -634,10 +642,10 @@ export function sazKur(makam, tohum, çalgı = 0) {
   Tohum = tohum * 7919 + 1206 | 1;
   for (let i = 0; i < 9; i++) rastgele(2);
   sıfırla(Seçilen, 16);
-  Birim = 92 + rastgele(24);
+  Birim = 82 + rastgele(22);
   Süs = nağmeSeç(SÜSLER, 15);
   Plan = PLANLAR[(harf(atlat(Makam, 47, 1), 4) - 48) * 2 + rastgele(2)];
-  Taksim = 1; Tavır = 0; Olay_sayısı = 0; Olay_yeri = 0; Bekleme = 30; Artık_n = 0;
+  Taksim = 1; Tavır = 0; Olay_sayısı = 0; Olay_yeri = 0; Bekleme = 27; Artık_n = 0;
 }
 
 // Taksimi bırakır; teller çınlamayı sürdürür, telÇek ile elle çalınabilir.
