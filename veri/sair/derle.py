@@ -8,9 +8,10 @@ DOKUM, Türkçe Vikikaynak'ın toplu dökümüdür (tek dosya, tek istek):
     https://dumps.wikimedia.org/trwikisource/latest/trwikisource-latest-pages-articles.xml.bz2
 
 Ne yapar:
-  1. Yalnızca anonim halk edebiyatı sayfalarını (türkü, mani, ninni, ağıt, tekerleme), ölümünün
-     üstünden en az 90 yıl geçmiş halk şairlerini ve telif süresi dolmuş iki antolojinin (Sadettin
-     Nüzhet Ergun, ö. 1946; Osman Cemal Kaygılı, ö. 1945) içindeki eski şiirleri seçer.
+  1. Yalnızca anonim halk edebiyatı sayfalarını (türkü ve mani), ölümünün üstünden en az 85 yıl
+     geçmiş halk şairlerini ve telif süresi dolmuş antolojilerin (Sadettin Nüzhet Ergun, ö. 1946)
+     içindeki eski şiirleri seçer. Söyleyeni yakın dönemden olabilecek türler (ağıt, ninni,
+     tekerleme, çocuk şarkısı) ve yöresi belli olmayan türküler alınmaz.
   2. Viki işaretlerini, dipnotları, açıklamaları, noktalamayı soyar; küçük harfe çevirir;
      şapkalı harfleri düzleştirir (â -> a). Geriye 29 harf, boşluk, dize ve kıta sonu kalır.
   3. Ağız yazımlarını ölçünlü yazıma yaklaştırır (gız -> kız, durna -> turna). Yalnızca
@@ -30,10 +31,11 @@ UNLU = set("aeıioöuü")
 
 # ---------------------------------------------------------------- seçim
 
-HALK_KATEGORI = re.compile(r"türkü|mani(?!sa)|ninni|ağıt|tekerleme", re.I)
+HALK_KATEGORI = re.compile(r"türkü|mani(?!sa)", re.I)
 # "Yöresi belli olmayan" sayfalar alınmaz: aralarında yakın dönem âşıklarının sözleri vardır.
-DISLA_KATEGORI = re.compile(r"Türkü hikâye|makale|Yöresi belli olmayan|Kerkük|Azerbaycan|Kırım|"
-                            r"Gagavuz|Iğdır|Tatarca|Azerice|Özbek|Kazak", re.I)
+DISLA_KATEGORI = re.compile(r"Türkü hikâye|makale|Yöresi belli olmayan|ağıt|ninni|tekerleme|"
+                            r"Çocuk şarkı|Kerkük|Azerbaycan|Kırım|Gagavuz|Iğdır|Tatarca|Azerice|"
+                            r"Özbek|Kazak", re.I)
 # Söz yazarı, bestecisi ya da ağıdı yakanı belli olduğu notunda yazan sayfalar alınmaz.
 DISLA_NOT = re.compile(r"söz(?:ü|leri)?\s*(?:ve|,|:|-|yazarı)|güfte|beste|müzi[kğ]\w*\s*:|aittir|"
                        r"telif\b|yakılmış|yazılmış|ağıdı\b|mahlas", re.I)
@@ -65,26 +67,25 @@ SAIRLER = {
     "Âşık Seyrani": ("asik", "1866"), "Seyrani": ("asik", "1866"),
     "Bayburtlu Zihni": ("asik", "1859"), "Öksüz Dede": ("asik", "17. yy"),
     "Gevheri": ("asik", "1737 dolayı"), "Aşık Kerem": ("asik", "16. yy"),
-    "Âşık Mesleki": ("asik", "1930"), "Kul Mustafa": ("asik", "17. yy"),
-    "Kazak Abdal": ("asik", "17. yy"), "Derviş Ali": ("tekke", "19. yy"),
+    "Âşık Mesleki": ("asik", "1939"), "Kul Mustafa": ("asik", "17. yy"),
+    "Kazak Abdal": ("asik", "16. yy"),
     "Pir Sultan Abdal": ("tekke", "16. yy"), "Kul Himmet": ("tekke", "17. yy"),
     "Şah Hatayi": ("tekke", "1524"), "Yunus Emre": ("tekke", "1320 dolayı"),
     "Bursalı Âşık Yunus": ("tekke", "1439"), "Muhyiddin Abdal": ("tekke", "16. yy"),
     "Kul Nesimi": ("tekke", "17. yy"), "Teslim Abdal": ("tekke", "17. yy"),
-    "Kul Hüseyin": ("tekke", "17. yy"), "Harabi": ("tekke", "1917"),
-    "Agahi": ("tekke", "1916"), "Sıdkı Baba": ("tekke", "1928"), "Virani": ("tekke", "17. yy"),
+    "Kul Hüseyin": ("tekke", "19. yy"), "Harabi": ("tekke", "1917"),
+    "Agahi": ("tekke", "1921"), "Sıdkı Baba": ("tekke", "1928"), "Virani": ("tekke", "17. yy"),
     "Eşrefoğlu Rumî": ("tekke", "1469"), "Niyâzî-i Mısrî": ("tekke", "1694"),
     "Kuddûsî Ahmed Efendi": ("tekke", "1849"), "Kaygusuz Abdal": ("tekke", "15. yy"),
     "Kul Hasan": ("tekke", "17. yy"), "Abdal Musa": ("tekke", "14. yy"),
 }
-# Taranmış, düzeltilmiş kitaplar: dosya adı -> (tür, kısa ad)
+# Taranmış, düzeltilmiş kitaplar: dosya adı -> (tür, kısa ad). O. C. Kaygılı'nın "İstanbul'da Semai
+# Kahveleri" (1937) alınmadı: içindeki manilerin bir bölümü 1937'de yaşayan kişilerindir.
 KITAPLAR = {
     "Halk Edebiyatı Antolojisi.pdf": ("asik", "Halk Edebiyatı Antolojisi (S. N. Ergun, 1938)"),
     "Bektaşi Şairleri ve Nefesleri 19 Asıra Kadar Cilt 1-2.pdf":
         ("tekke", "Bektaşi Şairleri ve Nefesleri 1-2 (S. N. Ergun, 1944)"),
     "Hatayi Divani.pdf": ("tekke", "Hatayî Divanı (S. N. Ergun, 1946)"),
-    "İstanbul'da Semai Kahveleri ve Meydan Şairleri.pdf":
-        ("turku", "İstanbul'da Semai Kahveleri ve Meydan Şairleri (O. C. Kaygılı, 1937)"),
 }
 
 # ---------------------------------------------------------------- viki işaretleri

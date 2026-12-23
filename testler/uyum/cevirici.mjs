@@ -62,7 +62,8 @@ export function çevir(metin) {
   }
   const son = Math.max(-1, ...çıktı.keys()) + 1, sözcükler = new Int32Array(son);
   for (const [y, w] of çıktı) sözcükler[y] = w;
-  return Object.assign(new Uint8Array(sözcükler.buffer), { etiketler });
+  const komutlar = satırlar.filter((s) => s.ad !== 'SÖZCÜK').map((s) => s.yer);
+  return Object.assign(new Uint8Array(sözcükler.buffer), { etiketler, komutlar });
 }
 
 // Tek bir komutu okunur biçimde yazar.

@@ -16,6 +16,7 @@ from .algilayici import ISPAyarı
 from .araclar import F, disk_çekirdek, karaisim_rengi, örnekle, üreteç
 from .isik import IşıkAyarı, Kabartı, aydınlat, telefon_karaltısı
 from .kagit import ADIM
+from .kahin import ölç
 from .kamera import TELEFONLAR, Kamera, titreme_çekirdeği
 from .yazici import YazıcıAyarı
 from .yuzey import Yüzey, YüzeyAyarı
@@ -304,8 +305,7 @@ def çek(baskı, ayar, tohum=0, K=2, ham=False, doku_değiştir=None, kâhin=Tru
     bilgi["süre"] = süre
     bilgi["hasarlar"] = kğt.notlar + ([dict(hasar="parmak")] if prm else [])
     if kâhin and baskı.yapraklar:
-        from .kahin import ölç
-        bilgi["kâhin"] = ölç(rgb, baskı, doku, yüzey, kamera)
+        bilgi["kâhin"] = ölç(rgb, baskı, doku, yüzey, kamera, [y["görünen"] > 0.25 for y in bilgi["yapraklar"]])
         bitti("kâhin")
     if ayar.çevirme % 4:
         rgb, bilgi = _çevir(rgb, bilgi, ayar.çevirme % 4)
@@ -518,7 +518,8 @@ def _çevir(rgb, bilgi, n):
         return [round(x, 2), round(y, 2)]
 
     bilgi["en"], bilgi["boy"] = (H, W) if n % 2 else (W, H)
-    bilgi["kâğıt_köşeleri"] = [nok(p) for p in bilgi["kâğıt_köşeleri"]]
+    if bilgi["kâğıt_köşeleri"]:
+        bilgi["kâğıt_köşeleri"] = [nok(p) for p in bilgi["kâğıt_köşeleri"]]
     for y in bilgi["yapraklar"]:
         y["köşeler"] = [nok(p) for p in y["köşeler"]]
         y["gözler"] = [nok(p) for p in y["gözler"]]

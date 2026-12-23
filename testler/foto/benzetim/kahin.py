@@ -55,11 +55,15 @@ def öbek_hataları(y, yanlış):
     return öbek, int(dizi[künye].reshape(64, 8).any(1).sum()), p
 
 
-def ölç(rgb, baskı, doku, yüzey, kamera):
-    """Her yaprak için bit hata oranı, en kötü öbek ve onarım sınırıyla karşılaştırma."""
+def ölç(rgb, baskı, doku, yüzey, kamera, bakılacak=None):
+    """Her yaprak için bit hata oranı, en kötü öbek ve onarım sınırıyla karşılaştırma.
+
+    bakılacak: yaprak başına doğru/yanlış; kadraja girmeyen yapraklar atlanır."""
     Y = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(F)
     sonuç = []
     for no, y in enumerate(baskı.yapraklar):
+        if bakılacak is not None and not bakılacak[no]:
+            continue
         p = göze_yerleri(y, doku, yüzey, kamera)
         V = örnekle(Y, p[..., 0] - 0.5, p[..., 1] - 0.5)
         veri = y.türler() == VERİ

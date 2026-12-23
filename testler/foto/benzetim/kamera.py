@@ -28,6 +28,7 @@ class Telefon:
     köşe: float = 0.45            # köşede σ'nın görece artışı
     kararma: float = 0.55         # köşede ham ışık kaybı (ISP bunu kazançla düzeltir, gürültüyü büyütür)
     video: bool = False
+    en_yakın: float = 100.0       # mm; netleyebildiği en kısa uzaklık (iri algılayıcılarda uzar)
 
     @property
     def fpx(self):
@@ -36,12 +37,12 @@ class Telefon:
 
 TELEFONLAR = {
     # ad                    en    boy   f     N     µm    e-
-    "8mp":   Telefon("8mp", 3264, 2448, 4.15, 2.2, 1.50, 9000, 2.6, 32, 0.62, 0.6, 0.60),
-    "12mp":  Telefon("12mp", 4032, 3024, 4.25, 1.8, 1.40, 9000, 1.9, 32, 0.60, 0.5, 0.58),
-    "12mp_buyuk": Telefon("12mp_buyuk", 4032, 3024, 6.86, 1.78, 2.44, 28000, 1.6, 50, 0.55, 0.45, 0.50),
-    "24mp":  Telefon("24mp", 5712, 4284, 6.86, 1.78, 1.722, 14000, 1.8, 50, 0.72, 0.5, 0.50),
-    "1080p": Telefon("1080p", 1920, 1080, 5.60, 1.8, 3.80, 40000, 3.0, 50, 0.50, 0.4, 0.45, True),
-    "4k":    Telefon("4k", 3840, 2160, 5.60, 1.8, 1.90, 18000, 2.0, 50, 0.62, 0.5, 0.45, True),
+    "8mp":   Telefon("8mp", 3264, 2448, 4.15, 2.2, 1.50, 9000, 2.6, 32, 0.62, 0.6, 0.60, False, 90),
+    "12mp":  Telefon("12mp", 4032, 3024, 4.25, 1.8, 1.40, 9000, 1.9, 32, 0.60, 0.5, 0.58, False, 100),
+    "12mp_buyuk": Telefon("12mp_buyuk", 4032, 3024, 6.86, 1.78, 2.44, 28000, 1.6, 50, 0.55, 0.45, 0.50, False, 180),
+    "24mp":  Telefon("24mp", 5712, 4284, 6.86, 1.78, 1.722, 14000, 1.8, 50, 0.72, 0.5, 0.50, False, 180),
+    "1080p": Telefon("1080p", 1920, 1080, 5.60, 1.8, 3.80, 40000, 3.0, 50, 0.50, 0.4, 0.45, True, 120),
+    "4k":    Telefon("4k", 3840, 2160, 5.60, 1.8, 1.90, 18000, 2.0, 50, 0.62, 0.5, 0.45, True, 120),
 }
 
 
@@ -89,7 +90,10 @@ class Kamera:
         self.hedef = np.asarray(hedef, float)
 
     def çerçevele(self, noktalar):
-        """Verilen dünya noktaları kareyi `doluluk` oranında dolduracak biçimde yaklaşır ve ortalar."""
+        """Verilen dünya noktaları kareyi `doluluk` oranında dolduracak biçimde yaklaşır ve ortalar.
+
+        Telefonun netleyebildiği en kısa uzaklıktan daha yakına girmez; küçük bir hedef o zaman
+        kareyi dolduramaz (iri algılayıcılı telefonlarda tek yaprak çekerken olan budur)."""
         P = np.asarray(noktalar, float).reshape(-1, 3)
         hedef, d = P.mean(0), 300.0
         for _ in range(40):
@@ -101,7 +105,7 @@ class Kamera:
             hareket = (self.R[0] * kay[0] + self.R[1] * kay[1]) * d / self.f
             hedef = hedef + hareket * 0.9
             hedef = hedef + (P[:, 2].mean() - hedef[2]) / max(self.R[2][2], -1e9) * self.R[2] if abs(self.R[2][2]) > 0.2 else hedef
-            d *= oran ** 0.9
+            d = max(d * oran ** 0.9, self.telefon.en_yakın)     # daha yakına girilirse netlenemez
         self.yerleştir(hedef, d)
 
     # ---- izdüşüm

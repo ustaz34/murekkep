@@ -52,7 +52,7 @@ const özyineli = (a, vektör, geri) => `
   in: GENELDEN r1 3001                       # derinliği sayar
     TOPLA r1 r1 1
     GENELE r1 3001
-    ${geri ? `KÜÇÜK r2 r1 ${geri}; SIFIRSA r2 dön` : ''}
+    ${geri ? `AL r3 ${geri}; KÜÇÜK r2 r1 r3; SIFIRSA r2 dön` : ''}
     TOPLA r${a} r1 0
     ÇAĞIR ${a} in
     TOPLA r0 r0 r${a}
@@ -98,12 +98,12 @@ export const ÖBEKLER = {
   // Belleğin son sözcüğüne konan UZUN, sayısını baştan (0 adresinden) alır; pc de başa sarar.
   yükle_sarar: `
     DOLUYSA r9 ikinci
-    GİT 1; SÖZCÜK 0
-    UZUN r1 ${0x000a0000 | 10 << 8 | 2}      # UZUN r10
+    DOLUYSA r9 ikinci                        # başa saran UZUN'un ardından buradan sürer
+    UZUN r1 0x0a02                           # UZUN r10
     UZUN r2 ${SON - 4}
     YAZ4 r1 r2 0
     AL r9 1
-    GİT -${11}                               # belleğin son sözcüğüne geriye doğru
+    GİT -10                                  # 0'ın gerisine: belleğin son sözcüğüne
   ikinci: AL r11 5; ${DUR}`,
 
   // --------------------------------------------------------------- iki sayıyla
@@ -118,12 +118,17 @@ export const ÖBEKLER = {
   // --------------------------------------------------------------- bellek
   bayt: `
     ${BAŞ}
+    UZUN r20 ${SONUÇ}
     UZUN r1 0x8182ff7f; ${koy(1)}
-    ${her([0, 1, 2, 3, 4, -1, -4], (i) => `OKU r2 r60 ${i - 4}; ${koy(2)}`)}
+    ${her([0, 1, 2, 3, 4], (i) => `OKU r2 r20 ${i}; ${koy(2)}`)}
+    TOPLA r21 r20 3
+    ${her([0, -1, -2, -3], (i) => `OKU r2 r21 ${i}; ${koy(2)}`)}
+    AL r22 2; OKU r2 r20 r22; ${koy(2)}
     UZUN r3 0x12345678                       # yalnız düşük bayt yazılır
     ${her([0, 1, 2, 3], (i) => `YAZ r3 r60 ${i}; SAĞA r3 r3 4`)}
     TOPLA r60 r60 4
-    AL r4 -1; YAZ r4 r60 1; YAZ r4 r60 -9; TOPLA r60 r60 4
+    AL r4 -1; YAZ r4 r60 1; YAZ r4 r60 -9    # komşu baytlara dokunmaz
+    TOPLA r60 r60 4
     # adres 2^23'ten sonra başa sarar
     AL r5 -1; AL r6 171; YAZ r6 r5 0         # -1: son bayt
     UZUN r7 ${SON - 1}; OKU r8 r7 0; ${koy(8)}
@@ -139,16 +144,18 @@ export const ÖBEKLER = {
 
   sözcük: `
     ${BAŞ}
+    UZUN r20 ${SONUÇ}
     UZUN r1 0x11223344; UZUN r2 0x55667788; UZUN r3 0x99aabbcc
     ${koy(1, 2, 3)}
     # adresin son iki biti yok sayılır
-    ${her([-12, -11, -10, -9, -8, -7, -1], (i) => `TOPLA r4 r60 ${i}; OKU4 r5 r4 0; ${koy(5)}; TOPLA r60 r60 -4`)}
-    TOPLA r60 r60 4
+    ${her([0, 1, 2, 3, 4, 7, 8, 11], (i) => `TOPLA r4 r20 ${i}; OKU4 r5 r4 0; ${koy(5)}`)}
+    ${her([1, 2, 3], (i) => `TOPLA r4 r20 ${i}; OKU4 r5 r4 1; ${koy(5)}; TOPLA r4 r4 8; OKU4 r5 r4 -1; ${koy(5)}`)}
+    AL r6 2; OKU4 r5 r20 r6; ${koy(5)}
     ${her([1, 2, 3], (i) => `TOPLA r4 r60 ${i}; YAZ4 r2 r4 0; TOPLA r60 r60 4`)}
-    ${her([1, 2, 3], (i) => `TOPLA r4 r60 ${i}; AL r6 -2; YAZ4 r3 r4 r6; OKU4 r5 r4 -2; TOPLA r60 r60 4; ${koy(5)}`)}
+    ${her([1, 2, 3], (i) => `TOPLA r4 r60 ${8 + i}; AL r6 -2; YAZ4 r3 r4 r6; TOPLA r60 r60 4`)}
     # x + 4y taşarsa taşan bitler atılır
     ${her([0x40000000, 0x40000001, 0x20000000, 0x200000, 0x1fffff, -1, -0x80000000, -0x3fffffff], (y) =>
-      `UZUN r7 ${y}; UZUN r4 ${SONUÇ}; OKU4 r5 r4 r7; ${koy(5)}; UZUN r4 ${SONUÇ + 0x8000}; YAZ4 r60 r4 r7`)}
+      `UZUN r7 ${y}; OKU4 r5 r20 r7; ${koy(5)}; UZUN r4 ${SONUÇ + 0x8000}; YAZ4 r60 r4 r7`)}
     # belleğin iki ucu
     AL r4 -1; UZUN r5 0xcafe0001; YAZ4 r5 r4 0
     UZUN r4 ${SON - 4}; OKU4 r5 r4 0; ${koy(5)}
@@ -182,21 +189,20 @@ export const ÖBEKLER = {
     YER 32000
   öteye: AL r5 5; ${koy(5)}; GİT 0; GİT k0`,
 
-  // Belleğin başından geriye, sonundan ileriye atlanır: sözcük numarası 2^21'de başa sarar.
+  // Belleğin başından geriye, sonundan ileriye gidilir: pc 2^23'te başa sarar.
   atla_sarar: `
-    TOPLA r9 r9 1
-    GİT 1; SÖZCÜK 0
+    TOPLA r9 r9 1                            # kaçıncı kez başa dönüldü
     EŞİT r8 r9 3; DOLUYSA r8 bitti
-    UZUN r1 0x00000118; UZUN r2 0x00030818; UZUN r3 ${SON - 8}
-    EŞİT r8 r9 1; SIFIRSA r8 üçüncü
-    YAZ4 r2 r3 0                             # sondan ikinci sözcükte GİT 3: 2. sözcüğe varır
+    UZUN r1 0x00000018; UZUN r2 0x00010018   # GİT 0, GİT 1
+    UZUN r3 ${SON - 8}
+    EŞİT r8 r9 1; SIFIRSA r8 ikinci
+    YAZ4 r2 r3 0                             # sondan ikinci sözcükteki GİT 1, 0'a atlar
     GİT sondan
+  ikinci: YAZ4 r1 r3 0; YAZ4 r1 r3 1         # iki GİT 0: bu kez yürüyerek başa döner
+    GİT sondan
+  bitti: ${DUR}
     YER 40
-  sondan: UZUN r7 0xffd40018                 # GİT -44
-    AL r6 45; YAZ4 r7 r4 r6; GİT 45
-  üçüncü: YAZ4 r1 r3 1; YAZ4 r1 r3 0         # sonda GİT 0'lar: yürüyerek başa döner
-    GİT sondan
-  bitti: ${DUR}`,
+  sondan: GİT -43`,
 
   // --------------------------------------------------------------- işler
   çağır: `
@@ -267,11 +273,10 @@ export const ÖBEKLER = {
     ÇAĞIR 255 in
     TOPLA r0 r255 1
     DÖN r0
-  dip: AL r254 1                             # f = 255 · 255 = 65.025 olurdu
-    DÖN r254
+  dip: DÖN 1                                 # varılmaz: f = 255 · 255 = 65.025 olurdu
   kesme: GENELDEN r60 3000
     ${koy(0, 1)}
-    AL r254 200
+    AL r254 255
     ÇAĞIR 254 in2
     ${koy(254)}
     ${DUR}
@@ -280,7 +285,8 @@ export const ÖBEKLER = {
     ÇAĞIR 254 in2
     TOPLA r0 r254 1
     DÖN r0
-  dip2: AL r255 -7; AL r253 0; AYGIT r252 r253 2
+  dip2: AL r255 -7                           # f = 254 · 256 = 65.024
+    AYGIT r254 r255 2; AYGIT r253 r255 200
     DÖN r255`,
 
   // Kesme adresinin düşük 16 biti 0 ise (ama sözcük 0 değilse) makine 0 adresinden sürer.
@@ -288,7 +294,7 @@ export const ÖBEKLER = {
     GİT 1
     SÖZCÜK 0x00050000
     GENELDEN r1 3001; TOPLA r1 r1 1; GENELE r1 3001
-    KÜÇÜK r2 r1 9000; SIFIRSA r2 bitti
+    KÜÇÜK r2 r1 3; SIFIRSA r2 bitti
   sonsuz: ÇAĞIR 3 sonsuz
   bitti: ${DUR}`,
 
@@ -325,7 +331,7 @@ export const ÖBEKLER = {
     AL r5 -11; KOPYALA r60 r5 r7; TOPLA r60 r60 12
     SÖZCÜK 0x07053c9e                        # sayı işareti: KOPYALA'da anlamı yok (r7 yine yazmaç)
     # uzun ve çakışan
-    UZUN r7 40000; UZUN r5 ${SONUÇ}; TOPLA r4 r5 1235; KOPYALA r4 r5 r7
+    UZUN r7 40000; UZUN r5 ${SONUÇ}; UZUN r4 ${SONUÇ + 1235}; KOPYALA r4 r5 r7
     KOPYALA r5 r4 r7
     KOPYALA r7 r7 r7
     ${DUR}
@@ -362,11 +368,12 @@ export const ÖBEKLER = {
     AL r2 5; AYGIT r2 r1 3; ${koy(2)}                  # olay yok
     AL r1 0; AYGIT r2 r1 9; ${koy(2)}                  # klavye kapalıyken de açıkken de 512 satır
     AL r1 1; AYGIT r2 r1 9; ${koy(2)}
-    AL r1 'u'; AL r2 5; AYGIT r2 r1 10; ${koy(2)}      # günlüğe harf: yan çıktıya
+    ${her([117, 121, 117, 109, 10], (h) => `AL r1 ${h}; AL r2 5; AYGIT r2 r1 10; ${koy(2)}`)}   # yan çıktıya "uyum"
+    AL r1 1
     ${her([11, 12, 31, 32, 100, 127, 128, 129, 200, 255], (n) => `AL r2 5; AYGIT r2 r1 ${n}; ${koy(2)}`)}
     SÖZCÜK 0x02010580; ${koy(5)}                       # sayı işareti: aygıt no yine 2
     AL r1 0; AL r7 1; AYGIT r1 r1 1; ${koy(1)}         # soru ile yanıt aynı yazmaçta
-    ${DUR}`.replace("'u'", '117').replace("'\\n'", '10'),
+    ${DUR}`,
 
   // s1 = r[b+1], s2 = r[b+2]: b = 255 ise r256 ve r257, yani bir sonraki pencerenin yazmaçları
   sorular: `
@@ -374,9 +381,9 @@ export const ÖBEKLER = {
     UZUN r1 0x03020100; UZUN r2 0x07060504; ${koy(1, 2)}
     AL r10 6; AL r11 5; ÇAĞIR 5 kur                    # r254 r255 r256 r257
     AYGIT r3 r254 7                                    # sakla: r254 adresinden r255 bayt
-    AL r9 77; TOPLA r254 r60 0; AYGIT r9 r254 8; ${koy(9)}; TOPLA r60 r60 8
+    AL r9 77; TOPLA r254 r60 0; AYGIT r9 r254 8; TOPLA r60 r60 8; ${koy(9)}
     ÇAĞIR 5 kur; TOPLA r255 r254 1; AYGIT r3 r255 7    # r255 adresinden r256 bayt
-    ÇAĞIR 5 kur; TOPLA r255 r60 0; AYGIT r9 r255 8; ${koy(9)}
+    ÇAĞIR 5 kur; TOPLA r255 r60 0; AYGIT r9 r255 8; TOPLA r60 r60 8; ${koy(9)}
     ${DUR}
   kur: UZUN r249 ${SONUÇ}; AL r250 5; AL r251 7; AL r252 3; DÖN r0`,
 
@@ -401,39 +408,41 @@ export const ÖBEKLER = {
     ${BAŞ}
     AL r1 5; AL r2 3
     ${her([0x20, 0x40, 0x60], (b) => `
-    SÖZCÜK ${0x02010300 | 3 | b}; ${koy(3)}
-    SÖZCÜK ${0xfe010300 | 128 | 4 | b}; ${koy(3)}
-    SÖZCÜK ${0xfffe0300 | 1 | b}; ${koy(3)}
-    SÖZCÜK ${0xfffe0300 | 129 | b}; ${koy(3)}
-    SÖZCÜK ${0x00020300 | 23 | b} ${0x00020400 | 22 | 128 | b}; ${koy(4)}
-    SÖZCÜK ${0x00010000 | 24 | 128 | b}; AL r5 111; ${koy(5)}
-    SÖZCÜK ${0x00000000 | 0x300 | 2 | 128 | b} 0x00010018; ${koy(3)}`)}
-    SÖZCÜK ${0x00000100 | 25 | 128} ${0x00000100 | 26 | 128 | 0x20}
-    AL r7 1; SÖZCÜK ${0x7f000700 | 27 | 128 | 0x40} & iş; ${koy(7)}
+    SÖZCÜK ${b}+0x02010303; ${koy(3)}                  # TOPLA r3 r1 r2
+    SÖZCÜK ${b}+0xfe010384; ${koy(3)}                  # ÇIKAR r3 r1 -2
+    SÖZCÜK ${b}+0xfffe0301; ${koy(3)}                  # AL r3 -2
+    SÖZCÜK ${b}+0xfffd0381; ${koy(3)}                  # AL r3 -3, sayı işaretiyle
+    SÖZCÜK ${b}+0x02580397 ${b}+0x02580496; ${koy(4)}  # GENELE r3 600, GENELDEN r4 600
+    SÖZCÜK ${b}+0x00015598; AL r5 111; ${koy(5)}       # GİT 1
+    SÖZCÜK ${b}+0x77660382 0x00010018; ${koy(3)}       # UZUN r3
+    SÖZCÜK ${b}+0x00010199; AL r5 1; ${koy(5)}         # SIFIRSA r1 1: atlamaz
+    SÖZCÜK ${b}+0x0001019a; AL r5 2; ${koy(5)}         # DOLUYSA r1 1: atlar
+    SÖZCÜK ${b}+0x0000079b+iş*0x10000; ${koy(7)}       # ÇAĞIR 7 iş
+    AL r8 iş; SÖZCÜK ${b}+0x9908079c; ${koy(7)}`)}      # ÇAĞIRT 7 r8
     ${DUR}
-  iş: DÖN 9`.replace(/SÖZCÜK (\S+) & iş/, 'ÇAĞIR 7 iş'),
+  iş: TOPLA r1 r1 1; SÖZCÜK 0xf7aa55fd`,       // DÖN -9
 
   // Kendi komutlarını değiştiren program: yeni hâli hemen geçerlidir.
   değiştir: `
     ${BAŞ}
-    AL r1 0; UZUN r9 yama*4; UZUN r8 sonra*4
-  tur: YAZ r1 r9 3                           # sıradaki komutun sayısı
+    AL r1 0; UZUN r9 yama*4; UZUN r8 sonra*4; AL r7 256
+  tur: YAZ r1 r9 3                           # bir sonraki komutun sayısı
   yama: TOPLA r2 r1 0
     ${koy(2)}
-    OKU4 r3 r8 0; TOPLA r3 r3 256; YAZ4 r3 r8 0
-  sonra: AL r10 1234
+    OKU4 r3 r8 0; TOPLA r3 r3 r7; YAZ4 r3 r8 0
+  sonra: AL r10 1234                         # her turda bir sonraki yazmaca
     TOPLA r1 r1 1; KÜÇÜK r4 r1 20; DOLUYSA r4 tur
-    UZUN r5 ${0x00630b01}; GENELE r5 işte; ÇAĞIR 40 işte; ${koy(40)}
-    UZUN r6 örnek*4; UZUN r7 işte*4; AL r4 8; KOPYALA r7 r6 r4; ÇAĞIR 40 işte; ${koy(40)}
+    UZUN r5 0x00630001; GENELE r5 işte       # AL r0 99
+    ÇAĞIR 40 işte; ${koy(40)}
+    UZUN r6 örnek*4; UZUN r7 işte*4; AL r4 8; KOPYALA r7 r6 r4
+    ÇAĞIR 40 işte; ${koy(40)}
     ${DUR}
   işte: AL r0 1; DÖN r0
   örnek: AL r0 -300; DÖN 55`,
 };
 
-// Her öbek: ad, en çok kaç komut yürütüleceği, açılış belleği
-export function öbekler() {
-  return Object.entries(ÖBEKLER).map(([ad, m]) => {
-    const [metin, sınır] = Array.isArray(m) ? m : [m, 1000000];
-    return { ad, sınır, veri: çevir(metin) };
-  });
+// Bir öbeğin en çok kaç komut yürütüleceği ve açılış belleği
+export function öbekProgramı(ad) {
+  const m = ÖBEKLER[ad], [metin, sınır] = Array.isArray(m) ? m : [m, 1000000];
+  return { sınır, metin, veri: çevir(metin) };
 }

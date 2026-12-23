@@ -1,0 +1,29 @@
+:root {
+  --kâğıt: #f7f2e7;
+  --masa: #ebe4d5;
+  --mürekkep: #16130f;
+  --n: 1px;
+  color-scheme: light;
+}
+:root.negatif { --kâğıt: #16130f; --masa: #0d0b09; --mürekkep: #efe8d9; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: var(--kâğıt); color: var(--mürekkep); font: calc(16 * var(--n)) / 1 Defter, serif; -webkit-text-size-adjust: none; text-size-adjust: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; border-radius: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+#makine { position: fixed; inset: 0; overflow: hidden; background: var(--kâğıt); overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#makine.geniş { background: var(--masa); }
+#makine .kâğıt { position: absolute; }
+#makine canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; }
+#makine textarea { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; resize: none; }
+#makine .araçlar { position: absolute; left: 0; right: 0; display: flex; justify-content: center; }
+#makine .araçlar button { height: 100%; padding: 0 12px; }
+#makine .araçlar [aria-pressed="false"]:is([data-araç="ses"], [data-araç="eğim"]) { text-decoration: line-through; }
+
+.klavye { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom); background: var(--kâğıt); border-top: 1px solid var(--mürekkep); transform: translateY(101%); visibility: hidden; transition: transform .16s ease-out, visibility 0s .16s; }
+.klavye.açık { transform: none; visibility: visible; transition: transform .16s ease-out; }
+.kasa { display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: 36px repeat(4, 48px); gap: 1px; background: var(--mürekkep); }
+.göz { background: var(--kâğıt); display: grid; place-items: center; touch-action: none; }
+.göz.basılı, .göz.açık { background: var(--mürekkep); color: var(--kâğıt); }
+.kulak { position: absolute; background: var(--mürekkep); color: var(--kâğıt); display: grid; place-items: center; pointer-events: none; }

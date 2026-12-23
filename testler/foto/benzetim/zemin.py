@@ -35,7 +35,11 @@ AĞAÇLAR = {
 }
 
 
-def ahşap(rng, en, boy, adım, ağaç="mese", tahta=None, derz=0.45):
+def iz_k(rng, h, w, adım):
+    return bulut(rng, h, w, 8 / adım, 2)
+
+
+def ahşap(rng, en, boy, adım, ağaç="mese", tahta=None, derz=0.45, budak_olasılığı=0.15):
     """Tomruktan biçilmiş tahtalar. Damar yönü x'tir.
 
     Tahta yüzeyi, eğri büğrü koni katmanlarından oluşan bir tomruğun kesitidir; "katedral" damarı
@@ -64,10 +68,12 @@ def ahşap(rng, en, boy, adım, ağaç="mese", tahta=None, derz=0.45):
         eğri = 7.0 * bulut(rng, h, W, 420 / adım, 3, 0.45, ölçek_y=120 / adım)
         eğri += 0.55 * bulut(rng, h, W, 90 / adım, 2, 0.5, ölçek_y=5 / adım)
         ρ = np.sqrt((y - yc + 0.6 * eğri) ** 2 + (derin + 0.35 * eğri) ** 2) + koni * (x - en / 2) + 0.5 * eğri
-        for _ in range(int(rng.random() < 0.4)):                 # budak
-            bx, by, br = rng.uniform(0, en), gen * rng.uniform(0.2, 0.8), rng.uniform(3, 7)
-            u = np.hypot((x - bx) / 1.9, y - by)
-            ρ = ρ + 26 * np.exp(-(u / (br * 1.7)) ** 1.3)
+        budak = 0.0
+        if rng.random() < budak_olasılığı:
+            bx, by, br = rng.uniform(0, en), gen * rng.uniform(0.2, 0.8), rng.uniform(2.5, 6)
+            u = np.hypot((x - bx) / 1.7, y - by) * (1 + 0.05 * iz_k(rng, h, W, adım))
+            ρ = ρ + 24 * np.exp(-(u / (br * 1.8)) ** 1.25)
+            budak = 0.75 * yumuşak_basamak(1.15, 0.55, u / br) + 0.30 * np.exp(-((u / br - 1.1) / 0.22) ** 2)
         sıklık = 1 + 0.35 * np.sin(ρ / 17.0 + rng.uniform(0, 6)) + 0.15 * np.sin(ρ / 5.3)
         faz = (ρ / a["halka"] + 0.7 * sıklık) % 1.0
         yum = 0.10
@@ -81,7 +87,7 @@ def ahşap(rng, en, boy, adım, ağaç="mese", tahta=None, derz=0.45):
             g = bulut(rng, h, W, 7.0 / adım, 2, 0.6, ölçek_y=0.30 / adım)
             gözenek = yumuşak_basamak(1.05, 2.0, g + 0.9 * yumuşak_basamak(0.45, 0.0, faz) - 0.35)
             ton = ton + 0.55 * a["gözenek"] * gözenek
-        ton = np.clip(ton + rng.normal(0, 0.05), 0, 1.35)[..., None]
+        ton = np.clip(ton + budak + rng.normal(0, 0.05), 0, 1.35)[..., None]
         k = açık * (1 - ton) + koyu * ton
         k = np.maximum(k, koyu * 0.35)
         k *= np.array([1 + rng.normal(0, 0.03), 1.0, 1 + rng.normal(0, 0.05)], F) * F(1 + rng.normal(0, 0.07))
@@ -139,18 +145,26 @@ def beton(rng, en, boy, adım, renk="#8f8c87"):
 
 
 def mermer(rng, en, boy, adım):
+    """Açık renk mermer: bulutsu gri geçişler, kırıklar boyunca toplanan ince damarlar."""
     H, W = int(round(boy / adım)), int(round(en / adım))
-    w1, w2 = 26 * bulut(rng, H, W, 150 / adım, 4, 0.6), 18 * bulut(rng, H, W, 90 / adım, 4, 0.6)
     x, y = np.meshgrid(np.arange(W, dtype=F) * adım, np.arange(H, dtype=F) * adım)
+    a0 = rng.uniform(0.5, 1.0)
     damar = np.zeros((H, W), F)
-    for _ in range(5):
-        a, f, q = rng.uniform(0.3, 1.1), rng.uniform(0.010, 0.022), rng.uniform(0, 6.28)
-        s = np.abs(np.sin((x * np.cos(a) + y * np.sin(a) + w1 * rng.uniform(0.6, 1.4) + w2) * f * np.pi + q))
-        damar = np.maximum(damar, np.exp(-s / rng.uniform(0.012, 0.05)) * rng.uniform(0.25, 0.8))
-    damar *= np.clip(0.6 + 0.5 * bulut(rng, H, W, 80 / adım, 3), 0, 1.2)
-    g = 1 + 0.03 * bulut(rng, H, W, 200 / adım, 4)
-    k = onaltılık("#e6e4df")[None, None] * g[..., None] * (1 - damar[..., None] * (1 - onaltılık("#8d9095")))
-    return Zemin(k.astype(F), adım, 0.045, 0.16, None, "mermer")
+    for i in range(7):
+        # her damar, eğri büğrü bir çizgiye uzaklıktan kurulur; kalınlığı ve koyuluğu yol boyunca değişir
+        a = a0 + rng.normal(0, 0.22)
+        n, t = (np.cos(a), np.sin(a)), (-np.sin(a), np.cos(a))
+        d = (x - en * rng.uniform(0, 1)) * n[0] + (y - boy * rng.uniform(0, 1)) * n[1]
+        d = d + 16 * bulut(rng, H, W, 170 / adım, 5, 0.52)
+        s = x * t[0] + y * t[1]
+        w = np.exp(0.8 * bulut(rng, H, W, 60 / adım, 3)) * rng.uniform(0.25, 1.1)
+        g = np.clip(0.45 + 0.5 * np.sin(s / rng.uniform(30, 70) + rng.uniform(0, 6)) + 0.35 * bulut(rng, H, W, 35 / adım, 3), 0, 1)
+        damar = np.maximum(damar, (0.55 * np.exp(-np.abs(d) / w) + 0.20 * np.exp(-np.abs(d) / (w * 14))) * g * (1.0 if i < 3 else 0.55))
+    bulutsu = np.clip(0.35 + 0.35 * bulut(rng, H, W, 240 / adım, 4, 0.55), 0, 1)
+    k = onaltılık("#e9e7e3")[None, None] * (1 - 0.16 * bulutsu[..., None] * np.array([1.0, 0.97, 0.92], F))
+    k = k * (1 - damar[..., None] * (1 - onaltılık("#83868c")))
+    k *= (1 + 0.006 * ince_gürültü(rng, H, W, 0.7))[..., None]
+    return Zemin(k.astype(F), adım, 0.045, 0.14, None, "mermer")
 
 
 def düz(rng, en, boy, adım, renk="#e9e7e2", ad="duz"):
@@ -207,6 +221,13 @@ ZEMİNLER = {
 
 
 def zemin_yap(ad, tohum=0, en=600.0, boy=600.0, adım=0.25):
-    z = ZEMİNLER[ad](üreteç(tohum, "zemin", ad), en, boy, adım)
+    """Adı verilen zemini kurar. Mermerin ince ayrıntısı olmadığı için yarı çözünürlükte üretilir."""
+    rng = üreteç(tohum, "zemin", ad)
+    if ad == "mermer":
+        z = mermer(rng, en, boy, adım * 2.5)
+        H, W = int(round(boy / adım)), int(round(en / adım))
+        z.renk, z.adım = cv2.resize(z.renk, (W, H), interpolation=cv2.INTER_LINEAR), adım
+    else:
+        z = ZEMİNLER[ad](rng, en, boy, adım)
     z.ad = ad
     return z

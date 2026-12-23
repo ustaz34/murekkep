@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mürekkep: kâğıda basılı bir bilgisayar</title>
+<meta name="description" content="Tek bir A4 kâğıda noktalarla basılmış bir bilgisayar. Kâğıdın fotoğrafını çek, bilgisayar açılsın.">
+<!--{baş}-->
+<style>
+/*{hurufat}*/
+/*{stil}*/
+</style>
+</head>
+<body>
+
+<main id="kapak">
+  <button id="kâğıtsız" data-söz="kapak.dene">Kâğıtsız dene</button>
+</main>
+
+<section id="makine" hidden>
+  <nav class="araçlar">
+    <button type="button" data-araç="dur" data-söz="makine.dur">Dur</button>
+    <button type="button" data-araç="klavye" data-söz="makine.klavye">Klavye</button>
+    <button type="button" data-araç="ses" data-söz="makine.ses">Ses</button>
+    <button type="button" data-araç="eğim" data-söz="makine.eğim">Eğim</button>
+    <button type="button" data-araç="tam" data-söz="makine.tam">Tam ekran</button>
+    <button type="button" data-araç="diğer" data-söz="makine.diğer">Diğer</button>
+  </nav>
+  <div class="kâğıt"><canvas role="img" data-etiket="makine.ekran"></canvas></div>
+  <textarea data-etiket="makine.kutu" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+  <div class="klavye" inert><button type="button" data-etiket="klavye.indir">&#xe004;</button></div>
+</section>
+
+<script type="text/plain" id="hoparlör-işçisi">/*{hoparlor-isci}*/</script>
+<script type="text/plain" id="okuma-işçisi">/*{oku-isci}*/</script>
+<script type="application/json" id="gömülü">/*{gömülü}*/</script>
+<script>
+/*{betik}*/
+</script>
+</body>
+</html>

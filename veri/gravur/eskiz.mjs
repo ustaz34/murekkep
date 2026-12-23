@@ -1,13 +1,15 @@
-// Gravürün eskizi: fırça darbeleri, arkadan öne doğru. Çalıştırılınca darbeleri tek bir dizgiye
-// çevirip gravur.mjs dosyasındaki ÇİZİM değişkenine yazar:  node veri/gravur/eskiz.mjs
+// Gravürün eskizi: şeritler, arkadan öne doğru. Çalıştırılınca hepsini kısa bir metne çevirip
+// gravur.txt dosyasına ve gravur.mjs dosyasındaki ÇİZİM değişkenine yazar:
 //
-// Darbe = [malzeme, noktalar, ayna mı]. Noktalar x, y, yarı genişlik üçlüleridir (birim: göze;
-// tuval 703 × 927, sol üst köşe 0,0). Eğri her noktanın üstünden geçer. Aynalı darbe, dikey
-// eksenin (x = 351) öbür yanına da çizilir.
+//   node veri/gravur/eskiz.mjs
+//
+// Şerit = malzeme, noktalar, ayna mı. Noktalar x, y, yarı genişlik üçlüleridir (birim: göze;
+// tuval 703 × 927, sol üst köşe 0,0). Eğri her noktanın üstünden geçer. Aynalı şerit, dikey
+// eksenin (x = 351) öbür yanına da çekilir. Şeritler tuvalin dışına taşmamalıdır.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const BOŞ = 0, DÜZ = 1, KUBBE = 2, GÖZ = 3, KOL = 4, KOLSOL = 5, KOLSAĞ = 6, YÜZGEÇ = 7, MANTO = 8, UÇ = 9, YAPRAK = 10, KAPAK = 11, TÜY = 12;
+const BOŞ = 0, DÜZ = 1, GÖZ = 2, KOL = 3, KOLSOL = 4, KOLSAĞ = 5, YÜZGEÇ = 6, TÜY = 7, MANTO = 8, KAPAK = 9, YAPRAK = 10, UÇ = 11;
 const darbeler = [];
 const çek = (malzeme, noktalar, ayna = 0) => darbeler.push([malzeme, noktalar, ayna]);
 const taşı = (x, y, p, ö = 1) => p.map((v, i) => i % 3 === 2 ? v * ö : v * ö + (i % 3 ? y : x));
@@ -57,7 +59,7 @@ for (const x of [176, 218]) çek(DÜZ, [x, 745, 0, x - 2, 753, 5, x - 3, 760, 7,
 // ---- sol kolun altında Galata Kulesi, sağ kolun altında Kız Kulesi
 const kule = (malzeme, p) => çek(malzeme, taşı(146, 684, p, .93));
 kule(DÜZ, [0, -132, 1, 0, -120, 1]);
-kule(KUBBE, [0, -124, 0, 0, -92, 16, 0, -88, 18]);
+kule(DÜZ, [0, -124, 0, 0, -92, 16, 0, -88, 18]);
 kule(DÜZ, [0, -88, 13, 0, -76, 13]);
 kule(DÜZ, [0, -76, 18, 0, -72, 18]);
 kule(DÜZ, [0, -72, 14, 0, -56, 14]);
@@ -101,14 +103,11 @@ göz(BOŞ, [-42, -8, 0, -39, 2, 3, -33, 10, 1]);
 // ---- manto
 çek(MANTO, gövde([351, 34, 2, 351, 42, 40, 351, 62, 72, 351, 100, 104, 351, 160, 130, 351, 230, 139, 351, 290, 134, 351, 350, 118, 351, 380, 110]));
 
-// ==== dizgiye çevirme ====
-// Her sayı bir harftir (0..90; harf kodu 35'ten başlar, 92 atlanır). Darbe: malzeme + 13·ayna,
-// nokta sayısı, başlangıç x ve y (yarım göze; ikişer harf), ilk genişlik; sonra her nokta için
-// dx, dy, genişlik. Harfler küçük sayılarda ince, büyüklerde kaba ölçer: v harfi yolda
-// (v-45)·(|v-45|+14)·10 / 256 göze, genişlikte 4·v² / 256 göze demektir.
+// ==== metne çevirme ====
+// Biçimi gravur.mjs dosyasında, gravür işinin başında anlatılıdır.
 const yaz = v => {
   if (!Number.isInteger(v) || v < 0 || v > 90) throw new Error(`sayı harfe sığmıyor: ${v}`);
-  return String.fromCharCode(v + 35 + (v > 56 ? 1 : 0));
+  return String.fromCharCode(v + 35);
 };
 const adım = v => v * (Math.abs(v) + 14) * 10;
 function enYakın(uzaklık) {
@@ -120,19 +119,20 @@ function enYakın(uzaklık) {
 function çevir([malzeme, p, ayna]) {
   const n = p.length / 3, X = Math.round(p[0] * 2), Y = Math.round(p[1] * 2);
   const w = i => yaz(Math.min(90, Math.round(8 * Math.sqrt(Math.max(0, p[i * 3 + 2])))));
-  let d = yaz(malzeme + 13 * ayna) + yaz(n) + yaz(X / 91 | 0) + yaz(X % 91) + yaz(Y / 91 | 0) + yaz(Y % 91) + w(0);
+  let d = String.fromCharCode((ayna ? 64 : 48) + malzeme) + yaz(X / 91 | 0) + yaz(X % 91) + yaz(Y / 91 | 0) + yaz(Y % 91) + w(0);
   let x = X * 128, y = Y * 128;
   for (let i = 1; i < n; i++) {
     const dx = enYakın(p[i * 3] * 256 - x), dy = enYakın(p[i * 3 + 1] * 256 - y);
     d += yaz(dx + 45) + yaz(dy + 45) + w(i);
     x += adım(dx); y += adım(dy);
   }
-  return d;
+  return d + '\n';
 }
 
-const dizgi = darbeler.map(çevir).join('');
-const yol = new URL('./gravur.mjs', import.meta.url);
-const metin = readFileSync(yol, 'utf8');
-const yeni = metin.replace(/(\/\/<ÇİZİM\nconst ÇİZİM = ")[^\n]*(";\n\/\/ÇİZİM>)/, (_, a, b) => a + dizgi + b);
-if (yeni !== metin) writeFileSync(yol, yeni);
-console.log(`${darbeler.length} darbe, ${darbeler.reduce((t, d) => t + d[1].length / 3, 0)} nokta, ${dizgi.length} harf`);
+const çizim = darbeler.map(çevir).join('');
+const buraya = ad => new URL(ad, import.meta.url);
+writeFileSync(buraya('./gravur.txt'), çizim);
+const eski = readFileSync(buraya('./gravur.mjs'), 'utf8');
+const yeni = eski.replace(/(\/\/<ÇİZİM\n)[^]*(\/\/ÇİZİM>)/, (_, a, b) => `${a}const ÇİZİM = ${JSON.stringify(çizim)};\n${b}`);
+if (yeni !== eski) writeFileSync(buraya('./gravur.mjs'), yeni);
+console.log(`${darbeler.length} şerit, ${darbeler.reduce((t, d) => t + d[1].length / 3, 0)} nokta, ${çizim.length} harf`);
