@@ -30,6 +30,8 @@ BEGIN {
 # ---------------------------------------------------------------- makine
 #
 # M: bellek, sözcük numarasıyla (olmayan sözcük 0'dır); R: yazmaçlar; pc de sözcük numarasıdır.
+# Olmayan sözcük bir işleve "+ 0" ile verilir: gawk 5.3.2 onu çıplak alırsa sonraki okumalarda 0
+# yerine bellekte kalmış rastgele bir sayı döndürüyor.
 
 function kur(ad,   komut, satir, p, n, i, j) {
   split("", M); split("", R)
@@ -59,7 +61,7 @@ function ve(x, y,   t, kat) {
   return t
 }
 
-function oku(yer) { return int(u32(M[int(yer / 4)]) / Iki[yer % 4 * 8]) % 256 }
+function oku(yer) { return int(u32(M[int(yer / 4)] + 0) / Iki[yer % 4 * 8]) % 256 }
 function yaz(yer, bayt,   i) {
   i = int(yer / 4)
   M[i] = s32(M[i] + (mod(bayt, 256) - oku(yer)) * Iki[yer % 4 * 8])
@@ -124,8 +126,8 @@ function ilerle(n,   k, i, a, x, y, t) {
     else if (i == 8) { t = mod(y, 65536); R[a] = s32(x * ((y - t) / 65536) + taban(x * t / 65536)) }   # KESİR
     else if (i == 6) R[a] = y ? s32(int(x / y)) : 0                           # BÖL
     else if (i == 7) R[a] = y ? x % y + 0 : 0                                 # KALAN
-    else if (i == 30) kopyala(mod(R[a], BELLEK), mod(x, BELLEK), R[f + C[k]] + 0)
-    else if (i == 31) doldur(mod(R[a], BELLEK), mod(x, 256), R[f + C[k]] + 0)
+    else if (i == 30) kopyala(mod(R[a] + 0, BELLEK), mod(x, BELLEK), R[f + C[k]] + 0)
+    else if (i == 31) doldur(mod(R[a] + 0, BELLEK), mod(x, 256), R[f + C[k]] + 0)
     else if (!C[k]) durdu = 1                                                 # AYGIT
     else R[a] = s32(aygit(C[k], x, R[f + B[k] + 1] + 0, R[f + B[k] + 2] + 0))
   }
@@ -245,7 +247,7 @@ function ciz(   boy, v, v0, u, x, w, i, b, y1, y2, x1, x2, dolu, pay, sagda, asa
       y1 = int(v * 360 / en); y2 = int((v + 1) * 360 / en)
       split("", sutun)                                        # bu satırlardaki dolu noktalar, sütun sütun
       for (i = y1 * 12; i < y2 * 12; i++) {
-        w = u32(Eski[i])
+        w = u32(Eski[i] + 0)
         for (x = i % 12 * 32; w; x++) { if (w % 2) sutun[x]++; w = int(w / 2) }
       }
       sagda = 0
@@ -381,7 +383,7 @@ function crc(D, boy,   i, j, b, w, c, bos, dolu) {
     if (!(i in dolu)) { bos += 1024; continue }
     c = sifirlar(c, bos); bos = 0
     for (j = i * 256; j < i * 256 + 256; j++) {
-      w = u32(D[j])
+      w = u32(D[j] + 0)
       for (b = 0; b < 4; b++) { c = ayri(int(c / 256), Crc[ayri(c % 256, w % 256)]); w = int(w / 256) }
     }
   }
