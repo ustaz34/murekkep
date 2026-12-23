@@ -22,6 +22,9 @@ Python 3.11 ve üstü:
     # yüz fotoğraf + gerçek yerler (fotolar/dokum.json)
     benzet.py baski.json fotolar/ --toplu 100 --on-ayar olagan,zor,ekran --tohum 1 --is 2
 
+    # aynısı, bütün fotoğraflar tek resimde yan yana
+    benzet.py baski.json fotolar/ --toplu 24 --on-ayar zor --levha zor.jpg
+
     # ekrandan çekim, telefonla video karesi, tek bir ayarı değiştirme
     benzet.py baski.json e.jpg --on-ayar ekran --ayar ekran=monitor_1440 --ayar olcek=3
     benzet.py baski.json v.png --telefon 1080p

@@ -5,7 +5,7 @@
 # göredir: tahtanın i kuyusu sayfanın i ^ Tahta{0} yeridir; sayfanın 0. yeri avuçtur. Son hamle
 # sayfada 16'dan başlamış, 17'de bitmiştir.
 
-Tahta = yer(2048)            # ardında, aramanın düşündüğü tahtalar
+Tahta = yer(4096)            # ardında, aramanın düşündüğü tahtalar
 Hamleler = yer(32768)        # geri almak için eskileri
 Anılan = yer(65536)          # her konumda bulunmuş en iyi hamle
 Çakıllar = yer(6144)         # resimleri
@@ -53,11 +53,11 @@ iş hamle_yap(p, i, q)
 
 # ---------------------------------------------------------------- bilgisayar oyuncu
 
-# İçinde 0, 1, … 11 taş varken altı kuyunun değeri, taşın sekizde biri cinsinden; 'P' sıfırdır.
-# Yüz bin konumun derin aramayla bulunan sonucundan hesaplandı.
-sabit KUYU_DEĞERLERİ = "VSLCaKM`DKPPRGA<NLdNPW][KA<ARZMQV^]MDA@KYCOUXVVaBFLWQWOSQQ[VCMWPRQPQOZVK"
+# İçinde 0, 1, … 7 taş varken altı kuyunun değeri, taşın sekizde biri cinsinden; 'P' sıfırdır.
+# Yüz yirmi bin konumun derin aramayla bulunan sonucundan hesaplandı.
+sabit KUYU_DEĞERLERİ = "ROI@ZGTbTKC?RMiVOEBDU`VZJDGP_MWXCEKWRZSUBKUOVRRV"
 Değerler = yer(384)
-döngü i = 0 .. 384: Değerler{i} = KUYU_DEĞERLERİ{(i >> 6) * 12 + küçüğü(i & 63, 11)}
+döngü i = 0 .. 384: Değerler{i} = KUYU_DEĞERLERİ{i >> 3 & ~7 | küçüğü(i & 63, 7)}
 
 iş değer_biç(p)
     v = p{7} - p{15} << 3
@@ -71,12 +71,12 @@ iş değer_biç(p)
 # p'nin, sırası gelen oyuncu için değeri: "derin" hamle ilerisine bakar (alfa-beta araması).
 # Her konumun en iyi hamlesi Anılan'da kalır; o konuma yine gelince önce o denenir.
 iş ileriye_bak(p, derin, alfa, beta)
-    eğer değil derin veya boşaldı(p): dön değer_biç(p)
     Soluk -= 1
     eğer Soluk < 0                           # soluk al: bir kare göster
-        Soluk = 2200
+        Soluk = 3500
         kareyi_çiz()
         Yeter = Kapandı veya Seçilen veya Zaman > Süre_sonu
+    eğer değil derin veya boşaldı(p): dön değer_biç(p)
     m = 0x2545F491
     anı = Anılan + ((((p[0] * m ^ p[1]) * m ^ p[2]) * m ^ p[3]) * m >>> 16)
     ilk = anı{0}
@@ -84,7 +84,7 @@ iş ileriye_bak(p, derin, alfa, beta)
         i = k % 6 + 1
         eğer p{i}
             v = 0
-            eğer hamle_yap(p, i, p + 32): v = ileriye_bak(p + 32, derin - 1, alfa, beta)
+            eğer hamle_yap(p, i, p + 32): v = ileriye_bak(p + 32, derin, alfa, beta)
             yoksa: v = -ileriye_bak(p + 32, derin - 1, -beta, -alfa)
             eğer Yeter: dön 0
             eğer v > alfa

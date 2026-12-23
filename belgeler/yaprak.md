@@ -79,7 +79,7 @@ Künyeye ayrılmayan veri gözeleri sırayla gövde bitlerini taşır. Her bayt�
 
 **Maske.** Siyahla beyaz dengeli dağılsın diye gövdenin her baytı bir maske baytıyla
 XOR'lanır: `s = 1206`; her bayt için `s = (s · 1103515245 + 12345) mod 2^31`, maske baytı
-`= ⌊s / 65536⌋ mod 256`.
+`= ⌊s / 65536⌋ mod 256`. (1206, el-Cezerî'nin makinelerini anlattığı kitabı bitirdiği yıldır.)
 
 **Reed–Solomon.** GF(256), indirgeme polinomu `x^8 + x^4 + x^3 + x^2 + 1` (0x11D), üreteç
 `α = 2`. Üreteç polinomu `(x − α^0)(x − α^1)…(x − α^(p−1))`. Sözcüğün ilk baytı en yüksek

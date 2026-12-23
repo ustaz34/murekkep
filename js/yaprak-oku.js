@@ -351,10 +351,12 @@ function gozUydur(katlar, aday) {
   return sonuc;
 }
 
-function gozleriBul(katlar) {
-  // Taramanın başladığı kat: küçük resimde özgün boy, çok büyük fotoğrafta dörtte bir
-  const alan = katlar[0].en * katlar[0].boy;
-  const enAltKat = alan < 1.3e6 ? 0 : alan > 40e6 ? 2 : 1;
+/** Taramanın başladığı kat: küçük resimde özgün boy, çok büyük fotoğrafta dörtte bir. */
+function ilkKat({ en, boy }) {
+  return en * boy < 1.3e6 ? 0 : en * boy > 40e6 ? 2 : 1;
+}
+
+function gozleriBul(katlar, enAltKat = ilkKat(katlar[0])) {
   const gozler = [];
   for (const aday of gozAdaylari(katlar, enAltKat)) {
     const g = gozUydur(katlar, aday);
@@ -377,7 +379,10 @@ function gozleriBul(katlar) {
 // İki köşe gözünün arası 28·m − 10 gözedir. Eğik bakışta uzaklık, iki uçtaki ölçeklerin
 // geometrik ortalamasıyla ölçülür (düz kâğıtta bu tam sonuç verir).
 
-function taslaklariBul(gozler, { boylar = [[12, 16]] } = {}) {
+// Mürekkep'in kullandığı yaprak boyları (m × n)
+const BOYLAR = [[15, 21], [12, 16], [6, 8]];
+
+function taslaklariBul(gozler, { boylar = BOYLAR } = {}) {
   const G = gozler.length;
   const kenar = new Array(G * G).fill(null);
   for (let i = 0; i < G; i++) {
@@ -1217,6 +1222,24 @@ function suz(A, W, w, yerler, cikti) {
   }
 }
 
+/** Süzgeci bütün gözelere uygular. */
+function suzHepsi(A, W, w, S, T, cikti) {
+  const kay = tapKaymasi(W);
+  let enCok = 0;
+  for (let t = 0; t < TAPS; t++) enCok = Math.max(enCok, Math.abs(w[t]));
+  const agir = [];
+  for (let t = 0; t < TAPS; t++) if (Math.abs(w[t]) > 0.003 * enCok) agir.push([w[t], kay[t]]);
+  while (agir.length % 4) agir.push([0, 0]);
+  cikti.fill(w[TAPS] || 0);
+  for (let y = 0, o = 0; y < T; y++, o += S) {
+    const p0 = 2 * (y + PAY) * W + 2 * PAY;
+    for (let t = 0; t < agir.length; t += 4) {
+      const [[w0, k0], [w1, k1], [w2, k2], [w3, k3]] = [agir[t], agir[t + 1], agir[t + 2], agir[t + 3]];
+      for (let x = 0, p = p0; x < S; x++, p += 2) cikti[o + x] += w0 * A[p + k0] + w1 * A[p + k1] + w2 * A[p + k2] + w3 * A[p + k3];
+    }
+  }
+}
+
 /** |z|'nin göreli dağılımı: iki değerli temiz işarette 0, saf gürültüde 0,57. */
 function dagilim(z) {
   let a = 0;
@@ -1317,11 +1340,8 @@ function cevir([degis, ax, ay], x, y, S2, T2) {
 const haritalar = new Map();
 
 /**
- * Bulunan m2 × n2 ızgarada, verilen yönde künye ve gövde bitlerinin yerleri. Fotoğraftan
- * fotoğrafa değişmediği için saklanır.
- *   goze: gözenin bulunan ızgaradaki sırası (y·S2 + x)
- *   yer:  gözenin orta örneğinin düzleştirilmiş resimdeki sırası
- *   komsu: gözenin, kenarlarından ikişer göze taşan komşuluk ızgarasındaki sırası
+ * Bulunan m2 × n2 ızgarada, verilen yönde künye ve gövde bitlerinin gözeleri (y·S2 + x).
+ * Fotoğraftan fotoğrafa değişmediği için saklanır.
  */
 function yerHaritasi(m2, n2, bakisim) {
   const ad = `${m2}/${n2}/${bakisim}`;
@@ -1330,28 +1350,18 @@ function yerHaritasi(m2, n2, bakisim) {
   if (haritalar.size > 24) haritalar.clear();
   const S2 = 28 * m2 + 5;
   const T2 = 28 * n2 + 5;
-  const W = 2 * (S2 + 2 * PAY);
   const [m, n] = bakisim[0] ? [n2, m2] : [m2, n2];
   const { S, kunyeYeri, govdeYeri } = izgara(m, n);
   const [degis, ax, ay] = bakisim;
-  const kur = (yerler) => {
-    const goze = new Int32Array(yerler.length);
-    const yer = new Int32Array(yerler.length);
-    const komsu = new Int32Array(yerler.length);
-    for (let i = 0; i < yerler.length; i++) {
-      const y = Math.floor(yerler[i] / S);
-      const x = yerler[i] - y * S;
-      let u = degis ? y : x;
-      let v = degis ? x : y;
-      if (ax) u = S2 - 1 - u;
-      if (ay) v = T2 - 1 - v;
-      goze[i] = v * S2 + u;
-      yer[i] = (2 * (v + PAY)) * W + 2 * (u + PAY);
-      komsu[i] = (v + 2) * (S2 + 4) + u + 2;
-    }
-    return { goze, yer, komsu };
-  };
-  h = { m, n, kunye: kur(kunyeYeri), govde: null, govdeKur: () => (h.govde ??= kur(govdeYeri)) };
+  const kur = (yerler) => yerler.map((g) => {
+    const y = Math.floor(g / S);
+    const x = g - y * S;
+    const u = degis ? y : x;
+    const v = degis ? x : y;
+    return (ay ? T2 - 1 - v : v) * S2 + (ax ? S2 - 1 - u : u);
+  });
+  let govde = null;
+  h = { m, n, kunyeGoze: kur(kunyeYeri), get govdeGoze() { return (govde ??= kur(govdeYeri)); } };
   haritalar.set(ad, h);
   return h;
 }
@@ -1425,80 +1435,417 @@ function kunyeTani(z, tanidik) {
 }
 
 /**
- * Süzgeçlerden biriyle künyeyi okumaya çalışır; başarırsa yönü ve süzgeci de verir.
+ * Künyeyi sekiz yönde arar. oku(gozeler, z): verilen gözelerin kestirimlerini z'ye yazar.
  * tanidik: önceden bilinen künyeler (aynı kâğıdın başka yaprakları).
  */
-function kunyeAra(A, m2, n2, suzgecler, tanidik) {
-  const W = 2 * (28 * m2 + 5 + 2 * PAY);
+function kunyeAra(m2, n2, oku, tanidik) {
   const z = new Float32Array(512);
-  for (const suzgec of suzgecler) {
-    for (const bakisim of BAKISIM) {
-      const h = yerHaritasi(m2, n2, bakisim);
-      suz(A, W, suzgec, h.kunye.yer, z);
-      const s = kunyeDene(z) ?? kunyeTani(z, tanidik.filter((k) => k.m === h.m && k.n === h.n));
-      if (s) return { ...s, bakisim, suzgec };
-    }
+  for (const bakisim of BAKISIM) {
+    const h = yerHaritasi(m2, n2, bakisim);
+    oku(h.kunyeGoze, z);
+    const s = kunyeDene(z) ?? kunyeTani(z, tanidik.filter((k) => k.m === h.m && k.n === h.n));
+    if (s) return { ...s, bakisim };
   }
   return null;
 }
 
+/** Gözelerin orta örneklerinin düzleştirilmiş resimdeki sıraları. */
+function ornekSirasi(gozeler, S) {
+  const W = 2 * (S + 2 * PAY);
+  return gozeler.map((g) => 2 * (Math.floor(g / S) + PAY) * W + 2 * ((g % S) + PAY));
+}
+
 // =============================================================================================
-// 8. Gövde
+// 8. Kestirim: bulanık örneklerden bitlere
 // =============================================================================================
 
-// Süzgecin ikinci biçimine 61 örnekten başka 12 komşu gözenin bitleri de girer (bilinen ya da
-// şimdilik tahmin edilen). Komşunun ne olduğu bilinince, bulaşan izi çıkarılabilir.
-const KOMSU = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [-2, 0], [2, 0], [0, -2], [0, 2]];
+// Doğrusal süzgeç bulanıklığı geri alırken gürültüyü büyütür. Bitlerin çoğu doğru kestirilince
+// daha iyisi yapılabilir: her damlanın çevresine bıraktığı iz resmin kendisinden ölçülür, şimdiki
+// kestirimlere göre bütün komşuların izi çıkarılır, geriye kalandan her göze yeniden kestirilir.
+// Birkaç yinelemede hatalar yarıya, üçte bire iner. Damlaların boyu gravüre göre değiştiğinden
+// "kâğıt" ve "mürekkep" düzeyleri de her gözenin yakın çevresinden ölçülür.
 
-/** (2r + 1)² gözelik pencerede Σa / Σb. */
-function kutuOrtalama(a, b, S, T, r) {
-  const en = S + 1;
-  const A = havuz('kutuA', en * (T + 1), Float64Array);
-  const B = havuz('kutuB', en * (T + 1), Float64Array);
-  A.fill(0, 0, en);
-  B.fill(0, 0, en);
-  for (let y = 0, p = 0; y < T; y++) {
-    let s = 0, t = 0;
-    let q = (y + 1) * en;
-    A[q] = B[q] = 0;
-    for (let x = 0; x < S; x++, p++) {
-      q++;
-      s += a[p];
-      t += b[p];
-      A[q] = A[q - en] + s;
-      B[q] = B[q - en] + t;
+const KP = 5; // değer ızgarasının kenar payı (göze)
+
+// Bir damlanın izi, süzgeçle aynı 61 yarım gözelik komşuluktadır. Örneklerin dörtte biri göze
+// ortasına, kalanı kenar ve köşelere düşer; her bölüğe izin başka noktaları değer.
+const BOLUKLER = [0, 1, 2, 3].map((f) => TAP.map(([x, y], t) => ({ x, y, t })).filter(({ x, y }) => ((x & 1) | ((y & 1) << 1)) === f));
+
+/** 1 / (1 + e^−x), yaklaşık. */
+function olasilik(x) {
+  const t = 0.5 * x;
+  if (t >= 3) return 1;
+  if (t <= -3) return 0;
+  const k = t * t;
+  return 0.5 + (0.5 * t * (27 + k)) / (27 + 9 * k);
+}
+
+/** Her gözenin (2r + 1)² gözelik çevresindeki toplam. */
+function kutu(a, S, T, r, cikti) {
+  const ara = havuz('kutuAra', S * T, Float32Array);
+  for (let y = 0, o = 0; y < T; y++, o += S) {
+    let s = 0;
+    for (let x = 0; x < r; x++) s += a[o + x];
+    for (let x = 0; x < S; x++) {
+      if (x + r < S) s += a[o + x + r];
+      if (x > r) s -= a[o + x - r - 1];
+      ara[o + x] = s;
     }
   }
-  const cikti = new Float32Array(S * T);
-  for (let y = 0, p = 0; y < T; y++) {
-    const u = Math.max(0, y - r) * en;
-    const v = Math.min(T, y + r + 1) * en;
-    for (let x = 0; x < S; x++, p++) {
-      const c = Math.max(0, x - r);
-      const d = Math.min(S, x + r + 1);
-      const n = B[v + d] - B[u + d] - B[v + c] + B[u + c];
-      if (n > 0) cikti[p] = (A[v + d] - A[u + d] - A[v + c] + A[u + c]) / n;
-    }
+  const sutun = havuz('kutuSutun', S, Float64Array).fill(0);
+  for (let y = 0, o = 0; y < r; y++) for (let x = 0; x < S; x++, o++) sutun[x] += ara[o];
+  for (let y = 0, o = 0; y < T; y++, o += S) {
+    if (y + r < T) for (let x = 0, q = o + r * S; x < S; x++, q++) sutun[x] += ara[q];
+    if (y > r) for (let x = 0, q = o - (r + 1) * S; x < S; x++, q++) sutun[x] -= ara[q];
+    for (let x = 0; x < S; x++) cikti[o + x] = sutun[x];
   }
   return cikti;
 }
 
+const isaretHaritalari = new Map();
+
 /**
- * Hata olasılığı en yüksek baytları silinti sayarak, değişik sayılarla onarmayı dener.
- * hata: baytların yanlış olma olasılığı (null ise yalnız silintisiz deneme yapılır).
+ * Göz ve pulların bilinen resimleri: her işaret { orta, gozeler, pay } — ortasının ızgaradaki
+ * sırası (gözde −1), kapladığı gözeler ve bunların mürekkepli payı (0 … 1).
+ */
+function isaretler(m, n) {
+  const ad = m * 1000 + n;
+  if (isaretHaritalari.has(ad)) return isaretHaritalari.get(ad);
+  const { S, T } = izgara(m, n);
+  const daire = (x, y, r) => { // (x, y) gözesinin r yarıçaplı daireyle örtülü payı
+    let c = 0;
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) if (Math.hypot(x + (i - 3.5) / 8, y + (j - 3.5) / 8) < r) c++;
+    return c / 64;
+  };
+  const liste = [];
+  const ekle = (cx, cy, x0, y0, boy, orta, payi) => {
+    const gozeler = new Int32Array(boy * boy);
+    const pay = new Float32Array(boy * boy);
+    for (let i = 0; i < boy * boy; i++) {
+      const x = x0 + (i % boy);
+      const y = y0 + Math.floor(i / boy);
+      gozeler[i] = y * S + x;
+      pay[i] = payi(x - cx, y - cy);
+    }
+    liste.push({ orta, gozeler, pay });
+  };
+  for (const y of [7, T - 8]) {
+    for (const x of [7, S - 8]) {
+      ekle(x, y, x < S / 2 ? 0 : S - 16, y < T / 2 ? 0 : T - 16, 16, -1, (a, b) => daire(a, b, 7.5) - daire(a, b, 75 / 14) + daire(a, b, 45 / 14));
+    }
+  }
+  for (let j = 0; j <= n; j++) {
+    for (let i = 0; i <= m; i++) {
+      if ((i === 0 || i === m) && (j === 0 || j === n)) continue;
+      ekle(2 + 28 * i, 2 + 28 * j, 28 * i, 28 * j, 5, (2 + 28 * j) * S + 2 + 28 * i, (a, b) => daire(a, b, 1.5));
+    }
+  }
+  isaretHaritalari.set(ad, liste);
+  return liste;
+}
+
+/** Düzleştirilmiş resmin bütün gözelerinin kestirimi. Diziler (S × T), bulunan ızgaranın sırasındadır. */
+class Kestirim {
+  constructor(A, m, n) {
+    const { S, T, harita } = izgara(m, n);
+    const N = S * T;
+    const dizi = (ad, deger) => havuz(ad, N, Float32Array).fill(deger);
+    Object.assign(this, { m, n, S, T, N, harita, W: 2 * (S + 2 * PAY), PW: S + 2 * KP });
+    this.bilinen = havuz('bilinen', N, Int8Array).fill(0); // kesin bilinen bitler: ±1
+    this.u = dizi('u', 0); //   gözenin koyuluğu (kâğıt ≈ −1, mürekkep ≈ +1)
+    this.L = dizi('L', 0); //   log-olabilirlik oranı; artı: mürekkep
+    this.m0 = dizi('m0', -1); // çevredeki kâğıdın ve mürekkebin düzeyi
+    this.m1 = dizi('m1', 1);
+    this.P = havuz('deger', this.PW * (T + 2 * KP), Float32Array).fill(-1); // beklenen koyuluk
+    this.R = havuz('artik', A.length, Float32Array);
+    this.s2 = 0.3; // u'nun gürültü gücü
+    this.sayi = [1, 6, 4, 2].map(() => null);
+    this.resimKoy(A);
+  }
+
+  /** Düzleştirilmiş resmi (yeniden) koyar. Sıfır örnek, fotoğrafın dışında kalmış demektir. */
+  resimKoy(A) {
+    const { S, T, N, W, PW, P, harita, m, n } = this;
+    this.A = A;
+    const var_ = (this.var = havuz('var', N, Float32Array));
+    for (let y = 0, g = 0; y < T; y++) {
+      for (let x = 0, p = 2 * (y + PAY) * W + 2 * PAY; x < S; x++, g++, p += 2) var_[g] = harita[g] || !A[p] ? 0 : 1;
+    }
+    // Pencerelerdeki veri gözesi sayıları
+    this.adet = new Map([2, 4, 6].map((r) => [r, kutu(var_, S, T, r, havuz(`adet${r}`, N, Float32Array))]));
+    const koyu = [];
+    const liste = isaretler(m, n);
+    const yer = (g) => 2 * (Math.floor(g / S) + PAY) * W + 2 * ((g % S) + PAY);
+    for (const { orta } of liste) if (orta >= 0) koyu.push(Math.max(0.6, Math.min(5, A[yer(orta)])));
+    const olagan = koyu.slice().sort((a, b) => a - b)[koyu.length >> 1];
+    let i = 0;
+    for (const { orta, gozeler, pay } of liste) {
+      const v = orta < 0 ? olagan : koyu[i++];
+      for (let t = 0; t < gozeler.length; t++) {
+        const g = gozeler[t];
+        P[(Math.floor(g / S) + KP) * PW + (g % S) + KP] = (v + 1) * pay[t] - 1;
+      }
+    }
+  }
+
+  /** İlk kestirim: doğrusal süzgeç. */
+  dogrusal(w) {
+    suzHepsi(this.A, this.W, w, this.S, this.T, this.u);
+    this.degerlendir();
+  }
+
+  /** u'dan yerel düzeyleri, gürültüyü, olabilirlikleri ve beklenen koyulukları çıkarır. */
+  degerlendir() {
+    const { S, T, N, PW, bilinen, u, L, m0, m1, P, adet, var: var_ } = this;
+    const dizi = (ad) => havuz(ad, N, Float32Array);
+    const p = dizi('olasi');
+    const a = dizi('kutuA');
+    const b = dizi('kutuB');
+    const k = 0.5 / this.s2;
+    for (let g = 0; g < N; g++) {
+      if (!var_[g]) { p[g] = a[g] = b[g] = 0; continue; }
+      const t = bilinen[g];
+      const q = t ? (t > 0 ? 1 : 0) : olasilik(k * (m1[g] - m0[g]) * (2 * u[g] - m0[g] - m1[g]));
+      p[g] = q;
+      a[g] = q * u[g];
+      b[g] = (1 - q) * u[g];
+    }
+    // Düzeyler: 5 × 5 gözenin ortalaması; az örnek varsa 13 × 13'ünküne, o da ±1'e yaslanır.
+    const p1 = kutu(p, S, T, 2, dizi('kutu1'));
+    const a1 = kutu(a, S, T, 2, dizi('kutu2'));
+    const b1 = kutu(b, S, T, 2, dizi('kutu3'));
+    const p2 = kutu(p, S, T, 6, dizi('kutu4'));
+    const a2 = kutu(a, S, T, 6, dizi('kutu5'));
+    const b2 = kutu(b, S, T, 6, dizi('kutu6'));
+    const n1 = adet.get(2);
+    const n2 = adet.get(6);
+    const hata = a;
+    const isaret = b;
+    let toplam = 0;
+    let say = 0;
+    for (let g = 0; g < N; g++) {
+      const q = p[g];
+      const v = var_[g];
+      let x1 = (a1[g] - q * u[g] * v + (2 * (a2[g] + 4)) / (p2[g] + 4)) / (p1[g] - q + 2);
+      let x0 = (b1[g] - (1 - q) * u[g] * v + (2 * (b2[g] - 4)) / (n2[g] - p2[g] + 4)) / (n1[g] - p1[g] - (v - q) + 2);
+      if (x1 - x0 < 0.3) {
+        const o = 0.5 * (x0 + x1);
+        x0 = o - 0.15;
+        x1 = o + 0.15;
+      }
+      m0[g] = x0;
+      m1[g] = x1;
+      if (!v) { hata[g] = isaret[g] = 0; continue; }
+      const d0 = u[g] - x0;
+      const d1 = u[g] - x1;
+      const e = bilinen[g] ? (bilinen[g] > 0 ? d1 * d1 : d0 * d0) : Math.min(d0 * d0, d1 * d1);
+      hata[g] = Math.min(4, e);
+      isaret[g] = d0 + d1 > 0 ? 1 : -1;
+      toplam += hata[g];
+      say++;
+    }
+    this.s2 = Math.max(0.02, toplam / Math.max(1, say));
+    // Yerel gürültü; hep siyah ya da hep beyaz çıkan bölge (leke, karalama, yırtık) güvenilmezdir.
+    const e4 = kutu(hata, S, T, 4, dizi('kutu1'));
+    const i2 = kutu(isaret, S, T, 2, dizi('kutu2'));
+    const n4 = adet.get(4);
+    for (let y = 0, g = 0; y < T; y++) {
+      for (let x = 0, c = (y + KP) * PW + KP; x < S; x++, g++, c++) {
+        if (this.harita[g]) continue;
+        const d = m1[g] - m0[g];
+        if (!var_[g]) { L[g] = 0; P[c] = m0[g] + 0.5 * d; continue; }
+        const tek = Math.max(0, Math.abs(i2[g]) / n1[g] - 0.65);
+        const s = 0.02 + e4[g] / n4[g] + 8 * tek;
+        const l = (0.5 * d * (2 * u[g] - m0[g] - m1[g])) / s;
+        L[g] = l;
+        const t = bilinen[g];
+        P[c] = m0[g] + d * (t ? (t > 0 ? 1 : 0) : olasilik(0.9 * l));
+      }
+    }
+  }
+
+  /** Bir yineleme: izi ölç, beklenen resmi çıkar, kalanı süz, yeniden değerlendir. */
+  yinele() {
+    const { S, T, N, W, PW, P, R, u } = this;
+    this.izOlc();
+    this.artikCikar();
+    const w = this.artikSuzgeci();
+    suzHepsi(R, W, w, S, T, u);
+    for (let y = 0, g = 0; y < T; y++) for (let x = 0, c = (y + KP) * PW + KP; x < S; x++, g++, c++) u[g] += P[c];
+    this.degerlendir();
+  }
+
+  /** Bir damlanın izi: örneklerin beklenen koyuluklara bağlanımı, dört bölük için ayrı ayrı. */
+  izOlc() {
+    const { A, S, T, W, PW, P } = this;
+    this.iz = new Float64Array(TAPS);
+    this.sabit = [0, 0, 0, 0];
+    const alan = (S - 8) * (T - 8);
+    const adim = Math.max(1, Math.floor(alan / 6000)) | 1;
+    BOLUKLER.forEach((bolum, f) => {
+      const n = bolum.length;
+      const kay = bolum.map(({ x, y }) => (((f >> 1) - y) / 2) * PW + ((f & 1) - x) / 2);
+      const e = new EnKucukKareler(n + 1, n);
+      for (let q = f; q < alan; q += adim) {
+        const x = 4 + (q % (S - 8));
+        const y = 4 + Math.floor(q / (S - 8));
+        const v = A[(2 * (y + PAY) + (f >> 1)) * W + 2 * (x + PAY) + (f & 1)];
+        if (!v) continue;
+        const c = (y + KP) * PW + x + KP;
+        const o = e.dolu * e.K;
+        for (let i = 0; i < n; i++) e.f[o + i] = P[c + kay[i]];
+        e.f[o + n] = 1;
+        e.bitir(v, 1);
+      }
+      const h = e.coz(1e-4);
+      bolum.forEach(({ t }, i) => { this.iz[t] = h[i]; });
+      this.sabit[f] = h[n];
+    });
+  }
+
+  /** R = A − (beklenen koyulukların bırakacağı iz) */
+  artikCikar() {
+    const { A, R, S, T, W, PW, P, iz, sabit } = this;
+    BOLUKLER.forEach((bolum, f) => {
+      const fx = f & 1;
+      const fy = f >> 1;
+      const kay = bolum.map(({ x, y }) => ((fy - y) / 2) * PW + (fx - x) / 2);
+      const h = bolum.map(({ t }) => iz[t]);
+      while (h.length % 4) { h.push(0); kay.push(0); }
+      for (let y = -PAY; y < T + PAY; y++) {
+        const p0 = (2 * (y + PAY) + fy) * W + fx;
+        const c0 = (y + KP) * PW + KP - PAY;
+        for (let i = 0, p = p0; i < S + 2 * PAY; i++, p += 2) R[p] = A[p] - sabit[f];
+        for (let t = 0; t < h.length; t += 4) {
+          const h0 = h[t], h1 = h[t + 1], h2 = h[t + 2], h3 = h[t + 3];
+          const k0 = c0 + kay[t], k1 = c0 + kay[t + 1], k2 = c0 + kay[t + 2], k3 = c0 + kay[t + 3];
+          for (let i = 0, p = p0; i < S + 2 * PAY; i++, p += 2) R[p] -= h0 * P[k0 + i] + h1 * P[k1 + i] + h2 * P[k2 + i] + h3 * P[k3 + i];
+        }
+        for (let i = 0, p = p0; i < S + 2 * PAY; i++, p += 2) if (!A[p]) R[p] = 0;
+      }
+    });
+  }
+
+  /** Artıktaki gürültüye göre en iyi süzgeç: C⁻¹·iz (C: artığın 61 × 61 ortak değişintisi). */
+  artikSuzgeci() {
+    const { R, S, N, W, var: var_, iz } = this;
+    const kay = tapKaymasi(W);
+    const e = new EnKucukKareler(TAPS, -1);
+    const adim = Math.max(1, Math.floor(N / 3600)) | 1;
+    for (let g = adim >> 1; g < N; g += adim) {
+      if (!var_[g]) continue;
+      const p = 2 * (Math.floor(g / S) + PAY) * W + 2 * ((g % S) + PAY);
+      const o = e.dolu * TAPS;
+      for (let t = 0; t < TAPS; t++) e.f[o + t] = R[p + kay[t]];
+      e.bitir(0, 1);
+    }
+    e.bosalt();
+    let guc = 0;
+    for (let t = 0; t < TAPS; t++) guc += e.M[t * (TAPS + 1)] / TAPS;
+    for (let t = 0; t < TAPS; t++) {
+      for (let j = 0; j <= t; j++) e.M[t * TAPS + j] /= e.agirlik;
+      e.M[t * (TAPS + 1)] += (0.02 * guc) / e.agirlik + 1e-6;
+    }
+    const w = Float64Array.from(iz);
+    choleskyCoz(e.M, w, TAPS);
+    let mu = 0;
+    for (let t = 0; t < TAPS; t++) mu += w[t] * iz[t];
+    const cikti = new Float32Array(TAPS + 1);
+    for (let t = 0; t < TAPS; t++) cikti[t] = w[t] / mu;
+    return cikti;
+  }
+
+  /**
+   * Kafesi inceltir: artığın, beklenen resmin eğimiyle ilintisi her bölgenin kaç göze kaydığını
+   * verir. 14 gözede bir ölçülür, pürüzsüz bir yüzeyle birleştirilir. Kayma önemsizse null.
+   */
+  kafesIncelt(kafes) {
+    const { A, R, S, T, W, m, n } = this;
+    const GW = 2 * m + 1;
+    const GH = 2 * n + 1;
+    const top = new Float64Array(GW * GH * 7);
+    for (let j = 2 * PAY; j < 2 * (T + PAY); j += 3) {
+      const v = Math.max(0, Math.min(GH - 1.001, ((j - 2 * PAY) / 2 - 2) / 14));
+      const b = Math.floor(v);
+      for (let i = 2 * PAY; i < 2 * (S + PAY); i++) {
+        const p = j * W + i;
+        const e = -R[p];
+        if (!A[p] || e > 1.5 || e < -1.5) continue;
+        const gx = A[p + 1] - R[p + 1] - A[p - 1] + R[p - 1];
+        const gy = A[p + W] - R[p + W] - A[p - W] + R[p - W];
+        const u = Math.max(0, Math.min(GW - 1.001, ((i - 2 * PAY) / 2 - 2) / 14));
+        const a = Math.floor(u);
+        for (let k = 0; k < 4; k++) {
+          const c = (k & 1 ? u - a : 1 - u + a) * (k & 2 ? v - b : 1 - v + b);
+          const o = ((b + (k >> 1)) * GW + a + (k & 1)) * 7;
+          top[o] += c * gx * gx;
+          top[o + 1] += c * gx * gy;
+          top[o + 2] += c * gy * gy;
+          top[o + 3] += c * gx * e;
+          top[o + 4] += c * gy * e;
+          top[o + 5] += c * e * e;
+          top[o + 6] += c;
+        }
+      }
+    }
+    const olcumler = [];
+    let kare = 0;
+    for (let j = 0; j < GH; j++) {
+      for (let i = 0; i < GW; i++) {
+        const o = (j * GW + i) * 7;
+        const say = top[o + 6];
+        if (say < 20) continue;
+        const xx = top[o] + 0.02 * say, xy = top[o + 1], yy = top[o + 2] + 0.02 * say;
+        const det = xx * yy - xy * xy;
+        const dx = (yy * top[o + 3] - xy * top[o + 4]) / det;
+        const dy = (xx * top[o + 4] - xy * top[o + 3]) / det;
+        if (Math.hypot(dx, dy) > 0.6) continue;
+        olcumler.push([i + 1, j + 1, dx, dy, Math.min(5, (1e-3 * (xx + yy) * say) / (top[o + 5] + 0.01 * say))]);
+        kare += dx * dx + dy * dy;
+      }
+    }
+    if (olcumler.length < 0.3 * GW * GH || kare < 0.02 ** 2 * olcumler.length) return null;
+    const yuzey = yuzeyUydur(GW + 2, GH + 2, olcumler, 0.3, 0.25, 3);
+    const D = (GW + 2) * (GH + 2);
+    const yeni = { ...kafes, aralik: 14, GW: GW + 2, GH: GH + 2, x: new Float64Array(D), y: new Float64Array(D) };
+    const sinirla = (v) => Math.max(-0.45, Math.min(0.45, v));
+    const o = [0, 0];
+    for (let j = 0, q = 0; j < GH + 2; j++) {
+      for (let i = 0; i < GW + 2; i++, q++) {
+        kafesOku(kafes, 2 + 14 * (i - 1) + sinirla(yuzey.x[q]), 2 + 14 * (j - 1) + sinirla(yuzey.y[q]), o);
+        yeni.x[q] = o[0];
+        yeni.y[q] = o[1];
+      }
+    }
+    return yeni;
+  }
+}
+
+// =============================================================================================
+// 9. Gövde: bitlerden onarılmış öbeklere
+// =============================================================================================
+
+/**
+ * Öbeği onarır. hata[i]: i. baytın yanlış olma olasılığı. Silinti sayılan her bayt bir, gözden
+ * kaçan her yanlış iki onarım baytı harcar; beklenen harcamayı en aza indiren silinti sayısı ve
+ * komşuları denenir. Umut yoksa ya da onarım rastlantı olabilecekse null.
  */
 function obekOnar(s, p, S, hata) {
-  if (!hata) {
-    const c = s.slice();
-    const t = rsCoz(c, p, [], S);
-    return t >= 0 && guvenilir(s.length, p, 0, t) ? c : null;
-  }
   const sira = Array.from({ length: s.length }, (_, i) => i).sort((a, b) => hata[b] - hata[a]);
-  const adet = (esik) => { let f = 0; while (f < sira.length && hata[sira[f]] > esik) f++; return f; };
+  let kalan = 0;
+  for (let i = 0; i < s.length; i++) kalan += hata[i];
+  let enAz = Infinity;
+  let f0 = 0;
+  const ilk = 2 * kalan < p;
+  for (let f = 0; f <= p - 6; f++) {
+    if (f + 2 * kalan < enAz) { enAz = f + 2 * kalan; f0 = f; }
+    kalan -= hata[sira[f]];
+  }
+  if (enAz > p + 16) return null;
   const denenen = new Set();
-  for (let f of [adet(0.5), adet(0.3), adet(0.15), 16, 32, 42, 50]) {
-    f = Math.min(f, p - 8);
-    if (f <= 0 || denenen.has(f)) continue;
+  for (let f of [...(ilk ? [0] : []), f0, f0 + 9, f0 - 9, f0 + 18]) {
+    f = Math.max(0, Math.min(f, p - 6));
+    if (denenen.has(f)) continue;
     denenen.add(f);
     const c = s.slice();
     const t = rsCoz(c, p, sira.slice(0, f), S);
@@ -1507,34 +1854,34 @@ function obekOnar(s, p, S, hata) {
   return null;
 }
 
-/** Bir yaprağın öbekleri: bitlerden bayta, bayttan onarılmış öbeğe. */
+/** Bir yaprağın öbekleri. */
 class Govde {
   constructor(m, n, p) {
     Object.assign(this, kapasite(m, n, p), { p });
     this.bit = this.B * 255 * 8;
     this.ortu = maske(this.B * 255);
     this.obekler = new Array(this.B).fill(null);
-    this.bilinen = new Int8Array(this.bit); // çözülen öbeklerin bitleri: ±1; bilinmeyen: 0
+    this.bitler = new Int8Array(this.bit); // çözülen öbeklerin bitleri: ±1; bilinmeyen: 0
     this.cozulen = 0;
     this.yanlisBit = 0; // burada çözülen öbeklerde onarılan bit
     this.denenenBit = 0;
   }
 
   /** Başka bir fotoğrafta çözülmüş öbekleri devralır. */
-  devral({ obekler, bilinen, cozulen }) {
+  devral({ obekler, bitler, cozulen }) {
     this.obekler = obekler.slice();
-    this.bilinen.set(bilinen);
+    this.bitler.set(bitler);
     this.cozulen = cozulen;
   }
 
   /**
-   * Çözülmemiş öbekleri dener. z: bit kestirimleri (artı = 1). llr verilirse (log-olabilirlik
-   * oranının mutlak değeri) güvenilmez baytlar silinti sayılır.
+   * Çözülmemiş öbekleri dener, yeni çözülenlerin sayısını döndürür. L: bitlerin log-olabilirlik
+   * oranları; yer verilirse i. bitinki L[yer[i]]'dir.
    */
-  coz(z, llr = null) {
-    const { B, k, p, ortu, obekler, bilinen } = this;
+  coz(L, yer = null) {
+    const { B, k, p, ortu, obekler, bitler } = this;
     const s = new Uint8Array(255);
-    const hata = llr ? new Float64Array(255) : null;
+    const hata = new Float64Array(255);
     const S = new Uint8Array(p);
     let yeni = 0;
     for (let b = 0; b < B; b++) {
@@ -1542,304 +1889,87 @@ class Govde {
       for (let i = 0; i < 255; i++) {
         const j = 8 * (b + B * i);
         let bayt = 0;
-        for (let t = 0; t < 8; t++) if (z[j + t] > 0) bayt |= 1 << t;
-        s[i] = bayt ^ ortu[b + B * i];
-        if (hata) {
-          let dogru = 1;
-          for (let t = 0; t < 8; t++) dogru *= 1 - 1 / (1 + Math.exp(llr[j + t]));
-          hata[i] = 1 - dogru;
+        let dogru = 1;
+        for (let t = 0; t < 8; t++) {
+          const l = L[yer ? yer[j + t] : j + t];
+          if (l > 0) bayt |= 1 << t;
+          dogru *= 1 - 1 / (1 + Math.exp(Math.abs(l)));
         }
+        s[i] = bayt ^ ortu[b + B * i];
+        hata[i] = 1 - dogru;
       }
       const c = rsSendrom(s, p, S) ? obekOnar(s, p, S, hata) : s.slice();
       if (!c) continue;
       yeni++;
-      this.denenenBit += 2040;
       obekler[b] = c.slice(0, k);
       for (let i = 0; i < 255; i++) {
         const j = 8 * (b + B * i);
         const bayt = c[i] ^ ortu[b + B * i];
+        const fark = c[i] ^ s[i];
         for (let t = 0; t < 8; t++) {
-          const v = (bayt >> t) & 1 ? 1 : -1;
-          if (v * z[j + t] <= 0) this.yanlisBit++;
-          bilinen[j + t] = v;
+          bitler[j + t] = (bayt >> t) & 1 ? 1 : -1;
+          this.yanlisBit += (fark >> t) & 1;
         }
       }
+      this.denenenBit += 2040;
     }
     this.cozulen += yeni;
     return yeni;
   }
 }
 
-/** Yaprağın fotoğraftaki hâli: örnekler, süzgeç, kararlar. */
+/** Künyesi okunmuş, gövdesi çözülmekte olan yaprak. */
 class Sayfa {
-  constructor(kat, kafes, bulgu, A) {
-    Object.assign(this, { kat, kafes, bulgu, A, w: bulgu.suzgec });
-    const S2 = (this.S2 = 28 * kafes.m + 5);
-    const T2 = (this.T2 = 28 * kafes.n + 5);
-    this.W = 2 * (S2 + 2 * PAY);
-    const h = yerHaritasi(kafes.m, kafes.n, bulgu.bakisim);
-    this.m = h.m;
-    this.n = h.n;
-    this.harita = izgara(kafes.m, kafes.n).harita;
-    this.kunyeYer = h.kunye;
-    this.kunyeBit = Int8Array.from({ length: 512 }, (_, i) => ((bulgu.sozcuk[i >> 3] >> (i & 7)) & 1 ? 1 : -1));
-    this.govde = new Govde(h.m, h.n, bulgu.kunye.p);
-    const { goze, yer, komsu } = h.govdeKur();
-    const M = this.govde.bit;
-    this.goze = goze.subarray(0, M);
-    this.yer = yer.subarray(0, M);
-    this.komsu = komsu.subarray(0, M);
-    this.z = havuz('z', M, Float32Array).fill(0);
-    this.llr = null;
-    this.kayma = 0;
-    this.P = null;
+  constructor(kat, kafes, bulgu, kestirim) {
+    const { m, n, kunyeGoze, govdeGoze } = yerHaritasi(kafes.m, kafes.n, bulgu.bakisim);
+    Object.assign(this, { kat, kafes, bulgu, kestirim, m, n, yer: govdeGoze });
+    this.govde = new Govde(m, n, bulgu.kunye.p);
+    const { bilinen } = kestirim;
+    for (let i = 0; i < 512; i++) bilinen[kunyeGoze[i]] = (bulgu.sozcuk[i >> 3] >> (i & 7)) & 1 ? 1 : -1;
+    // Artan gözelerde maskelenmiş sıfırlar vardır: onlar da bilinir.
+    const ortu = maske(Math.ceil(govdeGoze.length / 8));
+    for (let i = this.govde.bit; i < govdeGoze.length; i++) bilinen[govdeGoze[i]] = (ortu[i >> 3] >> (i & 7)) & 1 ? 1 : -1;
   }
 
-  /** Kafese göre fotoğrafı yeniden örnekler. */
-  kur() {
-    this.A = duzle(ornekle(this.kat, this.kafes, this.S2, this.T2), this.S2, this.T2, this.harita);
+  /** Çözülmüş öbeklerin bitlerini kestirime bildirir. */
+  bildir() {
+    const { bilinen } = this.kestirim;
+    const { bitler } = this.govde;
+    for (let i = 0; i < bitler.length; i++) if (bitler[i]) bilinen[this.yer[i]] = bitler[i];
   }
 
-  /** Süzgecin hızlı, az örnekli ilk eğitimi. */
-  ilkEgitim(adet, tekrar, uc) {
-    const adim = Math.max(1, Math.floor(this.yer.length / adet)) | 1;
-    const yerler = this.yer.filter((_, i) => i % adim === 3 % adim);
-    this.w = kararlaEgit(this.A, this.W, this.w, yerler, tekrar, { yer: this.kunyeYer.yer, bit: this.kunyeBit }, uc);
-  }
-
-  /** Komşu bitlerinin ızgarası; göz ve pullar bilinen resimleriyle konur, dışarısı kâğıttır. */
-  komsulukKur() {
-    const { S2, T2, harita } = this;
-    this.PW = S2 + 4;
-    this.P = new Float32Array(this.PW * (T2 + 4)).fill(-1);
-    for (let y = 0; y < T2; y++) {
-      for (let x = 0; x < S2; x++) {
-        const t = harita[y * S2 + x];
-        let v = 0;
-        if (t === PUL) v = Math.abs((x % 28) - 2) < 2 && Math.abs((y % 28) - 2) < 2 ? 1 : -1;
-        else if (t === GOZ) {
-          const d = 196 * ((Math.min(x, S2 - 1 - x) - 7) ** 2 + (Math.min(y, T2 - 1 - y) - 7) ** 2);
-          v = d <= 2025 || (d > 5625 && d <= 11025) ? 1 : -1;
-        }
-        this.P[(y + 2) * this.PW + x + 2] = v;
-      }
-    }
-    for (let i = 0; i < 512; i++) this.P[this.kunyeYer.komsu[i]] = this.kunyeBit[i];
-  }
-
-  /** z'yi yeniden hesaplar: bitin ±1 ölçeğinde kestirimi. */
-  hesapla() {
-    const { A, W, w, yer, komsu, z } = this;
-    const { bilinen } = this.govde;
-    const komsulu = w.length > TAPS + 1;
-    if (komsulu) {
-      if (!this.P) this.komsulukKur();
-      const { P } = this;
-      for (let i = 0; i < z.length; i++) {
-        const v = z[i] * 1.6;
-        P[komsu[i]] = bilinen[i] || (v > 1 ? 1 : v < -1 ? -1 : v * (1.5 - 0.5 * v * v));
-      }
-    }
-    suz(A, W, w, yer, z);
-    if (komsulu) {
-      const { P, PW } = this;
-      for (let t = 0; t < 12; t++) {
-        const k = KOMSU[t][1] * PW + KOMSU[t][0];
-        const c = w[TAPS + 1 + t];
-        for (let i = 0; i < z.length; i++) z[i] += c * P[komsu[i] + k];
-      }
-    }
-  }
-
-  /**
-   * Süzgeci bütün sayfadan eğitir. Hedefler: künye bitleri, çözülmüş öbeklerin bitleri ve
-   * (bunlar azsa) şimdiki kararlar; gürültülü bölgelerin sözü az geçer.
-   */
-  egit(adet, komsulu) {
-    const { A, W, yer, goze, komsu, z, P, PW, kalite } = this;
-    const { bilinen } = this.govde;
-    if (komsulu && !P) { this.komsulukKur(); this.hesaplaKomsu(); }
-    const e = new EnKucukKareler(TAPS + 1 + (komsulu ? 12 : 0), TAPS);
-    const { f, K } = e;
-    const kay = tapKaymasi(W);
-    const kay2 = Int32Array.from(KOMSU, ([x, y]) => y * (this.PW ?? 0) + x);
-    const Q = this.P;
-    const ekle = (p, q, hedef, g) => {
-      const o = e.dolu * K;
-      for (let t = 0; t < TAPS; t++) f[o + t] = A[p + kay[t]];
-      f[o + TAPS] = 1;
-      if (komsulu) for (let t = 0; t < 12; t++) f[o + TAPS + 1 + t] = Q[q + kay2[t]];
-      e.bitir(hedef, g);
-    };
-    for (let i = 0; i < 512; i++) ekle(this.kunyeYer.yer[i], this.kunyeYer.komsu[i], this.kunyeBit[i], 1);
-    const pay = this.govde.cozulen / this.govde.B; // çözülmüş pay arttıkça kararlara gerek kalmaz
-    const adim = Math.max(1, Math.floor(z.length / adet)) | 1;
-    this.kayma = (this.kayma + 5) % adim;
-    for (let i = this.kayma; i < z.length; i += adim) {
-      const b = bilinen[i];
-      if (b) ekle(yer[i], komsu[i], b, 1);
-      else if (pay < 0.4) ekle(yer[i], komsu[i], z[i] > 0 ? 1 : -1, kalite[goze[i]] * (1 - pay));
-    }
-    this.w = e.coz();
-  }
-
-  hesaplaKomsu() {
-    const { P, komsu, z } = this;
-    const { bilinen } = this.govde;
-    for (let i = 0; i < z.length; i++) {
-      const v = z[i] * 1.6;
-      P[komsu[i]] = bilinen[i] || (v > 1 ? 1 : v < -1 ? -1 : v * (1.5 - 0.5 * v * v));
-    }
-  }
-
-  /**
-   * Her bitin güveni (log-olabilirlik oranı). Yakın çevrede kararların ±1'e uzaklığı (çözülmüş
-   * bitlerde gerçek hata) o yerin gürültüsünü verir; hep siyah ya da hep beyaz çıkan bölge
-   * (leke, karalama, yırtık) güvenilmez sayılır.
-   */
-  guvenHesapla() {
-    const { z, goze, S2, T2 } = this;
-    const { bilinen } = this.govde;
-    const a = new Float32Array(S2 * T2);
-    const b = new Float32Array(S2 * T2);
-    const d = new Float32Array(S2 * T2);
-    for (let i = 0; i < z.length; i++) {
-      const g = goze[i];
-      const t = bilinen[i];
-      const e = t ? z[i] - t : Math.abs(z[i]) - 1;
-      a[g] = Math.min(4, e * e);
-      b[g] = 1;
-      d[g] = z[i] > 0 ? 1 : -1;
-    }
-    const gurultu = kutuOrtalama(a, b, S2, T2, 4);
-    const denge = kutuOrtalama(d, b, S2, T2, 2);
-    this.kalite = gurultu.map((v) => Math.max(0.02, 1 - 2.2 * v));
-    this.llr ??= new Float32Array(z.length);
-    for (let i = 0; i < z.length; i++) {
-      const g = goze[i];
-      const tek = Math.max(0, Math.abs(denge[g]) - 0.65);
-      this.llr[i] = (2 * Math.abs(z[i])) / (0.02 + gurultu[g] + 8 * tek);
-    }
+  coz() {
+    const yeni = this.govde.coz(this.kestirim.L, this.yer);
+    if (yeni) this.bildir();
+    return yeni;
   }
 }
 
-/**
- * Kafesi kararlarla inceltir. Süzgeç çıktısının konuma göre türevi ile kararlardan sapması, her
- * bölgenin kaç göze kaydığını verir; 14 gözede bir ölçülür, pürüzsüz bir yüzeyle birleştirilir.
- */
-function kafesIncelt(sayfa) {
-  const { A, W, w, yer, z, goze, kafes, S2 } = sayfa;
-  const { bilinen } = sayfa.govde;
-  const GW = 2 * kafes.m + 1;
-  const GH = 2 * kafes.n + 1;
-  const kay = tapKaymasi(W);
-  const top = new Float64Array(GW * GH * 7);
-  for (let i = sayfa.kayma % 3; i < z.length; i += 3) {
-    const t = bilinen[i] || (z[i] > 0 ? 1 : -1);
-    const e = t - z[i];
-    if (e > 1.3 || e < -1.3) continue;
-    const p = yer[i];
-    let gx = 0, gy = 0;
-    for (let k = 0; k < TAPS; k++) {
-      const q = p + kay[k];
-      const c = w[k];
-      gx += c * (A[q + 1] - A[q - 1]);
-      gy += c * (A[q + W] - A[q - W]);
-    }
-    const g = goze[i];
-    const u = ((g % S2) - 2) / 14;
-    const v = (Math.floor(g / S2) - 2) / 14;
-    const a = Math.min(GW - 2, Math.max(0, Math.floor(u)));
-    const b = Math.min(GH - 2, Math.max(0, Math.floor(v)));
-    for (let k = 0; k < 4; k++) {
-      const c = (k & 1 ? u - a : 1 - u + a) * (k & 2 ? v - b : 1 - v + b);
-      if (c <= 0) continue;
-      const o = ((b + (k >> 1)) * GW + a + (k & 1)) * 7;
-      top[o] += c * gx * gx;
-      top[o + 1] += c * gx * gy;
-      top[o + 2] += c * gy * gy;
-      top[o + 3] += c * gx * e;
-      top[o + 4] += c * gy * e;
-      top[o + 5] += c * e * e;
-      top[o + 6] += c;
-    }
-  }
-  const olcumler = [];
-  for (let j = 0; j < GH; j++) {
-    for (let i = 0; i < GW; i++) {
-      const o = (j * GW + i) * 7;
-      const n = top[o + 6];
-      if (n < 6) continue;
-      const xx = top[o] + 0.02 * n, xy = top[o + 1], yy = top[o + 2] + 0.02 * n;
-      const det = xx * yy - xy * xy;
-      const dx = (yy * top[o + 3] - xy * top[o + 4]) / det;
-      const dy = (xx * top[o + 4] - xy * top[o + 3]) / det;
-      if (Math.hypot(dx, dy) > 0.6) continue;
-      const gurultu = top[o + 5] / n;
-      olcumler.push([i + 1, j + 1, dx, dy, Math.min(4, 0.05 / (gurultu * gurultu + 0.005)) * Math.min(1, n / 40)]);
-    }
-  }
-  if (olcumler.length < 0.3 * GW * GH) return null;
-  const yuzey = yuzeyUydur(GW + 2, GH + 2, olcumler, 0.3, 0.25, 3);
-  const N = (GW + 2) * (GH + 2);
-  const yeni = { ...kafes, aralik: 14, GW: GW + 2, GH: GH + 2, x: new Float64Array(N), y: new Float64Array(N) };
-  const sinirla = (v) => Math.max(-0.45, Math.min(0.45, v * 0.85));
-  const o = [0, 0];
-  for (let j = 0, q = 0; j < GH + 2; j++) {
-    for (let i = 0; i < GW + 2; i++, q++) {
-      kafesOku(kafes, 2 + 14 * (i - 1) + sinirla(yuzey.x[q]), 2 + 14 * (j - 1) + sinirla(yuzey.y[q]), o);
-      yeni.x[q] = o[0];
-      yeni.y[q] = o[1];
-    }
-  }
-  return yeni;
-}
-
-/** Gövdeyi çözer: önce kestirme yol, takılırsa giderek artan emekle. */
-function govdeCoz(sayfa, { izle, enCokTur = 8 }) {
-  const { govde } = sayfa;
-  const bak = (ad) => izle?.(ad, sayfa);
-  // Olağan süzgeç zaten iyi uyduysa küçük bir düzeltme yeter.
-  const { kor } = sayfa.bulgu;
-  if (kor < 0.08) sayfa.ilkEgitim(2500, 1, IC_TAPS);
-  else if (kor < 0.2) sayfa.ilkEgitim(3500, 2, IC_TAPS);
-  else sayfa.ilkEgitim(6000, 2, TAPS);
-  sayfa.hesapla();
-  bak('ilk');
-  govde.coz(sayfa.z);
-  if (govde.cozulen === govde.B) return;
-  sayfa.guvenHesapla();
-  govde.coz(sayfa.z, sayfa.llr);
-  bak('coz');
+/** Gövdeyi çözer: önce doğrusal kestirimle; yetmezse yinelemeyle, kafesi de incelterek. */
+function govdeCoz(sayfa, { izle, hizli }) {
+  const { govde, kestirim: k, kat } = sayfa;
+  izle?.('ilk', sayfa);
+  sayfa.coz();
+  izle?.('coz', sayfa);
   let bos = 0;
-  for (let tur = 0; tur < enCokTur && govde.cozulen < govde.B && bos < 3; tur++) {
-    if (tur < 3) {
-      const kafes = kafesIncelt(sayfa);
+  for (let tur = 0; tur < (hizli ? 1 : 7) && govde.cozulen < govde.B && bos < 3; tur++) {
+    if (tur === 1 || tur === 2 || tur === 4) {
+      const kafes = k.kafesIncelt(sayfa.kafes);
       if (kafes) {
         sayfa.kafes = kafes;
-        sayfa.kur();
-        sayfa.hesapla();
-        sayfa.guvenHesapla();
-        sayfa.egit(9000, false);
-        sayfa.hesapla();
-        sayfa.guvenHesapla();
-        bak('kafes' + tur);
+        k.resimKoy(duzle(ornekle(kat, kafes, k.S, k.T), k.S, k.T, k.harita));
       }
     }
-    const eski = sayfa.w;
-    sayfa.egit(12000, true);
-    sayfa.hesapla();
-    sayfa.guvenHesapla();
-    bak('geri' + tur);
-    const yeni = govde.coz(sayfa.z, sayfa.llr);
-    bak('coz');
-    bos = yeni ? 0 : bos + 1;
-    if (tur < 2) sayfa.w = eski; // kafes ölçümü komşusuz süzgeçle yapılır
+    k.yinele();
+    k.yinele();
+    izle?.('yineleme', sayfa);
+    bos = sayfa.coz() ? 0 : bos + 1;
+    izle?.('coz', sayfa);
   }
 }
 
 // =============================================================================================
-// 9. Fotoğraftaki yapraklar
+// 10. Fotoğraftaki yapraklar
 // =============================================================================================
 
 /** Dışbükey dörtgen (sol üst, sağ üst, sağ alt, sol alt) noktayı içeriyor mu? */
@@ -1875,7 +2005,8 @@ function koseleriBul(kafes, bakisim) {
  *   hizli      canlı görüntü için: az emek (varsayılan false)
  *   toplayici  önceki karelerin Toplayici'si: tamamlanmış yapraklar yeniden çözülmez, bilinen
  *              künye ve öbekler yeni fotoğrafın okunmasına yardım eder
- *   boylar     beklenen yaprak boyları, varsayılan [[12, 16]]; başka boylar da bulunur
+ *   biten      yeniden çözülmesi gerekmeyen yaprakların numaraları (Set); yalnız künyeleri okunur
+ *   boylar     beklenen yaprak boyları [[m, n], …]; başka boylar da bulunur
  *
  * Dönen dizinin her öğesi: { koseler, m, n, kunye, B, obekler, cozulen, yumusak, istatistik }.
  * Künyesi okunamayan yaprak kunye: null ile döner (yeri bellidir, yaklaşmak gerekir).
@@ -1951,7 +2082,7 @@ function yaprakKur(kafes) {
 }
 
 /** Yeri bilinen yaprağın künyesini ve gövdesini çözer, bulduklarını yaprağa yazar. */
-function yaprakOku(katlar, yaprak, tanidik, { hizli = false, toplayici = null, izle }) {
+function yaprakOku(katlar, yaprak, tanidik, { hizli = false, toplayici = null, biten = null, izle }) {
   const { kafes, istatistik } = yaprak;
   const { m, n } = kafes;
   const { A, S2, kat, dar, piksel } = hazirla(katlar, kafes);
@@ -1960,32 +2091,54 @@ function yaprakOku(katlar, yaprak, tanidik, { hizli = false, toplayici = null, i
   const { harita } = izgara(m, n);
   const adaylar = suzgecSec(A, W, ornekYerler(harita, S2, 2500));
   izle?.('aile', adaylar);
-  const { d: kor, w: w0 } = adaylar[0];
-  let bulgu = kunyeAra(A, m, n, adaylar.slice(0, hizli ? 2 : 5).map((a) => a.w), tanidik);
-  if (!bulgu && kor < 0.6 && kafes.bulunan > 0.4 * kafes.toplam) {
+  const { d: kor } = adaylar[0];
+  const suzerekAra = (w) => kunyeAra(m, n, (gozeler, z) => suz(A, W, w, ornekSirasi(gozeler, S2), z), tanidik);
+  let bulgu = null;
+  let suzgec;
+  let kestirim = null;
+  for ({ w: suzgec } of adaylar.slice(0, hizli ? 2 : 5)) if ((bulgu = suzerekAra(suzgec))) break;
+  if (!bulgu && kor < 0.65 && kafes.bulunan > 0.4 * kafes.toplam) {
     // Olağan süzgeçler yetmediyse süzgeç künyesiz, yalnız kararlarla eğitilir.
-    const yerler = ornekYerler(harita, S2, 6000);
-    const w1 = kararlaEgit(A, W, w0, yerler, 3);
-    bulgu = kunyeAra(A, m, n, [w1], tanidik);
-    if (!bulgu && !hizli) bulgu = kunyeAra(A, m, n, [kararlaEgit(A, W, w1, yerler, 4)], tanidik);
+    suzgec = kararlaEgit(A, W, adaylar[0].w, ornekYerler(harita, S2, 6000), 3);
+    bulgu = suzerekAra(suzgec);
+    if (!bulgu && !hizli && kafes.bulunan > 0.8 * kafes.toplam) {
+      // Son çare: bütün sayfa künyesiz kestirilir.
+      kestirim = new Kestirim(A, m, n);
+      kestirim.dogrusal(suzgec);
+      for (let t = 0; t < 3; t++) kestirim.yinele();
+      const { L } = kestirim;
+      bulgu = kunyeAra(m, n, (gozeler, z) => { for (let i = 0; i < z.length; i++) z[i] = L[gozeler[i]]; }, tanidik);
+    }
   }
   if (!bulgu) return false;
-  bulgu.kor = kor;
-  const sayfa = new Sayfa(kat, kafes, bulgu, A);
+  const { kunye, sozcuk, bakisim } = bulgu;
+  if (!kestirim) {
+    const { kunyeGoze } = yerHaritasi(m, n, bakisim);
+    const sabitler = { yer: ornekSirasi(kunyeGoze, S2), bit: Int8Array.from({ length: 512 }, (_, i) => ((sozcuk[i >> 3] >> (i & 7)) & 1 ? 1 : -1)) };
+    // Olağan süzgeç zaten iyi uyduysa küçük bir düzeltme yeter.
+    const [ornek, tekrar, uc] = kor < 0.08 ? [2500, 1, IC_TAPS] : kor < 0.2 ? [3500, 2, IC_TAPS] : [6000, 2, TAPS];
+    suzgec = kararlaEgit(A, W, suzgec, ornekYerler(harita, S2, ornek), tekrar, sabitler, uc);
+    kestirim = new Kestirim(A, m, n);
+  }
+  const sayfa = new Sayfa(kat, kafes, bulgu, kestirim);
   const { govde } = sayfa;
-  const onceki = toplayici?.govdesi(sayfa.m, sayfa.n, bulgu.kunye);
-  if (onceki) govde.devral(onceki);
-  if (govde.cozulen < govde.B) govdeCoz(sayfa, { izle, enCokTur: hizli ? 0 : 8 });
+  const onceki = toplayici?.govdesi(sayfa.m, sayfa.n, kunye);
+  if (onceki) { govde.devral(onceki); sayfa.bildir(); }
+  const cozulecek = govde.cozulen < govde.B && !biten?.has(kunye.no);
+  if (cozulecek) {
+    kestirim.dogrusal(suzgec);
+    govdeCoz(sayfa, { izle, hizli });
+  }
   istatistik.bitHatasi = govde.denenenBit ? govde.yanlisBit / govde.denenenBit : null;
   Object.assign(yaprak, {
-    koseler: koseleriBul(sayfa.kafes, bulgu.bakisim),
+    koseler: koseleriBul(sayfa.kafes, bakisim),
     m: sayfa.m,
     n: sayfa.n,
-    kunye: bulgu.kunye,
+    kunye,
     B: govde.B,
     obekler: govde.obekler,
     cozulen: govde.cozulen,
-    yumusak: sayfa.llr && govde.cozulen < govde.B ? yumusat(sayfa) : null,
+    yumusak: cozulecek && govde.cozulen < govde.B ? yumusat(kestirim.L, sayfa.yer, govde.bit) : null,
   });
   return true;
 }
@@ -2023,12 +2176,12 @@ function ornekYerler(harita, S2, adet) {
 }
 
 /** Bit güvenleri işaretli bayt olarak: birkaç fotoğrafın yarım kalmış kararları toplanabilir. */
-function yumusat({ z, llr }) {
-  return Int8Array.from(z, (v, i) => Math.max(-127, Math.min(127, Math.round(Math.sign(v) * llr[i] * 8))));
+function yumusat(L, yer, adet) {
+  return Int8Array.from({ length: adet }, (_, i) => Math.max(-127, Math.min(127, Math.round(8 * L[yer[i]]))));
 }
 
 // =============================================================================================
-// 10. Toplayıcı
+// 11. Toplayıcı
 // =============================================================================================
 
 /**
@@ -2065,7 +2218,7 @@ export class Toplayici {
       if (y.yumusak && govde.cozulen < govde.B) {
         h.toplam ??= new Float32Array(govde.bit);
         for (let i = 0; i < govde.bit; i++) h.toplam[i] += y.yumusak[i] / 8;
-        if (h.gorulme > 1) yeni += govde.coz(h.toplam, h.toplam.map(Math.abs));
+        if (h.gorulme > 1) yeni += govde.coz(h.toplam);
       }
       if (govde.cozulen === govde.B) h.toplam = null;
     }
@@ -2157,4 +2310,4 @@ function birlestir({ D, E, B, k, uzunluk, crc, yapraklar }) {
 }
 
 /** Yalnız sınamalar için. */
-export const _ic = { piramitKur, gozAdaylari, gozUydur, gozleriBul, taslaklariBul, koseleriSina, kafesKur, kafesOku, choleskyCoz, izgara, TAP, yatayTara, duseyBak, halkaPuani, KESITLER, suzgecSec, kararlaEgit, suz, yerHaritasi, EnKucukKareler, BAKISIM, ornekYerler, tapKaymasi, dagilim, PAY, TAPS, kunyeDene, hazirla };
+export const _ic = { piramitKur, gozAdaylari, gozUydur, gozleriBul, taslaklariBul, koseleriSina, kafesKur, kafesOku, choleskyCoz, izgara, TAP, yatayTara, duseyBak, halkaPuani, KESITLER, suzgecSec, kararlaEgit, suz, yerHaritasi, EnKucukKareler, BAKISIM, ornekYerler, tapKaymasi, dagilim, PAY, TAPS, kunyeDene, hazirla, Kestirim };

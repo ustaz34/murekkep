@@ -12,7 +12,33 @@ sabit HİÇBİRİ = -1, PROGRAM = -2, KALEMİ = -3                      # okurun
 
 hurufat_aç(Defter, 160, "<00000")                                  # boş harf: paragraf başı
 
-# Dizgi'deki programı (32, y)'den başlayarak, anahtar sözcükleri kalın dizer.
+# Metnin m'deki parçasını Dizgi'ye alır, ardını döndürür. Tür parçanın ilk harfidir: '=' bölüm
+# adı, ' ' program, 0 kitabın sonu. Satırı kaç satır olduğudur.
+iş parçayı_al(m)
+    döngü m{0} == 10: m += 1
+    önceki = Tür
+    Tür = m{0}
+    Satırı = 0
+    k = 0
+    eğer Tür == '=': m += 2
+    eğer Tür > '=' ve önceki > '=': Dizgi{0} = 160; k = 1
+    döngü Tür
+        eğer Tür == ' ' ve m{0} == ' ': m += 4
+        döngü m{0} ve m{0} != 10: Dizgi{k} = m{0}; k += 1; m += 1
+        m += m{0} == 10
+        Satırı += 1
+        eğer Tür == ' '
+            eğer m{0} != ' ' ve (m{0} != 10 veya m{1} != ' '): çık
+            Dizgi{k} = 10
+        yoksa
+            eğer m{0} <= ' ' veya m{0} == '=': çık
+            Dizgi{k} = ' '
+        k += 1
+    Dizgi{k} = 0
+    dön m
+
+# Dizgi'deki programı (32, y)'den başlayarak, anahtar sözcükleri kalın dizer. "#" ile başlamayan
+# bir tablodur, düz dizilir.
 iş programı_diz(y)
     yazı(Daktilo, 0)
     p = Dizgi
@@ -20,73 +46,57 @@ iş programı_diz(y)
     döngü p{0}
         q = sözcük_sonu(p)
         döngü p < q
-            Stil = Biçimi & (KALIN | EĞİK)
+            Stil = (Dizgi{0} == '#') * (Biçimi & (KALIN | EĞİK))
             eğer p{0} == 10: x = 26; y += 12 yoksa: harf_bas(p{0}, x, y)
             x += 6
             p += 1
+    yazı(Defter, 0)
 
-# Kitabın s. sayfasını dizer, son sayfanın numarasını döndürür. "ara" ise dizmez, okurun neyi
+# Kitabın s. sayfasını dizer, son sayfanın numarasını döndürür. "ara" ise yalnızca okurun neyi
 # seçtiğini söyler: bölüm adıysa o bölümün sayfası; programsa PROGRAM ya da KALEMİ, metni Dizgi'de.
 iş kitabı_diz(s, ara)
     m = dosya(Kitap)[D_METİN]
-    t = Dizgi
     ü = KİTAP_ÜSTÜ - s * KİTAP_BOYU                                # şeridin başı ekranda nerede
     g = 0                                                          # şeritte gelinen yer
-    bölüm = 0; dizin = 0; önceki = 0
+    bölüm = 0; dizin = 0
+    Tür = 0
     Başlık_x = 0
     Hedef = ARKA
     sil()
+    yazı(Defter, 0)
     döngü
-        döngü m{0} == 10: m += 1
-        tür = m{0}                                                 # '=' bölüm, ' ' program
-        yazı(Defter, 0)
-        k = g % KİTAP_BOYU
-        eğer (değil tür veya tür == '=' ve bölüm > 1) ve k ve k < KİTAP_BOYU - 27: harf_bas(9, 172, ü + g + 12)
-        eğer değil tür: çık
-        eğer tür == '=': m += 2
-        k = 0
-        n = 0
-        eğer tür > '=' ve önceki > '=': t{0} = 160; k = 1
-        döngü                                                      # satırları topla
-            eğer tür == ' ' ve m{0} == ' ': m += 4
-            döngü m{0} ve m{0} != 10: t{k} = m{0}; k += 1; m += 1
-            m += m{0} == 10
-            t{k} = ' '
-            eğer tür == ' ': t{k} = 10
-            k += 1
-            n += 1
-            eğer tür != ' ' ve (m{0} <= ' ' veya m{0} == '='): çık
-            eğer tür == ' ' ve m{0} != ' ' ve (m{0} != 10 veya m{1} != ' '): çık
-        t{k - 1} = 0
-        önceki = tür
-        yeni = (g + KİTAP_BOYU - 1) / KİTAP_BOYU                   # sıradaki yeni sayfa
-        eğer tür == '='
-            eğer yeni <= s: metin_kopyala(Bölüm_adı, t)
-            eğer yeni == s: hat_yaz(t, 0, 0, 20, 0x7fffff, 0x7fffff); Başlık_x = EN - Hat_eni >> 1
+        m = parçayı_al(m)
+        dolu = g % KİTAP_BOYU
+        sonraki = (g + KİTAP_BOYU - 1) / KİTAP_BOYU                # bundan sonraki boş sayfa
+        eğer (değil Tür veya Tür == '=' ve bölüm > 1) ve dolu ve dolu < KİTAP_BOYU - 27: harf_bas(9, 172, ü + g + 12)
+        eğer değil Tür: çık
+        eğer Tür == '='
+            eğer sonraki <= s: metin_kopyala(Bölüm_adı, Dizgi)
+            eğer sonraki == s: hat_yaz(Dizgi, 0, 0, 20, 0x7fffff, 0x7fffff); Başlık_x = EN - Hat_eni >> 1
             eğer bölüm == 1: dizin = ü + g - 16
             eğer bölüm ve değil s                                  # ilk sayfada bölümlerin listesi
                 y = dizin + bölüm * 24
-                eğer ara ve üstünde(0, y, EN, 24): dön yeni
+                eğer ara ve üstünde(0, y, EN, 24): dön sonraki
                 konum(40, y); yaz_roma(bölüm)
-                X = 72; yaz_metin(t)
+                X = 72; yaz_metin(Dizgi)
                 ince_nokta(X + 4, 300, y + 11)
-                X = 308; yaz_sayı(yeni + 1)
+                X = 308; yaz_sayı(sonraki + 1)
             bölüm += 1
-            g = yeni * KİTAP_BOYU + 80
-        yoksa eğer tür != ' ': g = paragraf(t, 24, ü + g, 312) - ü
+            g = sonraki * KİTAP_BOYU + 80
+        yoksa eğer Tür != ' ': g = paragraf(Dizgi, 24, ü + g, 312) - ü
         yoksa
-            n = n * 12 + 8
-            boy = n + 27 & -16
-            eğer g % KİTAP_BOYU + boy > KİTAP_BOYU: g = yeni * KİTAP_BOYU
-            y = ü + g + (boy - n >> 1)
+            b = Satırı * 12 + 8
+            boy = b + 27 & -16
+            eğer dolu + boy > KİTAP_BOYU: g = sonraki * KİTAP_BOYU
+            y = ü + g + (boy - b >> 1)
             eğer g / KİTAP_BOYU == s
-                eğer t{0} == '#'
-                    eğer ara ve (üstünde(24, y, 312, n) veya Tuş ve y > Program_y)
+                eğer Dizgi{0} == '#'
+                    eğer ara ve (üstünde(24, y, 312, b) veya Tuş ve y > Program_y)
                         Program_y = y
-                        eğer değil Tuş ve Px > 296 ve Py < y + 24: dön KALEMİ
+                        eğer değil Tuş ve Px > 310 ve Py < y + 24: dön KALEMİ
                         dön PROGRAM
-                    çerçeve(24, y, 312, n)
-                    harf_bas(5, 302, y + 3)
+                    çerçeve(24, y, 312, b)
+                    harf_bas(5, 298, y + 3)
                     harf_bas(12, 319, y + 3)
                 programı_diz(y + 4)
             g += boy
@@ -151,9 +161,10 @@ iş yaprağı_çevir(s, yeni)
     kitabı_diz(yeni, 0)
     dön yeni
 
-# Dizgi'deki programı çalıştırır ya da kendi adıyla dolaba koyup Kâtip'te açar.
+# Dizgi'deki programı çalıştırır. Okur kalemine dokunduysa, ya da programın yanlışı varsa, onu
+# kendi adıyla dolaba koyup Kâtip'te açar.
 iş programı_aç(düzenleyerek)
-    eğer değil düzenleyerek: çalıştır(Dizgi, uzunluk(Dizgi)); dön
+    eğer değil düzenleyerek: eğer çalıştır(Dizgi, uzunluk(Dizgi)) < 0: dön
     b = Boş
     ad = yer(24)
     döngü n = 0 .. 23
@@ -171,8 +182,8 @@ iş oku(ad)
     Alt_yaprak = yer(EKRAN_BOYU)
     Program_y = 0
     x0 = 0
-    d = dosya("ayraç")                                             # kaldığı yer: "4 kılavuz"
     s = 0
+    d = dosya("ayraç")                                             # kaldığı yer: "4 kılavuz"
     eğer d: eğer aynı(d[D_METİN] + d[D_BOY] - uzunluk(ad), ad): s = sayıya(d[D_METİN])
     son = kitabı_diz(s, 0)
     döngü kare()
@@ -193,5 +204,9 @@ iş oku(ad)
         eğer Tuş == 1 veya Tuş == 3: yeni = s - 1
         eğer Tuş == 2 veya Tuş == 4 veya Tuş == ' ': yeni = s + 1
         eğer yeni != s ve yeni >= 0 ve yeni <= son: s = yaprağı_çevir(s, yeni); Program_y = 0
-    tampona(TAMPONLAR); yaz "{s} {ad:metin}",; tampondan()
-    dosya_yaz("ayraç", TAMPONLAR, uzunluk(TAMPONLAR))
+    eğer son
+        tampona(TAMPONLAR); yaz "{s} {ad:metin}",; tampondan()
+        dosya_yaz("ayraç", TAMPONLAR, uzunluk(TAMPONLAR))
+
+iş kılavuz(): oku("kılavuz")
+iş önsöz(): oku("önsöz")

@@ -398,10 +398,10 @@ const MAHLAS = { 11: "mürekkep der ki", 8: "mürekkep der" };
 //   sicaklik: sözcüğün ilk seçilen harfinin sıcaklığı, yüzde (öntanımlı 100),
 //   icSicaklik: sözcüğün öbür harflerinin sıcaklığı (öntanımlı 80),
 //   esik: en olası harfin yüzde kaçından az olası harfler atılır (öntanımlı 10),
-//   aday: dize başına aday sayısı (öntanımlı 12), mahlas: koşmanın son kıtasında (true) }
+//   aday: dize başına aday sayısı (öntanımlı 8), mahlas: koşmanın son kıtasında (true) }
 // Döndürür: { metin, kitalar: [[dize, …], …], ayak: ayak kullanıldı mı, islem: basit işlem sayısı }
 export function siir(m, sec = {}) {
-  sec = { bicim: "mani", tohum: 1, sicaklik: 100, icSicaklik: 80, esik: 10, aday: 12, mahlas: true, ...sec };
+  sec = { bicim: "mani", tohum: 1, sicaklik: 100, icSicaklik: 80, esik: 10, aday: 8, mahlas: true, ...sec };
   const r = rastgeleKur(sec.tohum);
   m.islem = 0;
   let ayak = sec.ayak ? kodla(temizle(sec.ayak)) : [];
@@ -463,7 +463,7 @@ if (typeof process !== "undefined" && process.argv[1] && import.meta.url.endsWit
     else if (k === "sicaklik") { sec.sicaklik = +v; sec.icSicaklik = (+v * 4 / 5) | 0; i++; }
     else if (k === "aday") { sec.aday = +v; i++; }
     else if (k === "mahlassiz") sec.mahlas = false;
-    else { console.log("kullanım: node sair.mjs [--bicim mani|kosma|semai|ilahi] [--ayak söz] [--tohum n] [--adet n] [--sicaklik 80] [--aday 12] [--mahlassiz]"); process.exit(1); }
+    else { console.log("kullanım: node sair.mjs [--bicim mani|kosma|semai|ilahi] [--ayak söz] [--tohum n] [--adet n] [--sicaklik 80] [--aday 8] [--mahlassiz]"); process.exit(1); }
   }
   const m = yukle(new Uint8Array(readFileSync(fileURLToPath(new URL("sair.bin", import.meta.url)))));
   for (let i = 0; i < adet; i++) {

@@ -302,7 +302,7 @@ def _kendi_gölgesi(nesne, q, d, uzak, adım=22):
 class NesneRessamı:
     """Eşyaları, altlarındaki görüntü çizildikten sonra karenin üstüne çizer."""
 
-    def __init__(self, kamera, nesneler, ışık, engeller, ortam, ışın, n=12):
+    def __init__(self, kamera, nesneler, ışık, engeller, ortam, ışın, n=18):
         self.kam, self.nesneler, self.ışık, self.engeller, self.ortam = kamera, nesneler, ışık, engeller, ortam
         self.L = kaynak_noktaları(ışık, n)
         self.ref = ışık_ölçeği(ışık, self.L)

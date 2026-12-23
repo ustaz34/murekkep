@@ -2,221 +2,221 @@
 
 **Bunlar seçilmemiş örneklerdir.** Aşağıdaki şiirlerin hepsi `olc.mjs --yaz` tarafından, önceden belirlenmiş tohumlarla (1, 2, 3, …) tek seferde üretildi; hiçbiri ayıklanmadı, düzeltilmedi, yeniden üretilmedi. Aynı tohumla `node sair.mjs --tohum N` her makinede aynı şiiri verir.
 
-Ağ: 12724 baytlık `sair.bin` (H = 62). Sınama kıtalarında 2,378 bit/harf. Ayarlar öntanımlı olanlardır: sözcüğün ilk seçilen harfi sıcaklık 1,0, öbürleri 0,8; en olası harfin %10'undan az olası harfler atılır; dize başına 12 aday.
+Ağ: 12724 baytlık `sair.bin` (H = 62). Sınama kıtalarında 2,378 bit/harf. Ayarlar öntanımlı olanlardır: sözcüğün ilk seçilen harfi sıcaklık 1,0, öbürleri 0,8; en olası harfin %10'undan az olası harfler atılır; dize başına 8 aday.
 
-Bu ayarlarla üretilen 200 manide (tohum 1–200): gerçek sözcük oranı %96,1 (derlemde ya da büyük bir Türkçe sözcük listesinde geçenler); derlemden aynen alınmış dize oranı %0,0. Ayrıntılar BENIOKU.md'de.
+Bu ayarlarla üretilen 200 manide (tohum 1–200): gerçek sözcük oranı %95,4 (derlemde ya da büyük bir Türkçe sözcük listesinde geçenler); derlemden aynen alınmış dize oranı %0,0. Ayrıntılar BENIOKU.md'de.
 
 ## Otuz mani (tohum 1–30)
 
 **1.**
 
 Ellerim de ben oldum  
-Yar gurbette vuruldum  
-Evlerimi besine  
-Evleri kuyu oydum  
+Gurbet kara bir kurdum  
+Kalem oldum yollarım  
+Basma güzeller koydum  
 
 **2.**
 
 Dini geldim elinde  
-Seni yarın içinde  
-Bir çekerim eline  
-Dost elinden idi de  
+Bilmek sandık içinde  
+Her ben bir giyemedim  
+Elleri çeşme sende  
 
 **3.**
 
-Sevdim benim elinde  
-Bir gidelim içinde  
-Kollarda bulamadım  
-Muhammetim diyende  
+Beni gibin elinden  
+Gidelim olur senden  
+Benim de bir sataştı  
+Bir etme sevdiğimden  
 
 **4.**
 
-Gel bağlaya gidiyor  
-Ah yüzüme geliyor  
-Güzelleri bilmedi  
-Giderler değilmiyor  
+Gönül eller almasın  
+Ellereme olmasın  
+Benim gelin içilmez  
+Severmedim kalmasın  
 
 **5.**
 
 Güzel olsun alıyor  
-Destinde ben geliyor  
-Bene verdim severim  
-Evlerine gidiyor  
+Sevdiğim yok yanıyor  
+Dert başında değmeli  
+Sevdiğine gelmiyor  
 
 **6.**
 
 Gel dermayı varalım  
-Ben derdine sevdalım  
-Yediler biz üstüne  
-Yar sevdiğim analım  
+Sevdik içinde dalım  
+Sinem beni bir gelir  
+Hak beni var yamalım  
 
 **7.**
 
-Çift içinde ediyor  
-Gel kimi var gidiyor  
-Bir ben yarime dağlar  
-Bir üstüne gelmiyor  
+Sevda varmış üstüne  
+Seni bilmem eline  
+Bir beni çikmediler  
+Gel ben benim yerine  
 
 **8.**
 
 Dünya geldim de yoktur  
-Bellerim gider mutur  
-Sevdiğimi kulundan  
-Kaş ettim etti çoktur  
+Dost verdin başı çoktur  
+Ben kemmedim meyilmez  
+Gelmedir seni hoştur  
 
 **9.**
 
 Mandillerin ağlıyor  
-Atar sevdim yanıyor  
-Allı beni bizim var  
-Bir dert bana geliyor  
+Ver evine yanıyor  
+Bir gelir deremedim  
+Yar üstüne geliyor  
 
 **10.**
 
-O yarin kız olmaz mı  
-Kaşların var bağrımı  
-Elinden kurban olur  
-İçinden ben adamı  
+Kimi başında yoktur  
+Ben ne değildi otur  
+Sörmetim sevdiğim yok  
+O demeyim kavuştur  
 
 **11.**
 
 Ben gidelim ber beni  
-Dağları kolum seni  
-Ne sevdiğim elinde  
-Bana geldim yerini  
+Göyletir benim seni  
+Güzel giderim yardan  
+Derden böyle kendini  
 
 **12.**
 
 Ben dillerin balıklar  
-Ben değildim var dağlar  
-Sevdiğine dönersin  
-Ben içinde ver kızlar  
+Severimden beyazlar  
+Ne seni gelin midir  
+Karacından kurbanlar  
 
 **13.**
 
-Dendi dağlar gidiyor  
-Her gidelim alıyor  
-Pir sultan gözlerimi  
-Ben içinde gitmiyor  
+Yarim bir beni nazlı  
+Kaş elinden amanlı  
+Hasret eller seçilmez  
+Ben misin de termanlı  
 
 **14.**
 
 Atar benim gelmedi  
-Aman oldum gülmedi  
-Geç verdim da bilmem yok  
-Yar elinden vermedi  
+Etme bilmez etmedi  
+Üç dağından geç verdim  
+Gel elinde bilmedi  
 
 **15.**
 
 Gözler gelir ben eyle  
-Yar gidelim ver dile  
-Bu neyleyim eline  
-Çalırsın seni neyle  
+Kollarında güzele  
+Verme giden olur mu  
+Bülbül elinden dile  
 
 **16.**
 
-Gözlerimi geliyor  
-Yüreğime biliyor  
-Bir kalmasın elleri  
-Dört vermedin gidiyor  
+Senin içinde tatır  
+Gel eyledi yamaktır  
+Gel yanımı görünce  
+Ben beni de ollaştır  
 
 **17.**
 
 Evlerinde bilmiyor  
-Benim nedir gidiyor  
-Neylemin evlerini  
-Bahçelerde almıyor  
+Kavaklarım kimiyor  
+Bir yamadım da kızlar  
+Dedim yari geliyor  
 
 **18.**
 
-Eller bebek üstüne  
-Gidiyor sevdiğine  
-Bek ben senin gider var  
-Gel eylerim yüzüne  
+Dört benim da bir kolum  
+Kara gider yar kulum  
+Bu neylerim içine  
+Canım yerlerin yolum  
 
 **19.**
 
 Ben de diye bir gider  
-Yandım dereden eder  
-Bir başında vermedim  
-Doltan sevdiğini der  
+Yüreklerim bir eder  
+Severler gidiyorum  
+Canı sever sendim der  
 
 **20.**
 
 Ellerimiz seversin  
-Derelerim etmesin  
-Ben bir yarim ağlanır  
-Verdin beni sürmesin  
+Dediler bu yetersin  
+Benim kuldum elime  
+Ben gidelim bitmesin  
 
 **21.**
 
-Senin içinde kara  
-Bu değil bir yollara  
-Verdim bir sevdiceğim  
-Yar ile yapraklara  
+Dağdan benim mi canım  
+Al içinde fermanım  
+Vermeyin senden kızı  
+Bana bakın mıştanım  
 
 **22.**
 
-Bana giden gelmiyor  
-Yaprakları çarıyor  
-Gitme benin kaldı var  
-Diyeyim yar gidiyor  
+Madım benim yüzüne  
+Mendilimin üstüne  
+Yar aklımın içinde  
+Söyledini gövene  
 
 **23.**
 
-Karamadım başında  
-Eğmem yoktur dağlarda  
-Benim gidelim yandı  
-Yar derlere yollarda  
+Bil bir giderim gördüm  
+Altın beni öçtürdüm  
+Benimden başlı kızlar  
+Seltan böylesin yürdüm  
 
 **24.**
 
-Al gibi dert elinde  
-Kara gelmez içinde  
-Değilmedim sevince  
-Güzel oldum gözlerde  
+Mendilime göreyim  
+Benim bir çarkemeyim  
+Gel ileyim görmesin  
+Geldim senden edeyim  
 
 **25.**
 
 Ben başına da koydum  
-Aman oldu yoruldum  
-Gel giderim içinde  
-Bir düşmanlar can oldum  
+Güzel etti vuruldum  
+Evlerimi gidendi  
+Gözler yarından oldum  
 
 **26.**
 
-Deden verem elinde  
-Dağlar aşık içinde  
-Vururum geçilmiyor  
-Gözüme benim sende  
+Benim de kambet oldum  
+Ne giderim yoruldum  
+Ellerin içinden var  
+Çok verdimi vuruldum  
 
 **27.**
 
 Her elinden üstüne  
-Yar gidelim evine  
-Bir babasında beni  
-Çok yüzüne düştüne  
+Güzeller yürektene  
+Yollarından ettin yar  
+Dünya verdim eline  
 
 **28.**
 
-Yollarında derde yok  
-Bir balık içinde yok  
-Dünya benim içinden  
-Yar alkına bir de yok  
+Olur mudur başında  
+Bu sürürdüm yanında  
+Güzelimi ben beni  
+Böyle sana dalında  
 
 **29.**
 
-Güzellerin dermam var  
-İkimi atamam var  
-Bir bedeli bilmedik  
-Verdim de kaydırmam var  
+Gitti mendil gidelim  
+Kemer ile düşelim  
+Seni benim özüne  
+Çekemedim dimelim  
 
 **30.**
 
 Kara gitti gelindir  
-Elidir sevdiğidir  
-Sevdiğim içinde çok  
-Ni gelmedim elindir  
+Giderimi söyledir  
+Geline gözlerimi  
+Ellerim var geçtidir  
 
 ## Ayak verilen maniler (tohum 1)
 
@@ -225,106 +225,106 @@ Ayak (söz) önceden seçildi: ilk dize bu sözle biter, ikinci ve dördüncü d
 **ayak: kalem**
 
 Beni güller bir kalem  
-Ana güzeller dilem  
-Eller gider geçerim  
-Verdin başında halem  
+Ben benim vara ölem  
+Yavrum sevdiğime de  
+Bu benim bana halem  
 
 **ayak: mürekkep**
 
-Bir diye bir mürekkep  
-Ahmet verdim oldum kep  
-Yerime ben geliyor  
-Kolların yürek dekep  
+Sevdim gibi mürekkep  
+Mendilimi bizim kep  
+Gel benim güzel idim  
+Bu varasından çekep  
 
 **ayak: kâğıt**
 
 Ah gelmedin bir kağıt  
-Bir başında da dağıt  
-Ne varadır giderim  
-Eller başları çağıt  
+Bir zamandan yok yağıt  
+Benim verdim evleri  
+Yollardan yandım dağıt  
 
 **ayak: deniz**
 
 Yar yedim de bir deniz  
-Güzeller severseniz  
-Her beni bana beni  
-Elim yarim yemeniz  
+Bülbül bilmez geminiz  
+Beyleyim de allanır  
+Geçti sinem seviniz  
 
 **ayak: yol**
 
-Ben kuşlar içinde yol  
-Güzel verdim bende yol  
-Evlerime görmesin  
-Eşiller gelin de yol  
+Bir bir çoktur derde yol  
+Ellerin üstünde yol  
+Sevdalıma bilmedim  
+Yaybandan benim de yol  
 
 **ayak: gurbet**
 
 Gider şimdi yar gurbet  
-Çılmakları muhabbet  
-Aştı beni geliyor  
-Giderim ver mahabbet  
+Bir gitmek ile gerbet  
+Yar kime gelir beni  
+Çinde güller bahabet  
 
 **ayak: elma**
 
 Yarım dağlar var elma  
-Doldu gider ağlama  
-Bir bilmesin kızları  
-Dağlarından ayrılma  
+Üstüne güzel alma  
+Yüreğimi sevince  
+Bakar benim ağlama  
 
 **ayak: zaman**
 
 Benim bir başı zaman  
-Yürekler biz mi aman  
-Hem sevdiğimi candan  
-Bahçelerim bir derman  
+Severeyim yar aman  
+Her güzeller güversin  
+Bini bir tane derman  
 
 ## Koşma (11 hece), tohum 1
 
-Kavak yollarında dosta veridir  
-Beni ellerini sanma sevdiler  
-Ellerin dilber derdine söyleme  
-Dağlarında ile ki güzel eyler  
+Geldi bir söyünde oldu yarime  
+Bilmek benim başı yerinden gelir  
+Mendillerin kurban oldum elinden  
+Çoktan beninden elinden eğilir  
   
-Yavrum dilim bir günlürüm yolunda  
-Yarim sevdiğine bana yaylada  
-Gel bana gittim de şeker başında  
-Elinden gelin benime verenler  
+Çıktım sevdiğidir beni elinde  
+Mendilim sevirmiş ile içinde  
+Bu haber atınlar dağlar delinde  
+Ne güzele bilmez elinden gelir  
   
-Mürekkep der ki sabur gibi yollar  
-Dünyan var içinde yarından yaşlar  
-Dediler besine bende dünyalar  
-Sevine dağında güzellerdenler  
+Mürekkep der ki güzelden delinden  
+Yar yandım anımda gözler elimden  
+Elimi başından başık dilinden  
+Karacından gelmezeme geçilir  
 
 ## Semai (8 hece), tohum 1
 
 Ellerin üstüne bildi  
-Yürek bizim bir giderim  
-Bana kara bana beni  
-Salamı güzeller yarim  
+Ben benim kızı dağından  
+Seni dilerim elinden  
+Ağlama derdin başından  
   
-Gel gideli ellerindir  
-Gider dettinden senindir  
-Bından ayrılmış sendendir  
-Gene kurulmaz neylerim  
+Hep yanına beni gider  
+Kuruldular giden eder  
+Ellerin yarinden eder  
+Ah ne derdim arasından  
   
-Mürekkep der olamadım  
-Yare varlar ki kalmadım  
-Haberinim bulamadım  
-Vermedin gelin severim  
+Mürekkep der taşlar derdim  
+Döker sana geçemedim  
+Kollarını yarimedim  
+Bir dileğim yaylasından  
 
 ## İlahi (8 hece, tekke ağzı), tohum 1
 
 Bir edersin incereden  
-Ellerini ne serimi  
-Neyledim kimidir misin  
-Gel derlerim gözlerimi  
+Yar değil verdiler ile  
+Ben güzellerine senin  
+Bu kullarından bir ele  
   
-Abdillerin benim bize  
-Ne bilmez yar oldum yüze  
-Yar mamanları der beze  
-Elinden idim yerimi  
+Gel varmak bin derdim kimi  
+Ellerimiz gözlerimi  
+Seni getirdilerimi  
+Gezer konma neyler ile  
   
-Mürekkep der idin gelir  
-Bülbül bir indi geçilir  
-Bir neylerin beni bilir  
-Benim geldi ellerimi  
+Mürekkep der değil verdin  
+Gülleridir kar etmedin  
+Evlerimi ne bitmedin  
+Bir vermeli iştan yele  

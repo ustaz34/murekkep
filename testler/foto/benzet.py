@@ -211,7 +211,27 @@ def toplu(s):
         _işçi_kur(s["baski"], s["iplik"])
         for iş in işler:
             bitti(*_işçi(iş))
+    if s.get("levha"):
+        levha([iş[2] for iş in işler], s["levha"])
     print(f"{len(işler)} fotoğraf, {time.time() - t:.0f} s; döküm: {dizin / 'dokum.json'}")
+
+
+def levha(yollar, çıktı, sütun=0, göz=360, ara=6):
+    """Fotoğrafları tek resimde yan yana dizer; yatık olanlar dikey çevrilir."""
+    sütun = sütun or int(np.ceil(np.sqrt(len(yollar) * 1.8)))
+    satır = -(-len(yollar) // sütun)
+    boy = göz * 4 // 3
+    g = np.full((satır * (boy + ara) - ara, sütun * (göz + ara) - ara, 3), 255, np.uint8)
+    for i, yol in enumerate(yollar):
+        a = cv2.imdecode(np.fromfile(yol, np.uint8), cv2.IMREAD_COLOR)
+        if a.shape[1] > a.shape[0]:
+            a = np.rot90(a)
+        o = max(göz / a.shape[1], boy / a.shape[0])
+        a = cv2.resize(a, (round(a.shape[1] * o), round(a.shape[0] * o)), interpolation=cv2.INTER_AREA)
+        y, x = (a.shape[0] - boy) // 2, (a.shape[1] - göz) // 2
+        r, c = divmod(i, sütun)
+        g[r * (boy + ara):r * (boy + ara) + boy, c * (göz + ara):c * (göz + ara) + göz] = a[y:y + boy, x:x + göz]
+    Path(çıktı).write_bytes(jpeg(g[..., ::-1], 90, "444"))
 
 
 def liste():
@@ -250,6 +270,7 @@ def ana(arg=None):
     ç.add_argument("--bilgi", metavar="DOSYA", help="tek fotoğrafta: gerçek yerleri ve ayarları JSON olarak yazar")
     ç.add_argument("--toplu", type=int, metavar="N", help="N fotoğraf ve dokum.json üretir")
     ç.add_argument("--bicim", default="jpg", choices=("jpg", "png", "ppm", "pgm"), help="--toplu ile dosya biçimi")
+    ç.add_argument("--levha", metavar="RESİM", help="--toplu ile bütün fotoğrafları tek resimde yan yana dizer")
     ç.add_argument("--is", type=int, default=1, help="--toplu ile koşut süreç sayısı")
     ç.add_argument("--iplik", type=int, default=2, help="süreç başına iplik")
     ç.add_argument("--kahinsiz", action="store_true", help="okunabilirlik ölçümünü atla (biraz daha hızlı)")
