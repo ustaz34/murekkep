@@ -4,7 +4,7 @@
 Girdi : NASA SRTMGL1 (1 yay saniyesi, kamu malı) yükseklik karoları
         N40E028, N40E029, N41E028, N41E029 (.hgt); klasörü ilk bağımsız değişkendir.
         Örn. https://step.esa.int/auxdata/dem/SRTMGL1/N41E028.SRTMGL1.hgt.zip
-Çıktı : dunya.mjs (yalnız metin dizileri; hepsi yaklaşık 3 KB)
+Çıktı : dunya.mjs (yalnız metin dizileri; hepsi yaklaşık 4 KB)
 Gerek : numpy, scipy, pillow (yalnız geliştirirken)
 
 Yer    : başlangıç noktası Galata Kulesi (41.02565 K, 28.97417 D); x doğu, y kuzey, metre.

@@ -1,8 +1,10 @@
-// Hezarfen motoru: 1632 İstanbul'unu 360 x 512 noktalık, 1 bitlik ekrana oyma baskı (gravür)
-// gibi çizer. Kurallar Mürekkep makinesininkiyle aynıdır: yalnız 32 bit işaretli tam sayı;
-// kesirler 16.16; mf(x, y) = (x * y) >> 16 tek 64 bitlik işlemdir; kayan nokta yoktur.
-// Kod, Kalem'e satır satır çevrilebilsin diye bilerek sade yazılmıştır: büyük harfle başlayan
-// adlar geneldir, küçük harfle başlayanlar yereldir, seç(k, a, b) Kalem'de olmayan ?: yerinedir.
+// Hezarfen motorunun ön örneği: 1632 İstanbul'unu 360 x 512 noktalık, 1 bitlik ekrana oyma baskı
+// (gravür) gibi çizer. Kâğıda basılan karşılığı istanbul.kalem ile hezarfen.kalem'in başıdır;
+// sina.mjs ikisinin aynı kareleri nokta nokta aynı çizdiğine bakar.
+// Kurallar Mürekkep makinesininkiyle aynıdır: yalnız 32 bit işaretli tam sayı; kesirler 16.16;
+// mf(x, y) = (x * y) >> 16 tek 64 bitlik işlemdir; kayan nokta yoktur. Kod, Kalem'e satır satır
+// çevrilebilsin diye bilerek sade yazılmıştır: büyük harfle başlayan adlar geneldir, küçük harfle
+// başlayanlar yereldir, seç(k, a, b) Kalem'de olmayan ?: yerinedir.
 import { ALFABE, SÜTUN, DİZEK, HARİTA, YAPILAR, CAMİLER, KULELER, ŞEKİLLER, SURLAR, SEMTLER, SICAK, UFUK } from './dunya.mjs';
 
 export const EN = 360, BOY = 512, SATIR = 12;
@@ -148,9 +150,10 @@ export function oyma(des, kip) {
   }
   if (alt < 0 || üst >= BOY || sağ < 0 || sol >= EN) return;
   let i = u + 1, j = u - 1;                              // tepenin hangi komşusu solda?
-  if (i === n) i = 0;
-  if (j < 0) j = n - 1;
   x = PX[u];
+  if (PX[i] === x && PY[i] === üst) i++;                 // külahın tepesi üst üste iki köşedir
+  if (i >= n) i = 0;
+  if (j < 0) j = n - 1;
   y = (PX[i] - x) * (PY[j] - üst) - (PX[j] - x) * (PY[i] - üst);
   if (!y) y = PX[i] - PX[j];
   i = seç(y > 0, 2, 0);
@@ -418,12 +421,12 @@ function duvar(yön) {                                    // duvarın tonu: norm
   if (yön > 32768) yön = 65536 - yön;
   return seç(yön < 13000, 0, seç(yön < 19000, 1, seç(yön < 25000, 3, 4)));
 }
-function kos(i, u, a, b, z) { p3(u + seç(i + 1 & 2, -a, a), seç(i & 2, -b, b), z); } // kutunun i. köşesi
-function gövde(u, a, b, z0, z1, yön, sıra) {             // u: eksen boyunca kayma; a, b yarı boylar; sıra: pencere
+function kos(i, a, b, z) { p3(seç(i + 1 & 2, -a, a), seç(i & 2, -b, b), z); } // kutunun i. köşesi
+function gövde(a, b, z0, z1, yön, sıra) {                // a, b yarı boylar; sıra: kaç sıra pencere?
   let i;
-  if (Yas > 0 && sıra !== 2) { for (i = 0; i < 4; i++) kos(i, u, a, b, z1); oyma(0, Kenar); }
+  if (Yas > 0 && sıra !== 2) { for (i = 0; i < 4; i++) kos(i, a, b, z1); oyma(0, Kenar); }
   for (i = 0; i < 4; i++) {
-    kos(i + 1, u, a, b, z1); kos(i, u, a, b, z1); kos(i, u, a, b, z0); kos(i + 1, u, a, b, z0);
+    kos(i + 1, a, b, z1); kos(i, a, b, z1); kos(i, a, b, z0); kos(i + 1, a, b, z0);
     if (!önden()) { N = 0; continue; }
     const ton = duvar(yön + (i + 1 << 14)), xa = PX[3], ya = PY[3], xb = PX[2], yb = PY[2], h = ya - PY[0];
     oyma((Yatay + seç(ton > 2, 40, 64) & 127) + ton, Kenar);
@@ -442,14 +445,14 @@ function ev(yön, b) {                                    // yön: görüşe gö
   let i;
   döndür(yön); Kenar = seç(pk > 9, 0, 1);
   for (i = 0; i < 4; i++) if (duvar(yön + (i + 1 << 14)) > 2) { // yere düşen gölge: sola ve arkaya
-    kos(i, 0, d, w, 0); kos(i + 1, 0, d, w, 0);
+    kos(i, d, w, 0); kos(i + 1, d, w, 0);
     for (let k = 1; k >= 0; k--) { PX[N] = PX[k] - boy(c); PY[N] = PY[k] - boy(mf(c, Yas) >> 1); N++; }
     oyma(3, 2);
   }
-  gövde(0, d, w, -131072, h, yön, 2);
+  gövde(d, w, -131072, h, yön, 2);
   for (i = 0; i < 4; i++) {                              // kırma çatı
     const g = duvar(yön + (i + 1 << 14)) > 2;
-    kos(i + 1, 0, r, 0, c); kos(i, 0, r, 0, c); kos(i, 0, d + 65536, w + 65536, h); kos(i + 1, 0, d + 65536, w + 65536, h);
+    kos(i + 1, r, 0, c); kos(i, r, 0, c); kos(i, d + 65536, w + 65536, h); kos(i + 1, d + 65536, w + 65536, h);
     if (önden()) oyma(seç(i & 1, 48, 0) + seç(pk < 10, seç(g, 7, 0), seç(g, 5, 3)), 0);
     N = 0;
   }
@@ -644,7 +647,7 @@ function bulutlar() {
       boyaSöz(E, işaret(E, 0), -k, 96 * SATIR);
       for (g = 0; g < 3; g++) for (i = 0; i < 9; i++) {  // dış çizgiler, içler, altların ufka koşut taraması
         h = karma(n * 97 + i * 13 + 5);
-        const u = i * 2 - 8, e = 64 - u * u, x = 110 + u * (9 + (n & 1)) + (h & 7) - 3, r = 9 + (e * (12 + (h >> 4 & 15)) >> 6), y = 53 - (e * (4 + (h >> 8 & 15)) >> 6);
+        const u = i * 2 - 8, e = 64 - u * u, x = 110 + u * (9 + (n & 1)) + (h & 3) - 1, r = 12 + (e * (9 + (h >> 4 & 15)) >> 6), y = 53 - (e * (4 + (h >> 8 & 15)) >> 6);
         if (g < 2) { yuvarlak(x, y, r, 0, g * 4); continue; }
         kur(x, y, 65536, 0);
         halka(r - 2 << 16, 0, r - 2 << 16, 13 + (i & 1), 23, 1); oyma(3, 2);
@@ -873,12 +876,12 @@ function cami(n, yön) {
   Kenar = 3;
   for (i = 0; i < Pn; i++) {
     t = PAR[i * 4 + 1]; eksen(PAR[i * 4 + 2], PAR[i * 4 + 3]);
-    if (t === 1) gövde(0, a, b, -400000, z1, yön, seç(k > 4, 3, 0));
-    else if (t === 2) gövde(0, a * 11 >> 4, b * 11 >> 4, z1, z2, yön, seç(k > 7, 1, 0));
-    else if (t === 3) gövde(0, av, b, -400000, ze, yön, seç(k > 7, 1, 0));
+    if (t === 1) gövde(a, b, -400000, z1, yön, seç(k > 4, 3, 0));
+    else if (t === 2) gövde(a * 11 >> 4, b * 11 >> 4, z1, z2, yön, seç(k > 7, 1, 0));
+    else if (t === 3) gövde(av, b, -400000, ze, yön, seç(k > 7, 1, 0));
     else if (t === 4) kubbe(R >> 2, ze, R * 3 >> 4, 3);
     else if (t === 5) { dilim(r, z2, r, zy, 2); kubbe(r, zy, R * 13 >> 4, 3); }
-    else if (t === 6) { gövde(0, R, R, z2, zk - (R >> 3), yön, 0); dilim(R + (R >> 5), zk - (R >> 2), R + (R >> 5), zk, 2); kubbe(R, zk, r, 3); çubuk(H, H + (R >> 2) + (R >> 4), 1); }
+    else if (t === 6) { gövde(R, R, z2, zk - (R >> 3), yön, 0); dilim(R + (R >> 5), zk - (R >> 2), R + (R >> 5), zk, 2); kubbe(R, zk, r, 3); çubuk(H, H + (R >> 2) + (R >> 4), 1); }
     else if (t === 7) kubbe(R * 5 >> 4, z1, R * 5 >> 4, 3);
     else if (t === 8) { dilim(R * 3 >> 4, z2, R * 3 >> 4, zk, 3); kubbe(R * 3 >> 4, zk, R >> 2, 3); }
     else { u = n + seç(t === 9, 8, 10); minare(rk(CAMİLER, u) << 16, rk(CAMİLER, u + 1)); }
@@ -1063,7 +1066,8 @@ let Hu = 0, Hy = 0, Hz = 0, Ho = 0, Hs = 0, Hk = 0, Hb = 0; // uzaklık, satır,
 const İSKELET = [12, 6, 4, 62, 34, 14, 112, 46, 24, 196, 22, 32]; // omuz, dirsek, bilek, uç (x, y, z; 1/64 m)
 const TU = [0, 38000, 59000, 66000], TV = [33000, 65536, 45000, 10000]; // tüyün yarı biçimi: boyuna, enine
 function h3(x, y, z) {                                   // kanat noktası -> PX, PY
-  const a = mf(x, Hk) + mf(z, Hs), b = mf(z, Hk) - mf(x, Hs) + mf(y, Hb) + Hz;
+  z += mf(y, Hb);
+  const a = mf(x, Hk) + mf(z, Hs), b = mf(z, Hk) - mf(x, Hs) + Hz;
   let d = Hu + y;
   if (d < 16000) d = 16000;
   d = bol(Ho << 20, d >> 4) << 8;                        // nokta / metre
@@ -1092,8 +1096,8 @@ function sıra(s, n, u, v, a, b, uz, uzv, en, ton, kip) { // bir sıra tüy: isk
 function kiriş(s, u, e) { h3(s * kemik(u, 0), kemik(u, 1) + e, kemik(u, 2) + H.esneme * (u >> 7)); }
 function kiriş4(s, u, v, a, b, c, d, ton) { kiriş(s, u, a); kiriş(s, v, b); kiriş(s, v, c); kiriş(s, u, d); oyma(ton, seç(ton, 1, 0)); }
 export function hezarfen() {
-  Hs = sn(H.yat); Hk = ks(H.yat); Ho = S.odak; Hy = S.cy; Hu = 13 << 16; Hz = -340000; Hb = 24000 + H.burun;
-  if (!H.kip) { Hu = 105000; Hz = -60000; Ho = 170; Hy += 150; Hb = H.burun; }
+  Hs = sn(H.yat); Hk = ks(H.yat); Ho = S.odak; Hy = S.cy; Hu = 13 << 16; Hz = -340000; Hb = 24000 + H.burun - S.eğim;
+  if (!H.kip) { Hu = 105000; Hz = -60000; Ho = 170; Hy += 150; Hb = H.burun - S.eğim; }
   for (let s = -1; s < 2; s += 2) {
     sıra(s, 8, 470, 767, 14500, -1500, 100000, 128000, 9500, 4, 3); // uç telekleri: koyu, parmak parmak
     sıra(s, 9, 20, 480, 17200, 15000, 84000, 104000, 10500, 3, 3);  // kol telekleri
@@ -1111,7 +1115,7 @@ export function hezarfen() {
   const o = bol(Ho << 16, 13), x = PX[1], y = PY[1];     // o: nokta / m
   const u = PX[0], v = PY[0];
   yuvarlak(x, y - 1, o * 5 >> 20, 0, 1);                 // başın ardı ak kalsın
-  Ox = u; Oy = v; Rx = mf(o, Hk); Ry = -mf(o, Hs);
+  Ox = u; Oy = v; Rx = mf(o, Hk); Ry = mf(o, Hs);
   şekil(BEDEN, 2048, -26000 - Hb >> 5, 0);
   Ox = x; Oy = y;
   şekil(BAŞ, 2048, -2400, 0);
