@@ -33,7 +33,7 @@ function dinle(makam, tohum, çalgı) {
     if (iz && tepe > 6e5) iz.push([n / ÖRNEKLEME, komaya(ince), tepe]);
   }
   sınama.izle(null);
-  const süre = 1 + Math.max(iz.at(-1)[0], demler.at(-1)[0]);                   // son çınlama çizilmez
+  const süre = 1 + Math.max(iz.at(-1)[0], demler.at(-1)[0]);           // son çınlama çizilmez
   return { süre, izler: izler.filter((i) => i.length > 2), demler, bölümler };
 }
 
@@ -47,7 +47,9 @@ export function çiz(makam, tohum, çalgı) {
     + (enTiz - koma) / (enTiz - enPes) * (SATIR - 70);
 
   const çıktı = [];
-  const metin = (x, y, yazı, ek = '') => çıktı.push(`<text x="${s(x)}" y="${s(y)}"${ek}>${yazı}</text>`);
+  const metin = (x, y, yazı, ek = '') => {
+    çıktı.push(`<text x="${s(x)}" y="${s(y)}"${ek}>${yazı}</text>`);
+  };
   for (let r = 0; r < satır; r++) {                   // perdelerin çizgileri ve adları
     const an = r * SANİYE, uç = r === satır - 1 ? X(süre) : EN - SAĞ;
     let önceki = 1e9, kenar = 0;

@@ -33,7 +33,7 @@ iş nota(perde, süre, şiddet)
     n = Notalar
     döngü i = 1 .. 8: eğer (Notalar + i * 16)[2] < n[2]: n = Notalar + i * 16
     n[0] = 0
-    n[1] = üs2((perde - 6900 << 13) / 75 << 3) * 1308      # 440 Hz × 2^32 / 22050 / 65536
+    n[1] = üs2((perde - 6900 << 12) / 75) * 1308           # 440 Hz × 2^32 / 22050 / 65536
     n[2] = şiddet << 20
     n[3] = 9000 / süre
     Çalan = notaları_çal
