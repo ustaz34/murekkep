@@ -79,8 +79,6 @@ static void sakla(const void *veri, size_t boy) {
     if (d) { fwrite(veri, 1, boy, d); fclose(d); }
 }
 
-static void kareyi_göster(void);             /* uçbirimde ya da pencerede */
-
 static int32_t aygıt(int no, int32_t s0, int32_t s1, int32_t s2) {
     uint32_t yer = (uint32_t)s0 & BAYT_MASKESİ;
     int32_t boy = s1 < 0 ? 0 : s1 > (int32_t)(BELLEK - yer) ? (int32_t)(BELLEK - yer) : s1;
@@ -89,7 +87,7 @@ static int32_t aygıt(int no, int32_t s0, int32_t s1, int32_t s2) {
     case 1:
         resim = yer;
         if (++kare == son_kare) durum = DURDU;
-        if (canlı) kareyi_göster();
+        if (canlı) durum = EKRAN;            /* canlı_çalıştır gösterir, sonra yanıtlar */
         return saat(0);
     case 2: return saat(s0);
     case 3: return olay_baş == olay_son ? 0 : olaylar[olay_baş++];
@@ -221,8 +219,6 @@ static void uçbirimde_göster(void) {
 
 #include "pencere.h"
 
-static int pencerede;
-static void kareyi_göster(void) { if (pencerede) pencerede_göster(); else uçbirimde_göster(); }
 
 /* ---------------------------------------------------------------- başlangıç */
 
@@ -280,7 +276,7 @@ static void uçbirimi_bırak(void) {
     tcsetattr(0, TCSADRAIN, &eski_uç);
 }
 
-static void canlı_çalıştır(const char *yol) {
+static void canlı_çalıştır(const char *yol, int pencerede) {
     snprintf(dolap, sizeof dolap, "%s.dolap", yol);
     FILE *d = fopen(dolap, "rb");
     if (d) {
@@ -300,7 +296,12 @@ static void canlı_çalıştır(const char *yol) {
         printf("\x1b[?1049h\x1b[?25l\x1b[?1002;1006h");
         fflush(stdout);
     }
-    while (!kapat && yürüt(1000000) != DURDU) if (!pencerede) tuşlara_bak();
+    while (!kapat && yürüt(1000000) != DURDU) {
+        if (durum == EKRAN) {
+            if (pencerede) pencerede_göster(); else uçbirimde_göster();
+            yanıtla(saat(0));
+        } else if (pencerede) pencereye_bak(0); else tuşlara_bak();
+    }
 }
 
 int main(int n, char **d) {
@@ -312,9 +313,8 @@ int main(int n, char **d) {
         while (yürüt(1 << 30) != DURDU) {}
         pbm_yaz(d[5]);
     } else if (n == 2 || (n == 3 && !strcmp(d[2], "--pencere"))) {
-        pencerede = n == 3;
         aç(d[1]);
-        canlı_çalıştır(d[1]);
+        canlı_çalıştır(d[1], n == 3);
     } else {
         fprintf(stderr, "kullanım: %s görüntü.img [--pencere | --kare N --cikti ekran.pbm]\n", d[0]);
         return 1;

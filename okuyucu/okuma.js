@@ -12,6 +12,8 @@ import { hareketAz, renkler } from './olcu.js';
 
 const YETER_GÖZE = 2.1;        // göze başına en az bu kadar piksel yoksa okumaya değmez
 const UNUTMA = 700;            // görünmeyen yaprağın çerçevesi bu kadar ms sonra silinir
+const KÂĞIT = '#f7f2e7';       // fotoğraf kâğıdın karasında da ak kâğıtlı gösterilir
+const İZCİ_ALANI = 1.28e6;     // izcinin baktığı karenin pikselleri; gözler bundan küçükte seçilmez
 
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 const orta = (k) => ({ x: (k[0].x + k[1].x + k[2].x + k[3].x) / 4, y: (k[0].y + k[1].y + k[2].y + k[3].y) / 4 });
@@ -72,10 +74,11 @@ class Örtü {
 }
 
 export class Okuma {
-  constructor(kap, işçiMetni) {
+  // boylar: beklenen yaprak boyları [[m, n], …]; başka boydakiler de okunur
+  constructor(kap, işçiMetni, boylar) {
     const bul = (s) => kap.querySelector(s);
     Object.assign(this, {
-      kap, vizör: bul('.vizör'), video: bul('video'), foto: bul('.foto'), yaprakKabı: bul('.yapraklar'),
+      kap, boylar, vizör: bul('.vizör'), video: bul('video'), foto: bul('.foto'), yaprakKabı: bul('.yapraklar'),
       çizgiler: bul('.çizgiler'), özet: bul('.özet'), söz: bul('.söz'), dosya: bul('input[type=file]'),
       izci: new İşçi(işçiMetni), çözücü: new İşçi(işçiMetni), kamera: new Kamera(bul('video')),
     });
@@ -149,15 +152,17 @@ export class Okuma {
   // İzci: çerçeveleri kâğıda yapıştırır, uzaklığı ve titremeyi ölçer.
   async #izle() {
     const kaynak = this.kaynak;
+    let baştan = true;
     while (this.açık && this.kaynak === kaynak && !this.bitiyor) {
       const t = performance.now();
       if (document.hidden) { await bekle(300); continue; }
-      const k = await this.kamera.kare(1000).catch(() => null);
+      const k = await this.kamera.kare(İZCİ_ALANI).catch(() => null);
       if (!k) { await bekle(200); continue; }
-      const s = await this.izci.sor({ iş: 'izle', ...k }, [k.resim]);
+      const s = await this.izci.sor({ iş: 'izle', boylar: this.boylar, baştan, ...k }, [k.resim]);
+      baştan = false;
       if (this.kaynak !== kaynak || this.bitiyor) return;
       if (!s.hata) this.#izlendi(s, kaynak.en / k.en, t);
-      await bekle(Math.max(15, 70 - (performance.now() - t)));
+      await bekle(Math.max(4, 33 - (performance.now() - t)));
     }
   }
 
@@ -212,11 +217,13 @@ export class Okuma {
       if (!k) { await bekle(200); continue; }
       const oAnki = this.çerçeveler.map((ç) => ({ ç, köşeler: ç.köşeler }));
       const önce = this.ilerleme?.oran ?? 0;
-      const s = await this.çözücü.sor({ iş: 'oku', canlı: !fotoğraf, resim: k.resim, en: k.en, boy: k.boy }, [k.resim]);
+      const yerleştir = fotoğraf && k.öğe ? null : kaynak.en / k.en;
+      const s = await this.çözücü.sor({ iş: 'oku', canlı: !fotoğraf, boylar: this.boylar, resim: k.resim, en: k.en, boy: k.boy }, [k.resim],
+        (ara) => { if (this.kaynak === kaynak && !this.bitiyor) this.#çözüldü(ara, yerleştir, oAnki); });
       if (this.kaynak !== kaynak || this.bitiyor) return;
       if (s.hata) { await bekle(300); continue; }
       // Fotoğrafın boyu ve kırpılışı görüntününkinden başka olabilir; yalnız kareler eşlenir.
-      this.#çözüldü(s, fotoğraf && k.öğe ? null : kaynak.en / k.en, oAnki);
+      this.#çözüldü(s, yerleştir, oAnki);
       boş = (this.ilerleme?.oran ?? 0) > önce ? 0 : boş + 1;
     }
   }
@@ -279,14 +286,15 @@ export class Okuma {
       this.kaynak = { en: k.en, boy: k.boy };
       this.#fotoğrafıGöster(k.öğe, k.en, k.boy);
       this.kap.classList.add('bakıyor');
-      const küçük = await resimAl(k.öğe, k.en, k.boy, 1100);
-      const izci = this.izci.sor({ iş: 'izle', ...küçük }, [küçük.resim]).then((s) => {
+      const küçük = await resimAl(k.öğe, k.en, k.boy, İZCİ_ALANI);
+      const izci = this.izci.sor({ iş: 'izle', boylar: this.boylar, baştan: true, ...küçük }, [küçük.resim]).then((s) => {
         if (s.hata || !this.kaynak || this.çerçeveler.length) return;
         const oran = k.en / küçük.en;
         this.çerçeveler = s.dörtlüler.map((d) => ({ ...d, köşeler: d.köşeler.map((p) => ({ x: p.x * oran, y: p.y * oran })), an: Infinity }));
         this.#tazele();
       });
-      const s = await this.çözücü.sor({ iş: 'oku', canlı: false, resim: k.resim, en: k.en, boy: k.boy }, [k.resim]);
+      const s = await this.çözücü.sor({ iş: 'oku', canlı: false, boylar: this.boylar, resim: k.resim, en: k.en, boy: k.boy }, [k.resim],
+        (ara) => { if (this.kaynak && !this.bitiyor) this.#çözüldü(ara, 1); });
       await izci;
       this.kap.classList.remove('bakıyor');
       if (s.hata) { hata = 'okuma.bozuk'; continue; }
@@ -308,7 +316,14 @@ export class Okuma {
     const d = devicePixelRatio || 1, { s } = this.yer;
     foto.width = Math.round(en * s * d);
     foto.height = Math.round(boy * s * d);
-    foto.getContext('2d').drawImage(öğe, 0, 0, foto.width, foto.height);
+    // İki renkli bir baskı gibi: önce renkleri alınır, sonra kâğıt rengiyle çarpılır.
+    const ç = foto.getContext('2d');
+    ç.drawImage(öğe, 0, 0, foto.width, foto.height);
+    for (const [işlem, renk] of [['saturation', '#000'], ['multiply', KÂĞIT]]) {
+      ç.globalCompositeOperation = işlem;
+      ç.fillStyle = renk;
+      ç.fillRect(0, 0, foto.width, foto.height);
+    }
     Object.assign(foto.style, { left: `${this.yer.x}px`, top: `${this.yer.y}px`, width: `${en * s}px`, height: `${boy * s}px` });
     foto.hidden = false;
   }
@@ -464,7 +479,7 @@ export class Okuma {
         tuval = örtü.tuval;
         nereden = dikdörtgen(ö.width / 2, ö.height / 2).map(([a, b]) => ({ x: x + a, y: yy + b }));
       }
-      levhalar.push({ no, m: y.m, n: y.n, S, T, tuval, nereden, gözeler: y.gözeler });
+      levhalar.push({ no, m: y.m, n: y.n, S, T, tuval, nereden, gözeler: y.gözeler, küçük: y.küçük });
     }
     this.#bitir({ veri, levhalar });
   }

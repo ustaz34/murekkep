@@ -676,11 +676,10 @@ export const sazPerdesi = () => B[Teller + T_PERDE];
 // Kurulu makamın d derecesindeki perde (ince): −4 .. 11
 export const makamPerdesi = (d) => B[İnen + 4 + arada(d, -4, 11)];
 
-// En yakın perdenin adı; ortada kalan, pesletilmiş bir üstteki sayılır (uşşakta segâh gibi).
+// En yakın perdenin adı
 export function perdeAdı(ince) {
-  const k = (ince + 128 >> 8) - RAST;
   let p = 0;
-  while (PERDELER[p + 2] <= k || PERDELER[p + 2] - k <= k - PERDELER[p]) p += 2;
+  while ((PERDELER[p] + PERDELER[p + 2]) * 128 < ince - (RAST << 8)) p += 2;
   return PERDELER[p + 1];
 }
 

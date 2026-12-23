@@ -27,13 +27,13 @@ export const TR = {
 
   'içindekiler.başlık': 'İçindekiler',
   'içindekiler': [
-    ['Kâtip', 'yazı ve program yazmak için'],
-    ['Hezarfen', 'Galata’dan havalanan uçuş'],
-    ['Hattat', 'kesik uçlu kalem'],
-    ['Sazende', 'telli bir saz'],
-    ['Mangala', 'taşlar ve kuyular'],
-    ['Meddah', 'hikâye anlatır'],
-    ['Matbaa', 'bu kâğıdı yeniden basar'],
+    ['Kâtip', 'yazı, program ve sistemin kendisi'],
+    ['Hattat', 'kamış kalem, is mürekkebi'],
+    ['Sazende', 'makamlardan taksim'],
+    ['Hezarfen', 'Galata’dan Üsküdar’a uçuş'],
+    ['Mangala', 'kırk sekiz taş, on iki kuyu'],
+    ['Meddah', 'kâğıttan bir şair'],
+    ['Matbaa', 'bu bilgisayarı yeniden basar'],
   ],
   'nasıl.başlık': 'Nasıl açılır',
   'nasıl': [
@@ -140,13 +140,13 @@ export const EN = {
 
   'içindekiler.başlık': 'Contents',
   'içindekiler': [
-    ['Kâtip', 'for writing texts and programs'],
-    ['Hezarfen', 'a flight from the Galata Tower'],
-    ['Hattat', 'a broad-nib pen'],
-    ['Sazende', 'a stringed instrument'],
-    ['Mangala', 'stones and pits'],
-    ['Meddah', 'tells stories'],
-    ['Matbaa', 'prints this sheet again'],
+    ['Kâtip', 'writing, programs, the system itself'],
+    ['Hattat', 'a reed pen and lampblack ink'],
+    ['Sazende', 'improvises in Turkish modes'],
+    ['Hezarfen', 'a flight over the Bosphorus'],
+    ['Mangala', 'forty-eight stones, twelve pits'],
+    ['Meddah', 'a poet made of paper'],
+    ['Matbaa', 'prints this computer again'],
   ],
   'nasıl.başlık': 'How it boots',
   'nasıl': [

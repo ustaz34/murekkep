@@ -142,11 +142,34 @@ static void pencere_olayı(const uint32_t *o) {
     }
 }
 
-/* Değişen bantları gönderir, bir sonraki kareye kadar olayları toplar. */
+/* Gelen olayları toplar; "sona" anına kadar bekler. */
+static int hepsi = 1;                        /* bütün resim yeniden gönderilsin */
+static void pencereye_bak(double sona) {
+    static uint32_t o[2][8];                 /* bekleyen olay ve ardından gelen */
+    static int bekleyen;
+    while (!kapat) {
+        double kalan = sona - saniye();
+        struct pollfd p = {soket, POLLIN, 0};
+        if (poll(&p, 1, kalan > 0 ? (int)(kalan * 1000) : 0) <= 0) {
+            if (bekleyen) { pencere_olayı(o[0]); bekleyen = 0; }
+            if (kalan < 0.001) return;
+            continue;
+        }
+        if (!al(o[bekleyen], 32)) return;
+        /* Basılı tutulan tuş X'te kalkıp aynı anda yeniden basılmış görünür; o kalkışlar sayılmaz. */
+        int aynı_tuş = o[1][1] == o[0][1] && (o[1][0] >> 8 & 255) == (o[0][0] >> 8 & 255);
+        if (bekleyen && !(aynı_tuş && (o[1][0] & 127) == 2)) pencere_olayı(o[0]);
+        if (bekleyen) memcpy(o[0], o[1], 32);
+        bekleyen = (o[0][0] & 127) == 3;
+        if ((o[0][0] & 127) == 12) hepsi = 1;
+        else if (!bekleyen) pencere_olayı(o[0]);
+    }
+}
+
+/* Resmin değişen bantlarını gönderir, bir sonraki kareye kadar olayları toplar. */
 static void pencerede_göster(void) {
     static uint8_t eski[24576];
-    static int hepsi = 1;
-    static double gösterildi;
+    static double sıradaki;
     enum { BANT = 32 };
     int satır = (360 * ölçek + 31) / 32 * 4;         /* X, satırları dört bayta tamamlar */
     for (int b = 0; b < 512; b += BANT) {
@@ -166,23 +189,6 @@ static void pencerede_göster(void) {
         free(ileti);
     }
     hepsi = 0;
-    static uint32_t o[2][8];                 /* bekleyen olay ve ardından gelen */
-    static int bekleyen;
-    while (!kapat) {
-        double kalan = gösterildi + 1.0 / 60 - saniye();
-        struct pollfd p = {soket, POLLIN, 0};
-        if (poll(&p, 1, kalan > 0 ? (int)(kalan * 1000) : 0) <= 0) {
-            if (bekleyen) { pencere_olayı(o[0]); bekleyen = 0; }
-            if (kalan <= 0.001) break;
-            continue;
-        }
-        if (!al(o[bekleyen], 32)) break;
-        /* Basılı tutulan tuş, X'te kalkıp yeniden basılmış gibi görünür; o kalkışlar sayılmaz. */
-        if (bekleyen && !((o[1][0] & 127) == 2 && o[1][0] >> 8 == (o[0][0] >> 8 & 0xffffff) && o[1][1] == o[0][1])) pencere_olayı(o[0]);
-        if (bekleyen) memcpy(o[0], o[1], 32);
-        bekleyen = (o[0][0] & 127) == 3;
-        if ((o[0][0] & 127) == 12) hepsi = 1;
-        else if (!bekleyen) pencere_olayı(o[0]);
-    }
-    gösterildi = saniye();
+    pencereye_bak(sıradaki);
+    sıradaki = saniye() + 1.0 / 60;
 }

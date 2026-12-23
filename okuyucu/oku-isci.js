@@ -2,9 +2,10 @@
 //
 //   { iş: 'diz', veri, biçim }        → { çap, adet }       kapaktaki kâğıdın damlaları
 //   { iş: 'çiz', görünüş }            → { resim }           o kâğıdın istenen boydaki resmi
-//   { iş: 'izle', resim, en, boy }    → { dörtlüler, göze } gözleri bulur, hızlıdır: canlı çerçeve
+//   { iş: 'izle', resim, en, boy, boylar, baştan } → { dörtlüler, gözSayısı, göze }  canlı çerçeve
 //   { iş: 'baştan', tür }             → {}                  yeni bir okumaya başlar
-//   { iş: 'oku', resim, en, boy, canlı } → { yapraklar, ilerleme, veri }  yaprakları çözer, biriktirir
+//   { iş: 'oku', resim, en, boy, canlı, boylar } → { yapraklar, ilerleme, veri }
+//       yaprakları çözer, biriktirir; her yaprakta { ara: true, … } olarak ara haber de verir
 //
 // resim bir ImageBitmap ya da RGBA baytlarıdır. İletideki "no" yanıtta geri döner.
 import { yapraklariBul, Toplayici, _ic } from '../js/yaprak-oku.js';
@@ -34,25 +35,72 @@ function griyeÇevir(resim, en, boy) {
 
 // ---------------------------------------------------------------- izleme
 
-// Yaprağın dört gözünün merkezlerinden, köşelerini kestirir.
-function köşeler(gözler, m, n) {
+// Canlı görüntüde çerçeveler kâğıda yapışık durmalıdır. Gözleri bütün karede aramak yavaştır;
+// bir kez bulunan gözler sonraki karelerde yalnız eski yerlerinin çevresinde aranır.
+const ARAMA_ARASI = 450;                 // yeni yaprak var mı diye en sık bu kadar ms'de bir bakılır
+let izlenen = [], sonArama = -1e9;
+
+// Yaprağın dört gözünün merkezlerinden (sol üst, sağ üst, sağ alt, sol alt), köşelerini kestirir.
+function köşeler({ gözler, m, n }) {
   const S = 28 * m + 5, T = 28 * n + 5;
   const H = izdüşüm([[7.5, 7.5], [S - 7.5, 7.5], [S - 7.5, T - 7.5], [7.5, T - 7.5]], gözler);
   return dikdörtgen(S, T).map(([x, y]) => uygula(H, x, y));
 }
 
-function izle(gri, en, boy) {
-  const gözler = _ic.gozleriBul(_ic.piramitKur(gri, en, boy), 0);
-  const kullanılan = new Set(), dörtlüler = [];
-  for (const t of _ic.taslaklariBul(gözler, {})) {
-    if (t.puan > 5 || t.koseler.some((k) => k < 0 || kullanılan.has(k))) continue;
-    t.koseler.forEach((k) => kullanılan.add(k));
-    const [a, b, c, d] = t.koseler.map((k) => gözler[k]);
-    dörtlüler.push({ köşeler: köşeler([a, b, d, c], t.m, t.n), m: t.m, n: t.n });
+// Göz: siyah halka, beyaz halka, siyah göbek; yarıçapları 6,4 – 4,3 – 0 … 2 göze.
+const HALKALAR = [[6.43, 8, -0.5], [4.28, 8, 1], [1.7, 5, -0.4], [0, 1, -0.1]].flatMap(([r, n, ağırlık]) =>
+  Array.from({ length: n }, (_, i) => [r * Math.cos(2 * Math.PI * i / n + r), r * Math.sin(2 * Math.PI * i / n + r), ağırlık / n]));
+
+function gözüİzle(gri, en, boy, { x, y, u }) {
+  const pay = Math.ceil(8 * u) + 1;
+  const puan = (x, y) => {
+    if (x < pay || y < pay || x >= en - pay || y >= boy - pay) return -1e9;
+    let t = 0;
+    for (const [a, b, w] of HALKALAR) t += w * gri[(y + b * u + 0.5 | 0) * en + (x + a * u + 0.5 | 0)];
+    return t;
+  };
+  let iyi = { x: Math.round(x), y: Math.round(y), p: -1e9 };
+  for (const [menzil, adım] of [[14, 2], [2, 1]]) {
+    const { x: x0, y: y0 } = iyi;
+    for (let b = -menzil; b <= menzil; b += adım) for (let a = -menzil; a <= menzil; a += adım) {
+      const p = puan(x0 + a, y0 + b);
+      if (p > iyi.p) iyi = { x: x0 + a, y: y0 + b, p };
+    }
   }
-  // Bir göze kaç piksel: uzaklığın ölçüsü (bir modül 15/7 gözedir)
-  const ö = gözler.map((g) => g.u * 7 / 15).sort((a, b) => a - b);
-  return { dörtlüler, gözSayısı: gözler.length, göze: ö[ö.length >> 1] ?? 0 };
+  if (iyi.p < 24) return null;
+  // Göbeğin ağırlık merkezi: pikselden ince yer
+  const r = Math.max(2, Math.round(3.2 * u));
+  let sx = 0, sy = 0, t = 0;
+  for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) {
+    if (a * a + b * b > r * r) continue;
+    const k = Math.max(0, 200 - gri[(iyi.y + b) * en + iyi.x + a]);
+    sx += k * a; sy += k * b; t += k;
+  }
+  return { x: iyi.x + (t ? sx / t : 0), y: iyi.y + (t ? sy / t : 0), u };
+}
+
+function izle(gri, en, boy, boylar, baştan) {
+  if (baştan) { izlenen = []; sonArama = -1e9; }
+  izlenen = izlenen.flatMap((y) => {
+    const gözler = y.gözler.map((g) => gözüİzle(gri, en, boy, g));
+    return gözler.every(Boolean) ? [{ ...y, gözler }] : [];
+  });
+  let gözSayısı = 4 * izlenen.length;
+  if (izlenen.length < 4 && performance.now() - sonArama > ARAMA_ARASI) {
+    const gözler = _ic.gozleriBul(_ic.piramitKur(gri, en, boy)), alınan = new Set();
+    gözSayısı = Math.max(gözSayısı, gözler.length);
+    for (const y of izlenen) for (const g of y.gözler) gözler.forEach((h, i) => { if (Math.hypot(g.x - h.x, g.y - h.y) < 8 * h.u) alınan.add(i); });
+    for (const t of _ic.taslaklariBul(gözler, { boylar })) {
+      if (t.puan > 6 || t.koseler.some((k) => k < 0 || alınan.has(k))) continue;
+      t.koseler.forEach((k) => alınan.add(k));
+      const [a, b, c, d] = t.koseler.map((k) => ({ x: gözler[k].x, y: gözler[k].y, u: gözler[k].u * 7 / 15 }));
+      izlenen.push({ gözler: [a, b, d, c], m: t.m, n: t.n });
+    }
+    sonArama = performance.now();
+  }
+  // Bir göze kaç piksel: uzaklığın ölçüsü
+  const ö = izlenen.flatMap((y) => { const k = köşeler(y); return Math.hypot(k[1].x - k[0].x, k[1].y - k[0].y) / (28 * y.m + 5); }).sort((a, b) => a - b);
+  return { dörtlüler: izlenen.map((y) => ({ köşeler: köşeler(y), m: y.m, n: y.n })), gözSayısı, göze: ö[ö.length >> 1] ?? 0 };
 }
 
 // ---------------------------------------------------------------- okuma
@@ -106,27 +154,47 @@ function küçült(gri, en, boy, y) {
   return { en: w, boy: h, koyu: Uint8Array.from(v, (p) => Math.max(0, Math.min(255, 255 * (ak - p) / Math.max(8, ak - kara)))) };
 }
 
-function oku(gri, en, boy, canlı) {
+// Çözücünün bulduğu bir yaprağı biriktirir, sayfanın göstereceği hâle getirir.
+function işle(y, gri, en, boy) {
+  const { koseler: köşeler, m, n, kunye: künye, B } = y;
+  if (!künye) return { köşeler, m, n };
+  if (künye.tur !== tür) return { köşeler, m, n, no: künye.no, künye, uygun: false };
+  const ad = `${künye.crc}/${künye.no}`;
+  toplayıcı.ekle(y);
+  let k = yapraklar.get(ad);
+  if (!k) yapraklar.set(ad, k = { m, n, kunye: künye });
+  if (gözeleriAç(k, y.obekler) || !k.küçük) k.küçük = küçült(gri, en, boy, y);
+  return { köşeler, m, n, no: künye.no, künye, uygun: true, B, çözülen: k.açılan.reduce((a, b) => a + b, 0), gözeler: k.gözeler.slice(), küçük: k.küçük };
+}
+
+// Çözücünün üzerinde çalıştığı sayfadan, yapraklariBul'un döndüreceği yaprağı çıkarır.
+function yarımYaprak({ kafes, bulgu, m, n, govde: { B, obekler, cozulen } }) {
+  const [değiş, ax, ay] = bulgu.bakisim, S = 28 * m + 5, T = 28 * n + 5, S2 = 28 * kafes.m + 5, T2 = 28 * kafes.n + 5, o = [0, 0];
+  const koseler = dikdörtgen(S, T).map(([x, y]) => {
+    const u = (değiş ? y : x) - 0.5, v = (değiş ? x : y) - 0.5;
+    _ic.kafesOku(kafes, ax ? S2 - 1 - u : u, ay ? T2 - 1 - v : v, o);
+    return { x: o[0], y: o[1] };
+  });
+  return { koseler, m, n, kunye: bulgu.kunye, B, obekler, cozulen };
+}
+
+// ilet: yapraklar tek tek çözüldükçe çağrılır; okur bilgisayarın yaprak yaprak okunduğunu görür.
+function oku(gri, en, boy, canlı, boylar, ilet) {
   // Canlı görüntüde hız, fotoğrafta titizlik: bir sonraki kare zaten gelecek.
   const biten = new Set(toplayıcı.ilerleme().yapraklar.filter((y) => y.oran === 1).map((y) => y.no));
-  const bulunan = yapraklariBul(gri, en, boy, { hizli: canlı, biten }), çıktı = [];
-  for (const y of bulunan) {
-    if (!y.kunye) { çıktı.push({ köşeler: y.koseler, m: y.m, n: y.n }); continue; }
-    const uygun = y.kunye.tur === tür;
-    const no = y.kunye.no, ad = `${y.kunye.crc}/${no}`;
-    let k = null;
-    if (uygun) {
-      toplayıcı.ekle(y);
-      k = yapraklar.get(ad);
-      if (!k) yapraklar.set(ad, k = { m: y.m, n: y.n, kunye: y.kunye });
-      if (gözeleriAç(k, y.obekler) || !k.küçük) k.küçük = küçült(gri, en, boy, y);
-    }
-    çıktı.push({
-      köşeler: y.koseler, m: y.m, n: y.n, no, uygun, künye: y.kunye, B: y.B, çözülen: k ? k.açılan.reduce((a, b) => a + b, 0) : 0,
-      gözeler: k && k.gözeler.slice(), küçük: k?.küçük, istatistik: y.istatistik,
-    });
-  }
-  return { yapraklar: çıktı, ilerleme: toplayıcı.ilerleme(), veri: toplayıcı.bitti() };
+  let süren = null;
+  const biri = () => {
+    if (!süren) return;
+    const s = süren;
+    süren = null;
+    try { ilet({ yapraklar: [işle(yarımYaprak(s), gri, en, boy)], ilerleme: toplayıcı.ilerleme() }); } catch { /* sonunda hepsi zaten bildirilecek */ }
+  };
+  const izle = (ad, x) => {
+    if (ad === 'aile' || ad === 'ilk' || ad === 'kunyesiz') biri();
+    if (ad === 'ilk') süren = x;
+  };
+  const bulunan = yapraklariBul(gri, en, boy, { hizli: canlı, biten, boylar, izle });
+  return { yapraklar: bulunan.map((y) => işle(y, gri, en, boy)), ilerleme: toplayıcı.ilerleme(), veri: toplayıcı.bitti() };
 }
 
 let kâğıt = null, biçim = null;
@@ -142,7 +210,7 @@ self.onmessage = ({ data: d }) => {
     else if (d.iş === 'baştan') { toplayıcı = new Toplayici(); yapraklar = new Map(); tür = d.tür; }
     else {
       const gri = griyeÇevir(d.resim, d.en, d.boy);
-      yanıt = d.iş === 'izle' ? izle(gri, d.en, d.boy) : oku(gri, d.en, d.boy, d.canlı);
+      yanıt = d.iş === 'izle' ? izle(gri, d.en, d.boy, d.boylar, d.baştan) : oku(gri, d.en, d.boy, d.canlı, d.boylar, (ara) => self.postMessage({ no: d.no, ara: true, ...ara }));
     }
   } catch (e) {
     yanıt = { hata: String(e?.stack ?? e) };

@@ -47,12 +47,11 @@ func (m *Makine) yaz4(yer uint32, v int32) {
 
 // kes, 4 adresinde yazılı işe geçer; orada 0 yazıyorsa makine durur.
 func (m *Makine) kes(neden int32) {
-	if m.oku4(4) == 0 {
-		m.durdu = true
-		return
+	m.durdu = m.oku4(4) == 0
+	if !m.durdu {
+		m.yığın = m.yığın[:0]
+		m.pc, m.f, m.R[0] = uint32(m.oku4(4))&65535*4, 0, neden
 	}
-	m.yığın = m.yığın[:0]
-	m.pc, m.f, m.R[0] = uint32(m.oku4(4))&65535*4, 0, neden
 }
 
 // yürüt en çok "sınır" komut yürütür.
@@ -194,10 +193,10 @@ func (g *Aygıtlar) yanıtla(m *Makine, no uint32, s0, s1, s2 int32) int32 {
 	case 1:
 		g.kare++
 		g.resim = uint32(yer)
+		m.durdu = g.kare == g.sonKare
 		if g.uç != nil {
 			g.uç.göster(m.ekran())
-		} else if g.kare == g.sonKare {
-			m.durdu = true
+			m.durdu = g.uç.kes || g.uç.kapat // yürüt hemen bitsin, uçbirimde gereğini yapsın
 		}
 		return g.saat(0)
 	case 2:

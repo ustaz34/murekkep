@@ -1,25 +1,31 @@
 # Yaprak — baytları kâğıda yazma kuralı (sürüm 1)
 
-Bir **yaprak**, noktalarla dolu, kartpostal boyunda bir dikdörtgendir ve yaklaşık 14 KB taşır.
+Bir **yaprak**, noktalarla dolu, kartpostal boyunda bir dikdörtgendir ve yaklaşık 23 KB taşır.
 Bir A4 kâğıda dört yaprak sığar (2 × 2). Mürekkep'in kâğıdında üç yaprak veri, dördüncüsü
 eşliktir; herhangi biri yok olsa bilgisayar yine açılır. Bu belge yaprağı hem basacak hem de
 okuyacak kişiye yeter.
 
 ## 1. Izgara
 
-Yaprak, kare **gözelerden** oluşan bir ızgaradır. Kâğıtta bir göze 0,28 mm'dir (ölçü birimi:
-1/100 mm; `ADIM = 28`). Genişlik `S = 28·m + 5`, yükseklik `T = 28·n + 5` gözedir. Olağan
-boy: `m = 12, n = 16` → 341 × 453 göze → 95,48 × 126,84 mm. Gözeler sütun `x = 0..S−1`
-(soldan sağa) ve satır `y = 0..T−1` (yukarıdan aşağıya) ile gösterilir. Izgaranın çevresinde
-en az 4 göze boşluk bırakılır. Biçim basıldığı boydan bağımsızdır: aynı yaprak daha büyük de
-basılabilir, bir ekranda da gösterilebilir (Mürekkep'in 360 × 512'lik ekranına bir yaprak,
-1 göze = 1 nokta olarak sığar).
+Yaprak, kare **gözelerden** oluşan bir ızgaradır. Genişliği `S = 28·m + 5`, yüksekliği
+`T = 28·n + 5` gözedir. Gözeler sütun `x = 0..S−1` (soldan sağa) ve satır `y = 0..T−1`
+(yukarıdan aşağıya) ile gösterilir. Izgaranın çevresinde en az 4 göze boşluk bırakılır.
+
+Biçim basıldığı boydan bağımsızdır: aynı yaprak büyük de küçük de basılabilir, bir ekranda da
+gösterilebilir. Mürekkep'in kullandığı boylar:
+
+| | m × n | göze | yaprak | onarım | taşıdığı |
+|---|---|---|---|---|---:|
+| A4 kâğıttaki dört yaprak | 15 × 21 | 0,22 mm | 93,5 × 130,5 mm | p = 56 | 23.482 bayt |
+| ekranda gösterilen yaprak | 6 × 8 | 2 nokta | 346 × 458 nokta | p = 48 | 3.519 bayt |
+
+Aşağıdaki ölçüler **adım** cinsindendir: adım, iki göze arasındaki uzaklıktır.
 
 Üç tür işaret, gözelerin bir bölümünü kaplar:
 
 - **Göz** (dört köşede). 16 × 16 gözelik köşe bölgesinin içinde, merkezi köşeden içeri doğru
   7. gözenin ortasında (yani sol üstte (7, 7) gözesi) olan iç içe üç daire: çapı 15 göze
-  siyah, 75/7 göze beyaz, 45/7 göze siyah (28'lik adımda 420, 300, 180). Merkezden geçen her
+  siyah, 75/7 göze beyaz, 45/7 göze siyah. Merkezden geçen her
   doğru üzerinde siyah–beyaz–siyah–beyaz–siyah kalınlıkları 1:1:3:1:1'dir.
 - **Pul** (hizalama işareti). Merkezleri `(2 + 28i, 2 + 28j)`, `i = 0..m`, `j = 0..n`
   gözeleridir; dört köşedeki dört pul yoktur, onların yerinde gözler vardır. Bir pul 5 × 5
@@ -33,8 +39,8 @@ Veri gözesinde ortaya basılmış bir **damla** 1, boşluk 0 demektir.
 
 Damlanın çapı veriyi etkilemez; okuyucu yalnızca gözenin ortasına bakar. Bu yüzden çap,
 sayfada bir **resim** göstermek için kullanılır: resmin koyu olduğu yerde damla büyür, açık
-olduğu yerde küçülür: çap 0,66 göze ile 1,25 göze arasında değişir. 28'lik adımda
-`çap = 18 + ⌊17 · koyuluk / 255⌋` (1/100 mm; koyuluk 0..255). Yaprak hem veri taşır hem de
+olduğu yerde küçülür: çap 18/28 göze ile 35/28 göze arasında değişir,
+`çap = (18 + ⌊17 · koyuluk / 255⌋) · adım / 28` (koyuluk 0..255). Yaprak hem veri taşır hem de
 bir gravürdür; kâğıttaki dört yaprak birlikte tek bir resim oluşturur.
 
 ## 3. Künye
@@ -49,7 +55,7 @@ Künye 16 bayttır:
 | 4 | yaprak numarası, 0'dan başlar; eşlik yaprakları sondadır |
 | 5 | veri yaprağı sayısı `D` |
 | 6 | eşlik yaprağı sayısı `E` (0, 1 ya da 2) |
-| 7 | öbek başına onarım baytı `p` (olağan 64) |
+| 7 | öbek başına onarım baytı `p` |
 | 8–11 | bütün verinin uzunluğu (küçük uçlu) |
 | 12–15 | bütün verinin CRC-32 değeri (küçük uçlu) |
 

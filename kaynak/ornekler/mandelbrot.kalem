@@ -1,0 +1,38 @@
+# Mandelbrot: z = z² + c. Kuralı bir satır, kıyısı sonsuz.
+# Dokunduğun yer iki kat yaklaşır, dibe varınca başa döner. Oklar kaydırır.
+
+sabit BİR = 0x100000                     # sayıların 20 biti kesirdir
+
+# (a, b) noktası kaç adımda kaçıp gider? Hiç kaçmayan, kümenin içindedir.
+iş kaçış(a, b)
+    x = a; y = b
+    döngü k = 0 .. Derinlik
+        u = x *. x >> 4
+        v = y *. y >> 4
+        eğer u + v > 4 * BİR: dön k
+        y = (x *. y >> 3) + b
+        x = u - v + a
+    dön -1
+
+sayfa("mandelbrot")
+aralık = 0; gerçek = 0; sanal = 0        # iki nokta arası, sayfanın ortası
+boy = 0; x = 0; y = 0
+döngü kare()
+    eğer Dokundu veya Tuş veya değil aralık
+        eğer Tuş: Px = 180 + ((Tuş == 2) - (Tuş == 1)) * 90; Py = 267 + ((Tuş == 4) - (Tuş == 3)) * 90
+        gerçek += (Py - 267) * aralık
+        sanal += (Px - 180) * aralık
+        eğer Dokundu veya Tuş > 4: aralık >>= 1; Derinlik += 16
+        eğer aralık < 2: aralık = 7000; Derinlik = 64; gerçek = -BİR * 5 / 8; sanal = 0
+        boy = 8; x = 0; y = 24
+    emek = 0
+    döngü boy ve emek < 45000            # önce iri kareler, sonra araları
+        eğer boy == 8 veya (x | y) & boy
+            k = kaçış(gerçek + (y - 267) * aralık, sanal + (x - 180) * aralık)
+            eğer k < 0: ton(64); emek += Derinlik
+            yoksa: ton(k * 7 & 63); emek += k
+            emek += 9
+            kutu(x, y, boy, boy)
+        x += boy
+        eğer x >= EN: x = 0; y += boy
+        eğer y >= BOY: y = 24; boy >>= 1

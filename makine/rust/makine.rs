@@ -157,7 +157,10 @@ impl Aygıtlar {
                 self.resim = m.0[yer..BELLEK.min(yer + 512 * 48)].to_vec();
                 self.resim.resize(512 * 48, 0);
                 if self.kare == self.son_kare { return None; }
-                if let Some(uç) = &mut self.uç { uç.göster(&self.resim); }
+                if let Some(uç) = &mut self.uç {
+                    uç.göster(&self.resim);
+                    if uç.kes || uç.kapat { return None; } // gereğini "uçbirimde" yapar
+                }
                 return Some(self.saat(0));
             }
             2 => return Some(self.saat(s0)),
@@ -395,10 +398,13 @@ fn uçbirimde(yol: &str) {
     let eski = kabuk("stty -g; stty raw -echo");
     print!("\x1b[?1049h\x1b[?25l\x1b[?1002;1006h");
     let mut m = Makine::yeni(&görüntü, Aygıtlar { uç: Some(Uçbirim::yeni(dolap)), saklanan, ..Default::default() });
-    while !m.yürüt(1000000) {
+    loop {
+        let mut sürüyor = !m.yürüt(1000000);
         let uç = m.aygıtlar.uç.as_mut().unwrap();
         uç.tuşlara_bak();
-        if uç.kapat || std::mem::take(&mut uç.kes) && !m.kes(1) { break; }
+        if uç.kapat { break; }
+        if std::mem::take(&mut uç.kes) { sürüyor = m.kes(1); }
+        if !sürüyor { break; }
     }
     print!("\x1b[0m\x1b[?1002;1006l\x1b[?25h\x1b[?1049l");
     kabuk(&format!("stty {eski}"));

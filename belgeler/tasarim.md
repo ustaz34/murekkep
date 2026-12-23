@@ -45,15 +45,15 @@ biçimi. Bu kâğıttan başka hiçbir şeyi kalmamış biri bile bilgisayarı y
 
 - **Ekran:** 360 × 512 nokta, 1 bit; A4 kâğıdın oranı (1 : √2). Satır başına 48 bayt (384 bit;
   soldaki 360'ı görünür), toplam 24 KB. Baytın **en düşük biti en soldaki** noktadır.
-  1 = mürekkep (siyah), 0 = kâğıt. Bir yaprak (341 × 453 göze) ekrana 1 göze = 1 nokta sığar.
+  1 = mürekkep (siyah), 0 = kâğıt.
 - **Bellek:** 8 MiB, küçük uçlu (little-endian).
 - **Sayılar:** 32 bit işaretli tam sayı. Kesirli sayı gerektiğinde 16.16 sabit noktalı biçim.
   Makinede (x × y) >> 16 işlemini 64 bit ara değerle yapan tek bir komut vardır; onun dışında
   64 bit yoktur, kayan nokta hiç yoktur.
 - **Hız bütçesi:** yorumlayıcı telefonda saniyede kabaca 60–100 milyon komut yürütür. Saniyede
   30 karelik bir uygulamanın karesi 1–2 milyon komutu aşmamalıdır.
-- **Yer bütçesi:** üç veri yaprağı toplam 41–44 KB taşır. Sistemin bütün kaynağı (yazı tipleri ve
-  uygulamalarla) yaklaşık 170 KB metni, sıkışınca 36 KB'yi aşmamalıdır. Her satır yerini hak
+- **Yer bütçesi:** üç veri yaprağı toplam 70 KB taşır. Sistemin bütün kaynağı (yazı tipleri ve
+  uygulamalarla) yaklaşık 270 KB metni, sıkışınca 65 KB'yi aşmamalıdır. Her satır yerini hak
   etmelidir.
 - **Karakter kümesi:** Windows-1254 (Türkçe). 1–31 arası kodlar yazı tiplerinde simgelere
   ayrılmıştır (oklar, işaretler, süsler).
