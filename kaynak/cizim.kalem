@@ -76,6 +76,9 @@ iş çizgi(x0, y0, x1, y1)
         eğer k >= dy: h += dy; x0 += sx
         eğer k <= dx: h += dx; y0 += sy
 
+# Dizinlerdeki seyrek noktalı çizgi; alt alta gelen çizgilerin noktaları hizalıdır.
+iş ince_nokta(x0, x1, y): döngü x = x0 + 3 & -4 .. x1 adım 4: nokta(x, y)
+
 # İçi dolu elips; r yarıçapları
 iş elips(x, y, rx, ry)
     döngü i = -ry .. ry + 1

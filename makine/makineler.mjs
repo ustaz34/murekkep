@@ -13,9 +13,11 @@ export const MAKİNELER = [
   { ad: 'Rust', dosya: 'rust/makine.rs', derle: 'rustc -O --edition 2021 -o $D/makine $K', çalıştır: '$D/makine' },
   { ad: 'Go', dosya: 'go/makine.go', derle: 'go build -o $D/makine $K', çalıştır: '$D/makine' },
   { ad: 'Java', dosya: 'java/Makine.java', derle: 'javac -encoding UTF-8 -d $D $K', çalıştır: 'java -cp $D Makine' },
+  { ad: 'JavaScript', dosya: 'js/makine.mjs', çalıştır: 'node $K' },
   { ad: 'Python', dosya: 'python/makine.py', çalıştır: 'python3 $K' },
   { ad: 'Ruby', dosya: 'ruby/makine.rb', çalıştır: 'ruby $K' },
   { ad: 'PHP', dosya: 'php/makine.php', çalıştır: 'php $K' },
+  { ad: 'Kalem', dosya: 'kalem/makine.mjs', çalıştır: 'node $K' },
 ].map((m) => ({ ...m, dizin: dirname(m.dosya) }));
 
 const kurulu = (araç) => (process.env.PATH ?? '').split(delimiter).some((d) => existsSync(join(d, araç)));
