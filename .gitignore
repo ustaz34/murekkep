@@ -1,0 +1,7 @@
+yapim/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+ekran.png
+.DS_Store
