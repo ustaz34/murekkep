@@ -49,7 +49,7 @@ iş en(m)
 # Harfi (x, y) sol üst köşesine basar.
 iş harf_bas(h, x, y)
     eğer x < 0 veya x > EN: dön
-    eğer Stil & EĞİK: x -= 1
+    eğer Stil & EĞİK ve x: x -= 1
     g = Hurufat + h * 64
     p = Hedef + y * ENİNE + (x >> 5) * 4
     s = x & 31
@@ -105,9 +105,9 @@ iş yaz_onaltılık(n)
 
 # 16.16 sayıyı iki basamakla yazar: 3,14
 iş yaz_kesir(k)
-    eğer k < 0: yaz_harf('-'); k = -k
+    eğer k < -327: yaz_harf('-'); k = -k     # "-0,00" olmasın
     k += 328
-    yaz_sayı(k >> 16)
+    yaz_sayı(k >>> 16)
     yaz_harf(',')
     k = (k & 0xffff) * 100 >> 16
     yaz_harf('0' + k / 10)
