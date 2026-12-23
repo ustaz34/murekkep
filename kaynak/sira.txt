@@ -1,0 +1,15 @@
+// Sistemin dosyaları, derlenme sırasıyla:  depodaki dosya   Defter'deki adı
+// 1. bölüm: çekirdek. "+" satırından sonrası uygulamalar, "--" satırından sonrası sistemle
+// birlikte derlenmeyip dolaba dosya olarak konanlar.
+cekirdek.kalem      çekirdek
+derleyici.kalem     derleyici
+sayilar.kalem       sayılar
+cizim.kalem         çizim
+yazi.kalem          yazı
+hurufat.kalem       hurufat
+ses.kalem           ses
+dolap.kalem         dolap
+sayfa.kalem         sayfa
++
+icindekiler.kalem   içindekiler
+--

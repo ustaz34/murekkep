@@ -1,0 +1,29 @@
+# İçindekiler: Defter'in ilk sayfası.
+
+iş içindekiler(neden)
+    döngü
+        sayfa("deneme")
+        Başlıklı = 0
+        yazı(Defter, KALIN)
+        ortala("Mürekkep", 60)
+        yazı(Defter, 0)
+        y = paragraf("Pijamalı hasta yağız şoföre çabucak güvendi. Bir _kâğıt_ parçasına *mürekkeple* basılmış bir bilgisayar: noktalar belleğe, bellek uyanıp deftere dönüşür. İçinde kendi dilini, o dilin derleyicisini ve kendini yeniden basacak matbaayı taşır.", 24, 100, 312)
+        konum(24, y + 10)
+        yazı(Daktilo, 0)
+        yaz "iş kare(x): dön x * x  # {-123} {3.14:kesir} {0x2a5f:onaltılık}"
+        yaz "karekök(1000000) = {karekök(1000000)}, sin(512) = {sin(512)}"
+        yaz "açı(1,1)={açı(1,1)} açı(-3,0)={açı(-3,0)} 7/.2={7.0 /. 2.0:kesir}"
+        yazı(Defter, 0)
+        döngü i = 0 .. 16: ton(i * 4 + 4); kutu(24 + i * 19, 300, 19, 24)
+        ton(40); daire(80, 380, 34); ton(64); çember(80, 380, 34)
+        çizgi(140, 350, 200, 410); çizgi(140, 410, 200, 350)
+        ton(24); çokgen([230, 350, 300, 370, 280, 410, 250, 380, 220, 405], 5); ton(64)
+        döngü kare()
+            eğer düğme("Çalıştır \E", 24, 440, 100): konum(140, 440); yaz "basıldı"
+
+iş başla()
+    (4)[0] = kesildi & 0xffff
+    dolabı_aç()
+    içindekiler(0)
+
+başla()

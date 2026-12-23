@@ -1,0 +1,23 @@
+# Açılış: tohumdaki derleyicinin görevi.
+#
+# Kâğıttan ilk uyanan program çekirdek, derleyici ve bu dosyadan oluşur. 8 adresindeki
+# sözcüğün gösterdiği metni, yani bütün sistemin kaynağını derler; derleyicinin son durumunu
+# yeni sistemin aynı adlı değişkenlerine aktarır ve ona geçer. Bellekte hep durduğu için
+# değiştirilmiş bir sistemi kurmaya da yarar.
+
+iş aktar(m, değer): (adlı(m)[S_DEĞER] * 4)[0] = değer
+
+iş aç(kaynak)
+    doldur(0x40, 0, 0x37C0)
+    derleyici_kur(0x1000, 0x40000, 16)
+    sistem = derle(kaynak, uzunluk(kaynak))
+    döngü sistem < 0
+        döngü Hata{0}: aygıt(10, Hata{0}); Hata += 1
+        aygıt(0)
+    aktar("Kod", Kod)
+    aktar("Veri", Veri)
+    aktar("Genel", Genel)
+    aktar("Simge_sonu", Simge_sonu)
+    sistem()
+
+aç((8)[0])
