@@ -48,8 +48,10 @@ def _kahve_derinliği(rng, f, koyu, halka, genişlik):
     return d.astype(F)
 
 
-def kahve(kâğıt, doku, yüzey, rng, güç=1.0, yer=None, tür=None, yarıçap=None):
-    """Bardak halkası, dökülen leke ve sıçrayan damlalar. güç 1: olağan, 2: ağır."""
+def kahve(kâğıt, doku, yüzey, rng, güç=1.0, yer=None, tür=None, yarıçap=None, dolgunluk=0.02):
+    """Bardak halkası, dökülen leke ve sıçrayan damlalar. güç 1: olağan, 2: ağır.
+
+    dolgunluk: halkanın en silik yerindeki yoğunluk (0: kopuk, 1: kesintisiz)."""
     biçim = H, W = kâğıt.biçim
     if yer is None:
         yer = (rng.uniform(0.15, 0.85) * kâğıt.en, rng.uniform(0.15, 0.85) * kâğıt.boy)
@@ -69,7 +71,7 @@ def kahve(kâğıt, doku, yüzey, rng, güç=1.0, yer=None, tür=None, yarıçap
             kal = kal + 0.42 / k ** 0.6 * rng.normal() * np.cos(k * t + rng.uniform(0, 6.28))
             yoğ = yoğ + 0.30 / k ** 0.4 * rng.normal() * np.cos(k * t + rng.uniform(0, 6.28))
         kal = np.interp(θ, t, np.clip(kal, 0.30, 3.2)).astype(F)
-        yoğ = np.interp(θ, t, np.clip(yoğ, 0.02, 1.30)).astype(F)
+        yoğ = np.interp(θ, t, np.clip(yoğ, dolgunluk, 1.30)).astype(F)
         # dış kenar bardağın tabanıdır (düzgün), iç kenar sıvının çekildiği yerdir (dağınık)
         dış = ρ - R
         iç = -(ρ - R) - 2 * kal * (1 + 0.16 * _iri_bulut(rng, biçim, 5, 2))

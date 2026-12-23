@@ -40,8 +40,8 @@ const sin = a => Sinüs[a & 4095], kos = a => Sinüs[a + 1024 & 4095];
 
 // ==== çekirdek ====
 
-// Malzemeler: 0 kâğıt, 1 mürekkep, 2 göz akı; ötekiler taranır. 4 ve 5, vantuzlu koldur.
-const KOL = 3, YÜZGEÇ = 6, TÜY = 7, MANTO = 8, KAPAK = 9, YAPRAK = 10, UÇ = 11;
+// Malzemeler: 0 kâğıt, 1 mürekkep, 2 göz akı; ötekiler taranır. 4 ve 5 vantuzlu koldur, 11 yazı ucu.
+const KOL = 3, YÜZGEÇ = 6, TÜY = 7, MANTO = 8, KAPAK = 9, YAPRAK = 10;
 
 let Tuval, Tuval_eni, Tuval_sonu, Ölçek;   // ölçek 256 iken bir birim bir noktadır
 let Enine_adım;

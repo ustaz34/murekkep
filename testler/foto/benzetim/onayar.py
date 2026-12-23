@@ -85,20 +85,20 @@ def ayar_çek(ad, tohum):
     a.kâğıt_parlaklığı = r.uniform(0.4, 1.0) if olası(0, 0.03, 0.12, 0.25) else r.uniform(0, 0.12)
     a.zemin = _seç(r, ZEMİN_AĞIRLIK[ad])
     a.zemin_dönmesi = float(r.choice([0, 90])) + r.normal(0, 8)
-    a.eğim = ara((0, 8), (4, 18), (14, 30), (24, 42))
+    a.eğim = ara((0, 8), (4, 18), (14, 30), (22, 38))
     if TELEFONLAR[a.telefon].mercek_çapı > 3:      # iri algılayıcıda alan derinliği sığdır; çeken daha dik tutar
         a.eğim *= (1.0, 0.75, 0.72, 0.85)[i]
     a.eğim_yönü = float(r.normal(270, 30)) if olası(0.7, 0.7, 0.5, 0.35) else r.uniform(0, 360)
     a.dönme = r.normal(0, (2, 5, 9, 14)[i])
     a.dikey = True
     a.çevirme = int(r.integers(0, 4)) if olası(0.1, 0.25, 0.5, 0.6) else 0
-    a.doluluk = ara((0.90, 0.965), (0.86, 0.965), (0.84, 0.97), (0.80, 0.985))
+    a.doluluk = ara((0.90, 0.965), (0.86, 0.965), (0.86, 0.97), (0.86, 0.985))
     a.kaçıklık = tuple(float(q) for q in r.normal(0, (0.004, 0.008, 0.012, 0.012)[i], 2) * (1 - a.doluluk) * 8)
     a.k1, a.k2 = r.normal(0, (0.003, 0.006, 0.010, 0.016)[i]), r.normal(0, 0.003)
-    a.odak_kayması = r.normal(0, (0.004, 0.012, 0.03, 0.055)[i])
-    a.titreme = ara((0, 0.5), (0, 1.2), (0.5, 2.2), (1.0, 3.6))
+    a.odak_kayması = r.normal(0, (0.004, 0.012, 0.025, 0.040)[i])
+    a.titreme = ara((0, 0.5), (0, 1.2), (0.4, 2.0), (0.8, 3.0))
     a.mercek_kiri = ara((0, 0), (0, 0.3), (0.1, 0.7), (0.3, 1.0)) if olası(0, 0.2, 0.4, 0.6) else 0.0
-    a.isp = ISPAyarı(iso=float(np.exp(r.uniform(*np.log(((50, 125), (80, 400), (320, 1250), (800, 3200))[i])))),
+    a.isp = ISPAyarı(iso=float(np.exp(r.uniform(*np.log(((50, 125), (80, 400), (320, 1250), (640, 2500))[i])))),
                      kare=ara((2, 5), (1.5, 5), (1, 4), (1, 3)), poz=ara((0.58, 0.70), (0.45, 0.72), (0.32, 0.78), (0.24, 0.9)),
                      beyaz_ayarı=ara((0.88, 0.98), (0.78, 0.98), (0.62, 0.96), (0.35, 0.95)),
                      renk_kayması=tuple(float(q) for q in np.exp(r.normal(0, (0.008, 0.014, 0.024, 0.045)[i], 3))),

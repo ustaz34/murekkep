@@ -14,7 +14,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { crc32 } from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { yukle, adim, logOlasilik, siir, kodla, ALFABE } from "./sair.mjs";
+import { yukle, adim, logOlasilik, siir, kodla, kafiye, ALFABE } from "./sair.mjs";
 
 const yol = a => fileURLToPath(new URL(a, import.meta.url));
 const arg = process.argv.slice(2);
@@ -112,7 +112,9 @@ function enUzunSozDizisi(d) {
 }
 
 const N = +secenek("ornek", 200);
-const sayac = { soz: 0, derlemde: 0, sozlukte: 0, birinde: 0, dize: 0, aynen: 0, sozDizisi3: 0, mani: 0, bos: 0 };
+const sayac = { soz: 0, derlemde: 0, sozlukte: 0, birinde: 0, dize: 0, aynen: 0, sozDizisi3: 0, mani: 0, bos: 0,
+  olcu: 0, durak: 0, kafiye: 0 };
+const durakVar = d => { let n = 0; for (const w of d.split(" ").slice(0, -1)) { n += hece(w); if (n === 4) return true; } return false; };
 const kopyaDagilim = new Map();
 let enUzunHarf = [0, ""], enUzunSoz = [0, ""], sure = 0, islem = 0;
 for (let t = 1; t <= N; t++) {
@@ -121,7 +123,11 @@ for (let t = 1; t <= N; t++) {
   sure += Date.now() - bas; islem += s.islem;
   if (!s.kitalar.length) { sayac.bos++; continue; }
   sayac.mani++;
-  for (const d of s.kitalar[0]) {
+  const k = s.kitalar[0], kd = k.map(kodla);
+  if (kafiye(kd[1], kd[0]) >= 0 && kafiye(kd[3], kd[0]) >= 0 && kafiye(kd[3], kd[1]) >= 0) sayac.kafiye++;
+  for (const d of k) {
+    if (hece(d) === 7) sayac.olcu++;
+    if (durakVar(d)) sayac.durak++;
     sayac.dize++;
     if (derlemDizeler.has(d)) sayac.aynen++;
     const n = enUzunSozDizisi(d);
@@ -140,7 +146,7 @@ for (let t = 1; t <= N; t++) {
   }
 }
 // bütün kıtaların kopya denetimi: 4 dizenin hepsi aynen derlemde mi?
-const yuzde = (a, b) => (100 * a / b).toFixed(1) + "%";
+const yuzde = (a, b) => "%" + (100 * a / b).toFixed(1).replace(".", ",");
 const rapor = {
   dosya: { bayt: bayt.length, H: m.H },
   sinamaBitHarf: +bitHarf.toFixed(4), sinamaHarf: hedef, sinamaKita: sinama.length,
@@ -150,6 +156,8 @@ const rapor = {
     sozDerlemde: yuzde(sayac.derlemde, sayac.soz),
     sozBuyukSozlukte: buyukSozluk ? yuzde(sayac.sozlukte, sayac.soz) : null,
     sozBirinde: buyukSozluk ? yuzde(sayac.birinde, sayac.soz) : null,
+    yediHeceliDize: yuzde(sayac.olcu, sayac.dize), aabaKafiyeliMani: yuzde(sayac.kafiye, sayac.mani),
+    dortArtiUcDuraklıDize: yuzde(sayac.durak, sayac.dize),
     dizeAynenDerlemde: yuzde(sayac.aynen, sayac.dize),
     dizeUcSozcukKopya: yuzde(sayac.sozDizisi3, sayac.dize),
     kopyaDagilimi: Object.fromEntries([...kopyaDagilim].sort((a, b) => a[0] - b[0])),
@@ -165,8 +173,14 @@ if (arg.includes("--yaz")) {
   b.push("**Bunlar seçilmemiş örneklerdir.** Aşağıdaki şiirlerin hepsi `olc.mjs --yaz` tarafından, " +
     "önceden belirlenmiş tohumlarla (1, 2, 3, …) tek seferde üretildi; hiçbiri ayıklanmadı, düzeltilmedi, " +
     "yeniden üretilmedi. Aynı tohumla `node sair.mjs --tohum N` her makinede aynı şiiri verir.\n");
-  b.push(`Ağ: ${bayt.length} baytlık \`sair.bin\` (H = ${m.H}). Sınama kıtalarında ${bitHarf.toFixed(3)} bit/harf. ` +
-    `Ayarlar: sıcaklık 0,80; dize başına 12 aday.\n`);
+  b.push(`Ağ: ${bayt.length} baytlık \`sair.bin\` (H = ${m.H}). Sınama kıtalarında ${bitHarf.toFixed(3).replace(".", ",")} bit/harf. ` +
+    "Ayarlar öntanımlı olanlardır: sözcüğün ilk seçilen harfi sıcaklık 1,0, öbürleri 0,8; en olası harfin " +
+    "%10'undan az olası harfler atılır; dize başına 12 aday.\n");
+  const u = rapor.uretim;
+  b.push(`Bu ayarlarla üretilen ${N} manide (tohum 1–${N}): gerçek sözcük oranı ` +
+    (buyukSozluk ? `${u.sozBirinde} (derlemde ya da büyük bir Türkçe sözcük listesinde geçenler)` :
+      `${u.sozDerlemde} (derlemde geçenler)`) +
+    `; derlemden aynen alınmış dize oranı ${u.dizeAynenDerlemde}. Ayrıntılar BENIOKU.md'de.\n`);
   b.push("## Otuz mani (tohum 1–30)\n");
   for (let t = 1; t <= 30; t++) {
     const s = siir(m, { bicim: "mani", tohum: t });

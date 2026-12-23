@@ -1,0 +1,188 @@
+= Kılavuz
+
+Bu kitap, içinde durduğu bilgisayara program yazmayı öğretir. Çerçeveli programlara dokun, çalışırlar. Köşelerindeki kaleme dokun, Kâtip'te açılırlar. Değiştir, boz, bir daha dene: aslı kâğıtta duruyor.
+
+= İlk Damla
+
+    # Güneş
+    daire(180, 256, 90)
+
+Çerçeveye dokun: ilk programın bu. _daire_ bir *iştir*, ayraç içinde ona verdiğin değerler durur: soldan 180, yukarıdan 256 nokta, yarıçapı 90. Sayfanın eni 360, boyu 512 noktadır; saymaya sol üst köşeden başlanır.
+
+    # Hilal
+    daire(180, 256, 90)
+    ton(0)
+    daire(212, 236, 78)
+
+Satırlar yukarıdan aşağıya, sırayla yapılır. _ton_ mürekkebin koyuluğudur: 64 simsiyah, 0 kâğıdın kendi beyazı. Beyaz daire siyahın üstüne düştü, geriye ay kaldı. 0'ı 40 yap, ayın karanlık yüzü görünsün.
+
+= Bıkmadan
+
+    # Kuyu
+    döngü r = 10 .. 170 adım 8
+        çember(180, 256, r)
+
+Makinenin bir üstünlüğü varsa o da bıkmamasıdır. _r_ önce 10 olur, sonra 18, 26, 34; 170'e varınca *döngü* biter. İçerideki satır dört boşluk sağdan başlar: döngüye ait olduğunu böyle söyler.
+
+    # Eğri
+    döngü i = 0 .. 37
+        çizgi(0, i * 14, i * 10, 511)
+
+Burada tek bir eğri çizilmedi. Otuz yedi düz çizgi var; eğriyi gözün çiziyor. 37'nin ardına _adım 4_ yaz, hile ortaya çıksın.
+
+= Eğer
+
+    # Dama
+    döngü y = 0 .. 8
+        döngü x = 0 .. 8
+            eğer (x + y) % 2
+                kutu(x * 45, 80 + y * 45, 45, 45)
+
+_%_ bölmenin kalanını verir: ikiye bölünce çift sayıda 0 kalır, tek sayıda 1. Kalem'de 0 *hayır* demektir, bütün öteki sayılar *evet*. Kutu yalnızca evet deyince boyanır.
+
+    # Üçgen
+    döngü y = 0 .. 256
+        döngü x = 0 .. 256
+            eğer değil x & y
+                nokta(52 + x, 128 + y)
+
+_&_ iki sayının ikilik yazılışında ortak olan basamakları bulur. Ortağı olmayanları boya dedik; üçgenler çıktı, içlerinde yine üçgenler. Bunu kimse çizmedi, sayıların huyu böyle.
+
+= Ad Vermek
+
+    # Satranç
+    yazı(Daktilo, 0)
+    buğday = 1
+    döngü k = 1 .. 34
+        yaz "{k}. karede {buğday} buğday"
+        buğday *= 2
+
+Satrancı bulan bilge ödül olarak ilk kareye bir buğday, her sonrakine öncekinin iki katını istemiş. _buğday_ bir *değişkendir*: sayıya ad verir, onu saklar. Otuz ikinci karede ambar taşar, çünkü burada bir sayı 32 ikilik basamaktır; sığmayan dökülür. Hükümdar da aşağı yukarı orada pes etmişti.
+
+    # Tanışma
+    ad = yer(24)
+    eğer sor("Senin adın ne?", ad, 14)
+        hat(ad, 40, 260, 34)
+
+_yer_ boş yer ayırır, burada 24 harflik. Gerisini kalem halleder.
+
+= İş Bölümü
+
+    # Kedi
+    Can = 9
+    iş düş(): Can -= 1
+    düş(); düş()
+    yaz "Kedinin {Can} canı kaldı."
+
+Hazır işler yetmeyince kendininkini yazarsın: _iş_ de, adını koy, ne yapacağını söyle. Türkçede özel adlar büyük harfle başlar, onları herkes tanır. Kalem'de de öyle: _Can_ her yerden görünür, _can_ yalnız doğduğu işin içinde.
+
+    # Dallar
+    iş dal(x, y, boy, a)
+        eğer boy < 4: dön
+        u = x + boy *. kos(a)
+        v = y - boy *. sin(a)
+        çizgi(x, y, u, v)
+        dal(u, v, boy * 3 / 4, a - 240)
+        dal(u, v, boy * 3 / 4, a + 240)
+    dal(180, 480, 110, 1024)
+
+_dal_ bir çizgi çeker, sonra ucundan kendisi gibi iki kısa _dal_ çıkarır. Dörtten kısa kalan _dön_ der, bırakır. Tam dönüş 4096 birimdir, yukarısı 1024.
+
+= Dizi Dizi
+
+    # Bugün
+    günler = ["pazartesi", "salı", "çarşamba",
+        "perşembe", "cuma", "cumartesi", "pazar"]
+    n = aygıt(2, 1) + 3
+    yaz "Bugün {günler[n % 7]:metin}."
+
+Köşeli ayraç bir *dizi* kurar. Saymaya sıfırdan başlanır: _günler[0]_ pazartesidir. _aygıt(2, 1)_ makinenin saatine 1 Ocak 1970'ten beri kaç gün geçtiğini sorar. O gün perşembeydi; 3 onun payı.
+
+    # Ayna
+    söz = "Anastas mum satsana"
+    döngü i = uzunluk(söz) - 1 .. -1 adım -1
+        yaz_harf(söz{i})
+
+Metin de bir dizidir, harflerden. _söz{i}_ onun i numaralı harfidir; biz sondan başa yazdık. Büyük A sona kaçmasa kimsenin haberi olmayacaktı.
+
+= Parmak ve Zaman
+
+    # Fırça
+    döngü kare()
+        eğer Tutuyor: daire(Px, Py, 6)
+
+Resim bir kez çizilir, oyun saniyede altmış kez. _kare()_ sayfayı gösterir, sonraki anı bekler; sen çıkınca 0 döner, döngü biter. Parmağın sayfadayken _Tutuyor_ evettir, yeri _Px_ ile _Py_.
+
+    # Meraklı
+    iş göz(x, y)
+        ton(64); daire(x, y, 44)
+        ton(0); daire(x, y, 41)
+        a = açı(Px - x, Py - y)
+        x += 24 *. kos(a); y += 24 *. sin(a)
+        ton(64)
+        eğer Zaman % 3000 > 120: daire(x, y, 14)
+    döngü kare()
+        göz(130, 230); göz(230, 230)
+
+_açı_ bir noktanın öbürüne göre yönüdür. _Zaman_ binde bir saniyeyle sayar; % 3000 onu üç saniyede bir başa sarar, göz de o arada kırpılır.
+
+= Ses
+
+    # Kanun
+    tel = [6700, 6904, 7084, 7198,
+        7402, 7606, 7786, 7900]
+    döngü i = 0 .. 8: kutu(22 + i * 45, 60, 2, 400)
+    son = -1
+    döngü kare()
+        i = Px / 45
+        eğer değil Tutuyor: i = -1
+        yoksa eğer i != son: nota(tel[i], 900, 70)
+        son = i
+
+Parmağını tellerin üstünden geçir. _nota_ üç değer ister: perde, süre, şiddet. Ortadaki la 6900'dür, her yarım ses 100 eder. Aradakiler de serbesttir: bu dizi rast makamıdır, 7084 hiçbir piyanoda yoktur.
+
+    # Yağmur
+    döngü kare()
+        eğer değil rastgele(12)
+            y = 40 + rastgele(460)
+            çember(rastgele(EN), y, 4 + rastgele(14))
+            nota(9600 - y * 6, 300, 30)
+
+Yüksekten düşen tiz, alçaktan düşen pes.
+
+= Dolap
+
+    # Sayaç
+    d = dosya("sayaç")
+    n = 1
+    eğer d: n = sayıya(d[D_METİN]) + 1
+    t = yer(16)
+    tampona(t); yaz n,; tampondan()
+    dosya_yaz("sayaç", t, uzunluk(t))
+    yaz "Bu programı {n} kez çalıştırdın."
+
+Çık, gir, istersen yarın gel: hatırlar. Çünkü sayıyı dolaba, _sayaç_ adlı bir dosyaya yazdı.
+
+    # Kaç satır
+    n = 0
+    döngü i = 0 .. Dosya_sayısı
+        m = Dosyalar[i * 4 + D_METİN]
+        döngü m{0}: n += m{0} == '\n'; m += 1
+    yaz "Dolapta {n} satır yazı var."
+
+Çoğunu sen yazmadın: bilgisayarın kendi kaynağı da orada. Kâtip'i aç, _içindekiler_ dosyasında Hattat'ın yanındaki sözü değiştir, çalıştır; bilgisayar kendini yeniden kurar. Beğenmezsen aynı yerden dosyayı aslına döndür. Aslı kâğıttadır.
+
+= En Dipte
+
+Makine Kalem bilmez. Bildiği otuz iki komut vardır, hepsi kâğıdın arkasında yazılı; derleyici senin satırlarını onlara çevirir. Bu seferlik derleyiciyi aradan çıkaralım:
+
+    # Elle
+    kare_al = Kod
+    adres = Kod * 4
+    adres[0] = 5
+    adres[1] = 29
+    yaz "12 kere 12, {kare_al(12)} eder."
+
+_Kod_ derleyicinin sıradaki boş yeridir. Oraya iki komut koyduk: 5 çarpar, 29 geri döner. 144'ü çıkaran iş hiçbir dilde yazılmadı; iki sayıdan ibaret.
+
+Bu bilgisayarda ne varsa, uçan adam da, saz da, bu kitap da, böyle sayılardır. Sihir yok, sır yok, kapalı kapı yok. Kılavuz burada bitiyor; gerisi kaynakta.
