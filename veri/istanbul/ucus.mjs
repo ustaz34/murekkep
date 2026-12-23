@@ -1,11 +1,12 @@
-// Hezarfen'in uçuşu: tam sayılarla küçük bir planör modeli (kurallar motor.mjs'deki gibi).
+// Hezarfen'in uçuşunun ön örneği: tam sayılarla küçük bir planör (kurallar motor.mjs'deki gibi).
+// Kâğıda basılan karşılığı hezarfen.kalem'dedir; sina.mjs ikisini sayı sayı karşılaştırır.
 //
 // Hava hızı iki parçadır: yatay (hız) ve dikey (dik). Dümen burnun açısını buyurur; hücum açısı,
 // burun ile uçuş yolunun arasındaki açıdır; taşıma ve sürükleme ondan ve hızdan doğar. Kulenin
 // boşluğuna düşüp hız kazanmak, dalıştan çıkarken yükselmek, burnu fazla kaldırınca düşmek
 // (hız kaybı) ayrıca yazılmadı: denklemlerden kendiliğinden çıkar. Kulenin tepesinden Doğancılar'a
-// 3,3 km'dir; 1:14 süzülen kanatla dümdüz gidilirse varılmaz. Lodos arkadan iter, ocakların
-// üstünde ve lodosa bakan yamaçlarda hava yükselir; martılar yerini gösterir.
+// 3,3 km'dir; 1:14 süzülen kanatla dümdüz gidilirse varılmaz. Lodos arkadan ve yandan iter;
+// ocakların üstünde ve lodosa bakan yamaçlarda hava yükselir, martılar yerini gösterir.
 import { mf, bol, seç, mutlak, sn, ks, zemin, kara, S, H, SICAKLAR, SICAKLIK } from './motor.mjs';
 
 export const VARIŞ = [3234, -749], MEYDAN_YARIÇAPI = 78;
@@ -19,7 +20,7 @@ const LODOS = 275000;                                    // rüzgârın doğuya 
 const YERÇEKİMİ = 642908;                                // 9,81 m/s²
 
 export function korkuluğaÇık() {
-  U.x = 0; U.y = -20 << 16; U.z = 212 << 16; U.yön = 18500 << 8; U.hız = 5 << 16; U.dik = 0; U.yat = 0; U.burun = -9000;
+  U.x = 0; U.y = -20 << 16; U.z = 212 << 16; U.yön = 13600 << 8; U.hız = 5 << 16; U.dik = 0; U.yat = 0; U.burun = -9000;
   U.hava = 0; U.süre = 0; U.sağa = U.öne = 0; U.hâl = KORKULUKTA; U.yüksek = 100 << 16;
   H.burun = 46000; H.esneme = 2600; H.yat = 0;
 }
@@ -76,13 +77,13 @@ export function uzaklık() {                              // Doğancılar'a kuş
   const x = VARIŞ[0] - (U.x >> 16), y = VARIŞ[1] - (U.y >> 16);
   return Math.floor(Math.sqrt(x * x + y * y));           // makinede: sistemin karekök işi
 }
-// İnişin puanı (0..1000). Meydanda: 600 + ortaya yakınlık (234), yumuşaklık (100), düzgünlük (66).
-// Karada: yakınlığa göre en çok 400. Suda: 0.
+// İnişin puanı. Meydanda 1000'den ortaya uzaklık ile inişin sertliği düşülür; karada yakınlığa göre
+// en çok 400, suda 0.
 export function puan() {
-  if (U.hâl < KARADA) return 0;
-  const d = uzaklık(), a = 100 - (mutlak(U.dik + U.hava) >> 13) * 5, b = 66 - (mutlak(U.yat) >> 6);
+  const d = uzaklık(), a = mutlak(U.dik + U.hava) >> 12;
+  if (U.hâl === SUDA) return 0;
   if (U.hâl === KARADA) return seç(d < 1600, 400 - (d >> 2), 0);
-  return 600 + (MEYDAN_YARIÇAPI - d) * 3 + seç(a > 0, a, 0) + seç(b > 0, b, 0);
+  return 1000 - d * 4 - seç(a < 80, a, 80);
 }
 export function kamerayaKoy(d) {                         // motorun kamerasını ve kanatları uçuşa göre kur
   S.x = U.x; S.y = U.y; S.z = U.z + 340000; S.yön = U.yön >> 8 & 65535; S.yat = U.yat * 3 >> 3;
