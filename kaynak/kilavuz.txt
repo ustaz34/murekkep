@@ -225,8 +225,8 @@ dolaba, _sayaç_ adlı bir dosyaya yazdı.
 Çoğunu sen yazmadın: bilgisayarın kendi kaynağı da orada.
 Kâtip'i aç, _içindekiler_ dosyasında Hattat'ın yanındaki
 sözü değiştir, çalıştır; bilgisayar kendini yeniden kurar.
-Beğenmezsen listede dosyanın yanındaki geri okuna dokun,
-aslına döner.
+Kapatıp açınca kâğıttaki aslı uyanır; değişiklik kalsın
+dersen Matbaa'da kendi kâğıdını bas.
 
 = En Dipte
 

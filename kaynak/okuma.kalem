@@ -194,7 +194,7 @@ iş oku(ad)
         yeni = s
         eğer Dokundu: x0 = Px
         eğer Tutuyor ve mutlak(Px - x0) > 8: yeni = s - 1 + (Px < x0) * 2
-        eğer Kalktı veya Tuş == 10
+        eğer Kalktı ve mutlak(Px - x0) < 9 veya Tuş == 10
             yeni = kitabı_diz(s, 1)
             Hedef = EKRAN
             eğer yeni < HİÇBİRİ
