@@ -1,13 +1,14 @@
-// Sözler: sayfada görünen her yazı, iki dilde. Türkçesi asıldır. Köşeli değerler ({n}) sayfada
-// doldurulur. Başlıklar kalemle yazılır: "|" satırın bölünebileceği yerdir, her satır bir bölüştür.
+// Sözler: sayfada görünen her yazı, iki dilde. Türkçesi asıldır. Süslü ayraç içindeki değerler
+// ({n}) sayfada doldurulur. Başlık kalemle yazılır: bölüşlerin her satırı sözün bir dizilişidir,
+// "|" o dizilişte satırın bölündüğü yerdir.
 
 export const TR = {
   'sayfa.ad': 'Mürekkep: kâğıda basılı bir bilgisayar',
   'sayfa.anlat': 'Tek bir A4 kâğıda noktalarla basılmış bir bilgisayar. Kâğıdın fotoğrafını çek, bilgisayar açılsın.',
   'öteki.dil': 'English',
 
-  'kapak.başlık': 'Bu kâğıtta bir bilgisayar var.',
-  'kapak.bölüşler': 'Bu kâğıtta bir|bilgisayar var.\nBu kâğıtta|bir bilgisayar|var.',
+  'kapak.başlık': 'Kâğıda basılı bir bilgisayar.',
+  'kapak.bölüşler': 'Kâğıda basılı|bir bilgisayar.\nKâğıda|basılı bir|bilgisayar.',
   'kapak.alt': 'Fotoğrafını çek, açılsın.',
   'kapak.anlat': 'Kendi makinesi, kendi dili, o dilin derleyicisi, bir defter dolusu uygulama ve bu kâğıdı yeniden basan bir matbaa: hepsi tek bir A4 kâğıtta, nokta nokta.',
   'kapak.oku': 'Kâğıdı oku',
@@ -20,6 +21,9 @@ export const TR = {
   'kapak.uzaktan': 'Uzaktan bir gravür.',
   'kapak.yakından': 'Yakından {n} nokta.',
   'kapak.içeriden': 'Fotoğrafını çekince bir bilgisayar.',
+
+  'sözlük.ad': 'mürekkep',
+  'sözlük': [['a.', 'Yazı yazmaya, baskı yapmaya yarayan renkli sıvı.'], ['sf.', 'Birden çok parçadan oluşan, birleşik.']],
 
   'içindekiler.başlık': 'İçindekiler',
   'içindekiler': [
@@ -116,8 +120,8 @@ export const EN = {
   'sayfa.anlat': 'A computer printed as dots on a single A4 sheet. Take a picture of the paper and it boots.',
   'öteki.dil': 'Türkçe',
 
-  'kapak.başlık': 'There is a computer on this paper.',
-  'kapak.bölüşler': 'There is a computer|on this paper.\nThere is|a computer|on this paper.',
+  'kapak.başlık': 'A computer printed on paper.',
+  'kapak.bölüşler': 'A computer|printed on paper.\nA computer|printed|on paper.',
   'kapak.alt': 'Take its picture and it boots.',
   'kapak.anlat': 'Its own machine, its own language, the compiler of that language, a notebook full of apps and a press that prints this very sheet again: all of it on one A4 page, dot by dot. It speaks Turkish; its name means “ink”.',
   'kapak.oku': 'Read the paper',
@@ -130,6 +134,9 @@ export const EN = {
   'kapak.uzaktan': 'From afar, an engraving.',
   'kapak.yakından': 'Up close, {n} dots.',
   'kapak.içeriden': 'In a photograph, a computer.',
+
+  'sözlük.ad': 'mürekkep',
+  'sözlük': [['Turkish, n.', 'The coloured liquid used for writing and printing; ink.'], ['adj.', 'Made of many parts; compound.']],
 
   'içindekiler.başlık': 'Contents',
   'içindekiler': [

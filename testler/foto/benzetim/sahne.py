@@ -393,6 +393,8 @@ def _işle_şeritler(ayar, kamera, telefon, ışın, doku, kğt, yüzey, E, Sk, 
     zemin_m = np.stack([masa[..., 0] * np.cos(za) + masa[..., 1] * np.sin(za),
                         -masa[..., 0] * np.sin(za) + masa[..., 1] * np.cos(za)], -1).astype(F)
     σ0 = telefon.σ_mercek * (1 + 0.8 * ayar.mercek_kiri)
+    # mürekkep haritasının ön süzgeci (alt örnek aralığının yarısı) mercek bulanıklığından düşülür
+    σ_ince = float(np.sqrt(max((σ0 * K) ** 2 - 0.25, 0.09)))
     pad = int(np.ceil(4 * σ0)) + 1
     çıktı = np.empty((h, w, 3), F)
     boy = 256
@@ -444,7 +446,7 @@ def _işle_şeritler(ayar, kamera, telefon, ışın, doku, kğt, yüzey, E, Sk, 
                 g = g * α + k * (1 - α)
         if prm is not None:
             g = prm.boya(g, a0, a1, w, K).astype(F)
-        g = cv2.GaussianBlur(g, (0, 0), σ0 * K, borderType=cv2.BORDER_REFLECT)[pad * K:-pad * K]
+        g = cv2.GaussianBlur(g, (0, 0), σ_ince, borderType=cv2.BORDER_REFLECT)[pad * K:-pad * K]
         çıktı[y0:y1] = cv2.resize(g, (w, y1 - y0), interpolation=cv2.INTER_AREA) if K > 1 else g
 
     # netsizlik + köşe yumuşaması (kaba ızgarada kurulur) ve el titremesi

@@ -2,9 +2,9 @@
 // Harita: her göze bir harf. Kara: yükseklik basamağı; kıyı suyu: karaya uzaklık (1/8 göze).
 // Kuzey yukarıda; Galata Kulesi x=18. sütun, y=16. satır dolayında.
 export const ALFABE = ' .,\'`:;~-_^!i1l|/)rtjvcxsunzoea2wk5S6hbdpqm8';
-export const SUTUN = '~hG91-+**)))(((((((((\'\'())*)(((())*++-////5G~';
-export const DIZEK = '~h=-----++)(((((((\'(((((()***+-/37;C[~';
-export const HARITA = [
+export const SÜTUN = '~hG91-+**)))(((((((((\'\'())*)(((())*++-////5G~';
+export const DİZEK = '~h=-----++)(((((((\'(((((()***+-/37;C[~';
+export const HARİTA = [
   '5/z1jojcszonzkkaawSSS666w5esj|/tjs2w5an_`;.ae5',
   'kha1oecrn2zuxilvewwwwa2ercz2tjakw2wnn/jsat\'`|6',
   '5w52^vc!/csuzusccrri^vsz2a2w22onucv)ii_i`-zvkw',
@@ -46,9 +46,9 @@ export const HARITA = [
   '                                       `^;  :,',
 ];
 export const YAPILAR = 'C#KhJaGC$QfD.FC%S4ExBC&H_I;FC\'LFG-IC(E7LtFC)EzQ*FC*dlQ5IC+hALHIC,M~KWIC,S[PyKC,MUP,IC,X*TJIC,`>ZbIC,bIOtIC,NoF2IC,OMCfFC,>mR_IC,OMBTCC,HaLtFC-b`PaIC-VLS9IC-NqOaIC-d)O.IC-JCKeIC-LJI9IC-OpH:IC-CrH:IC-P2EkIK#PPPP#K$_BMf#K%TcHG#K&Q(DT#K\'O+F,#T#UAGd#B#HmJ&CK(TWGl#K(TpGl#K)VTFr#K)STJz#G#R?L}5G#OpM5bG#TaN4-G$YVKUUG$[iQs+G#KUR0IG$XgA`2D#c;LF#';
-export const CAMILER = 'XXA@A&QVp&[%RNADE2`cd&Z%bZIFH&#2`$##IH7782K&Z%##EG77N&I&W$##WO;;<$K&U$##TI112#K&S$##9;/010#&G$##<</34$=&I$##=9,-.##$E$##31))*##%=$##';
+export const CAMİLER = 'XXA@A&QVp&[%RNADE2`cd&Z%bZIFH&#2`$##IH7782K&Z%##EG77N&I&W$##WO;;<$K&U$##TI112#K&S$##9;/010#&G$##<</34$=&I$##=9,-.##$E$##31))*##%=$##';
 export const KULELER = ['G\'#F7&EA>DS&HV\'HY$CY#CbgIb(Id$&u(#y*', 'x+#f0(W0#U5V;5#9A>=B\'=D$3D#3H%8H(%Q(#V*', '5+#4E&1E#1M$7M($[(#`*', '--#-0&(1#&E&#H(', '3+#/3&)3#)O\'+Q&', '0)#0=&2>\'2@$$K(#N*', '?)#?6&K7(;:&1:#1<%%B\'#E*'];
-export const GEMILER = ['W#AGAdW#LGL^W#5I5YW#SI_OX$8GA`IGX$FGL[^OX$0K5W:G\'$9]I]HZ:Z\'$7RKRJP8P\'$FXRXQVGV\'$EOSORMFM\'$0S:S9Q1Q)$-H0B4ANARCUH\'\',O6M7G-H\'\'JJVKUHKG\'(/CRCNA4AX#-H7ESEW%7FQF&*Ad:cAa&*L^F]L[&*5Y/X5W&*,U%S,QW#,O,U', '\')+DWDSA/A\'#,DWDVC-C\'?&I/F/D*DW#VD_EW#BDBWW#ODOR&D5^KE4G&DEUVEEF&*B_9^B[W#2C/@W#5C2@W#8C5@W#;C8@W#>C;@W#AC>@W#DCA@W#GCD@W#JCG@W#MCJ@W#PCM@'];
-export const SURLAR = 'S/P2S*PZRqQ#R?Q,Q`PXP~P`PZP[PFPFOlP2O3P`NZPsMrPpMfPPM`P2N*Oa';
+export const ŞEKİLLER = ['b#AGAdb#LGL^b#5I5Yb#SI_Oc$8GA`IGc$FGL[^Oc$0K5W:G\'$9]I]HZ:Z\'$7RKRJP8P\'$FXRXQVGV\'$EOSORMFM\'$0S:S9Q1Q)$-H0B4ANARCUH\'G,O6M7G-H\'GJJVKUHKG\'(/CRCNA4Ac#-H7ESEb%7FQF&*Ad:cAa&*L^F]L[&*5Y/X5W&*,U%S,Qb#,O,Ub%+@U@b%0>W>b$-<M<', '\')+DWDSA/A\'#,DWDVC-C\'G&I/F/D*Db#VD_Eb#BDBWb#ODOR&D5^KE4G&DEUVEEF&*B_9^B[b#2C/@b#5C2@b#8C5@b#;C8@b#>C;@b#AC>@b#DCA@b#GCD@b#JCG@b#MCJ@b#PCM@b%-?S?b$3=W=', '\'$#Y`Y`-#-\'H$U_U_N$N\'I\'K[KY-)-', 'b#3D6Bb#ODLBE*5CMCIA9AD*;G=C9Cb#;I<Ib#;D?@D*AGCC?Cb#AIBIb#ADE@D*GGICECb#GIHIb#GDK@b%8?L?b$6=G=', '\'*>ODOGA;A)#?VCVESCP?P=S', '\'#>ODOGA;A)#?VCVESCP?P=S', 'b#AAA`b#BAB`D*B`Q[BW', '.IA~EpG`GOEEBA@A=E;O;`=p', 'E*@IBIBA@A3#AjGhJcI^OZQSNLHIAH:I4L1S3Z9^8c;hc#<UAXEVHNE`I^OYPSMLGJEU', 'g#-A6I>CAADCLIUA', '\'*BmHmI|C|\'*:m@m?|9|\'D;O@O;o/o\'EBOGORpGp\'#?ODOIs;s\'E8:J:GL;Lb#::FKb#9:EKb#H:<Kb#I:=K\'*;KGKGP;P', '\'I=JEJEA=A\'H>7D7F=<=+#=;E;I>IBFE<E9B9>b#:BF<b#<EI?', '0##Y)P/J5E;BAAGBMESJYP`Y`~#~0@#s)g/_5W;SARGSMWS_Yg`s`~#~b#(R#sb#-L)gb#2G/_b#7D5Wb#<B;Sb#AAARb#FBGSb#KDMWb#PGS_b#ULYgb#ZR`sk##|)u/o5k;iAhGiMkSoYu`|k##})v/p5l;jAiGjMlSpYv`}b#)h)ub#5X5kb#ASAhb#MXMkb#YhYu', '(E,T$X&h$z,vD*,n(r,vM#AA<A7C2E-H(L(r-n2k7i<gAgf#(L-H2E7C<AAAf#(N-J2G7E<CACf#(p-l2i7g<eAef#(r-n2k7i<gAgb#(L(r(EVT_X]h_zVvD*VnZrVvM#AAFAKCPEUHZLZrUnPkKiFgAgf#ZLUHPEKCFAAAf#ZNUJPGKEFCACf#ZpUlPiKgFeAef#ZrUnPkKiFgAgb#ZLZr', 'I*AASAODOoSrArEoEDE#GEIEInGnI*YAlAhDholrYr^o^DE#`EbEbn`nE*JXcXc[J[', 'I*AASAODOoSrArEoEDE#GEIEInGnE*JAbAbDJDD*bAZCbLE*JW[W[ZJZD*[PTY[cE*JndndqJqD*dg]pdr', 'E*]AiAOrCrE#bEcELnKnE*dADADDdDD*DAKCDLE*GnhnhqGqD*hgaphr', 'E*TAXAJrFrE*PA]Akr_rE#TEUEbnanE*La`a`dLdE*BoNoNrBrE*ZomomrZr', 'I*AASAODOoSrArEoEDE#GEIEInGnH*JAYBbFeNbVY[J]G#ODUEZIZSUXOYE*O[[[jr^rE*]omomr]r', 'I*AASAODOoSrArEoEDE#GEIEInGnE*JAbAbDJDD*bAZCbLE*JW[W[ZJZD*[PTY[c', 'I*BANAJDJoNrBrFoFDI*aAmAiDiomrareoeDE*CAOAlr`rE#HEIEcnbn'];
+export const SURLAR = 'EBT)F7S4GTR5IRP`IxOVJmN(L.L]MjKfO[KEQOK.SMJvTLK/UAK<UvK+VBJLVVIKVjHSVeGdVVFqV>F-U|E\'UPDCTJCASRBRRrB9QdB0OuB4MwBXL1CCJfCG##PPS/P2S*PZRqQ#R?Q,Q`PXP~P`PZP[PFPFOlP2O3P`NZPsMrPpMfPPM`P2N*Oa##PP';
 export const UFUK = '+#,&-(.\'/$0#1#2\'3&4\'5#0#2*4+6/80:4<7>9?8A4C3E/H,K+O(S\'W#';
 export const SEMTLER = 'TuHS?$,iGFtP#,LTHc/$*PAOk?,$OzG1P,%JLH:S,%F(KUZ,%A`F(`)\'BiR0P+&H:Nq=,$UKR?=)\'XgUK<(\'`(ZF;)\'h%]r5\'(cvOaB+&c]L,B*&h%L_A)\'lIWw9\'(i.;)<\'\'R0UKK$\'';

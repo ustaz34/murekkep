@@ -8,6 +8,17 @@
 const BOYLAR = { n1: [1.12, 1.12], n2: [1.35, 1.6], n3: [2, 2.4] };       // [telefon, geniş ekran]
 
 export const nokta = () => 1 / (devicePixelRatio || 1);
+export const hareketAz = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Sayfanın o anki kâğıdı ve mürekkebi: { r, g, b, abgr }
+export function renkler() {
+  const s = getComputedStyle(document.documentElement);
+  const al = (ad) => {
+    const [r, g, b] = s.getPropertyValue(ad).trim().match(/[0-9a-f]{2}/gi).map((h) => parseInt(h, 16));
+    return { r, g, b, abgr: (255 << 24 | b << 16 | g << 8 | r) >>> 0 };
+  };
+  return { kâğıt: al('--kâğıt'), masa: al('--masa'), mürekkep: al('--mürekkep') };
+}
 
 export function enYakınKat(istenen) {
   const d = devicePixelRatio || 1, alt = Math.max(1, Math.floor(istenen * d)), uzak = (k) => Math.abs(Math.log(k / d / istenen));

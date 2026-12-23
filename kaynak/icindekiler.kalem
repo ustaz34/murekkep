@@ -58,11 +58,12 @@ iş içindekiler(neden)
         tampona(TAMPONLAR); tarih_yaz(aygıt(2, 1)); tampondan()
         ortala(TAMPONLAR, 472)
         önce = 0
+        hat_yaz("İçindekiler", 0, 0, 26, 0, 0)               # enini ölçer
         seçilen = -1
         döngü seçilen < 0
             kare()
             eğer önce < 2000
-                hat_yaz("İçindekiler", 72, 72, 26, önce, önce + Geçen)
+                hat_yaz("İçindekiler", EN - Hat_eni >> 1, 72, 26, önce, önce + Geçen)
                 önce += Geçen
             eğer Tuş == 3: Bölüm_no = (Bölüm_no + BÖLÜM - 1) % BÖLÜM
             eğer Tuş == 4: Bölüm_no = (Bölüm_no + 1) % BÖLÜM

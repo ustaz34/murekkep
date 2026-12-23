@@ -221,6 +221,7 @@ def ekran_çek(baskı, ayar, tohum=0, K=3, kâhin=True):
         karo = np.dstack([sarmalı_bulanık(karo[..., i], σk) for i in range(3)])
     kar = np.pad(karo, ((1, 1), (1, 1), (0, 0)), mode="wrap")
     σ0 = telefon.σ_mercek * (1 + 0.8 * ayar.mercek_kiri)
+    σ_ince = float(np.sqrt(max((σ0 * K) ** 2 - 0.25, 0.09)))      # karonun ön süzgeci düşülür
     pad = int(np.ceil(4 * σ0)) + 1
     çıktı = np.empty((h, w, 3), F)
     ce, kö = E["çerçeve"] / a, E["köşe"] / a
@@ -252,7 +253,7 @@ def ekran_çek(baskı, ayar, tohum=0, K=3, kâhin=True):
             q = np.clip(dış, 0, 1)[..., None]
             g = g * (1 - q) + çer * q
         g += aç(yan, a0, a1, K)[..., None] * renk_o
-        g = cv2.GaussianBlur(g, (0, 0), σ0 * K, borderType=cv2.BORDER_REFLECT)[pad * K:-pad * K]
+        g = cv2.GaussianBlur(g, (0, 0), σ_ince, borderType=cv2.BORDER_REFLECT)[pad * K:-pad * K]
         çıktı[r0:r1] = cv2.resize(g, (w, r1 - r0), interpolation=cv2.INTER_AREA)
     r2 = ((PX - w / 2) ** 2 + (PY - h / 2) ** 2) / kam.yarı_köşegen ** 2
     r_net = np.sqrt(kam.bulanıklık_yarıçapı(t) ** 2 + 4 * σ0 ** 2 * ((1 + telefon.köşe * r2) ** 2 - 1))

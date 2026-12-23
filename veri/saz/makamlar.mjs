@@ -62,7 +62,7 @@ export const MAKAMLAR = [
   "3.456.5'6'7.6: 7.8.7.6(6765)3: 6.7.65.43.:",
   '3.2.1.0z0: 5.43.2.1.21.0: 4.(4321)0.z0:',
 
-  'Segâh', 'A27O022y', '8598598955<5598', 'z+7', '4-86-6', '3-6',
+  'Segâh', 'A27O022y', '859859895<55989', 'z+7', '4-86-6', '3-6',
   "0.z'0'1.21.0: 2.1.0z0.1210: yz0.12.1.0z0:",
   "2.3'4'3.212: 0.12.34.3.2: 4.32.1.2.1.0z0: 1.0.zy.z0:",
   "2.345.4'5'6.5: 7.67.8.7.654: 5.7.6.5.(5432)2:",
@@ -108,11 +108,11 @@ export const GÖVDELER = [
   'ogIVTNEACLEMAAGNGCBNSQJJIPLKLEDJMPLQNMQOQLRPNOIM',
 ];
 
-// Perdelerin yeri (rast perdesinden koma) ve adı
+// Perdelerin yeri (rast perdesinden koma) ve adı; sonuncusu yalnızca bitiş işaretidir
 export const PERDELER = [
   -31, 'kaba çargâh', -22, 'yegâh', -17, 'kaba hisar', -13, 'aşîran', -9, 'acemaşîran', -5, 'ırak',
   0, 'rast', 5, 'zirgüle', 9, 'dügâh', 13, 'kürdî', 17, 'segâh', 22, 'çargâh', 27, 'hicaz',
   31, 'nevâ', 35, 'hisar', 40, 'hüseynî', 44, 'acem', 48, 'eviç', 53, 'gerdâniye', 58, 'şehnaz',
   62, 'muhayyer', 66, 'sünbüle', 70, 'tiz segâh', 75, 'tiz çargâh', 80, 'tiz hicaz', 84, 'tiz nevâ',
-  93, 'tiz hüseynî',
+  93, 'tiz hüseynî', 999, '',
 ];

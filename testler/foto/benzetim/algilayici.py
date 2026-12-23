@@ -167,9 +167,9 @@ def işle(rgb, telefon, ayar, e_doy, rng):
     # kodlanmış uzayda orta grideki parlaklık gürültüsünün kestirimi
     σ = float(0.23 * np.sqrt(1 / (0.25 * e_doy * ayar.kare)) + 0.0015)
     if ayar.giderme > 0:
-        r = 1 if σ < 0.02 else 2
-        Yd = kılavuzlu_süz(Y, Y, r, (1.7 * ayar.giderme * σ) ** 2)
-        m = min(1.0, 0.55 + 0.45 * ayar.giderme)
+        r = 1 if σ < 0.010 else (2 if σ < 0.030 else 3)
+        Yd = kılavuzlu_süz(Y, Y, r, (2.3 * ayar.giderme * σ) ** 2)
+        m = min(0.95, 0.65 + 0.35 * ayar.giderme)
         Y = cv2.addWeighted(Y, 1 - m, Yd, m, 0)
         # renk gürültüsü ve ince ayrıntıdaki sahte renk: küçültülmüş renk katmanında yumuşat
         h2, w2 = H // 2, W // 2

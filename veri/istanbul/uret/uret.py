@@ -10,6 +10,7 @@ Gerek : numpy, scipy, pillow (yalnız geliştirirken)
 Yer    : başlangıç noktası Galata Kulesi (41.02565 K, 28.97417 D); x doğu, y kuzey, metre.
 Yapılar: enlem/boylamlar Wikidata'dan (CC0), ölçüler genel bilinen yapı ölçüleri.
 """
+import sekiller
 import sys, math, os
 import numpy as np
 from PIL import Image, ImageDraw
@@ -124,23 +125,6 @@ KULELER = [
  ('Bâbüsselam burcu', [13,6,0, 13,26,3, 15,27,4, 15,29,1, 1,40,5, 0,43,7]),
  ('Kıyı köşkü',      [28,6,0, 28,19,3, 40,20,5, 24,23,3, 14,23,0, 14,25,2, 2,31,4, 0,34,7]),
 ]
-#  gemiler: çokgenler. [köşe sayısı, tarama (yön/22,5° * 8 + ton)] + (boyuna u, yükseklik z) çiftleri;
-#  köşe sayısı 50'den büyükse kırık çizgidir: [50 + nokta, desen 0 dolu 1 noktalı 2 kesik]
-GEMILER = [
- ('Kalyon (üç direkli, demirli)', [
-   (52,0, 0,6, 0,34), (52,0, 11,6, 11,28), (52,0, -12,8, -12,24), (52,0, 18,8, 29,14),
-   (53,1, -9,6, 0,30, 8,6), (53,1, 5,6, 11,26, 28,14), (53,1, -17,10, -12,22, -7,6),
-   (4,1, -8,27, 8,27, 7,25, -7,25), (4,1, -10,17, 10,17, 9,15, -9,15), (4,1, 5,23, 17,23, 16,21, 6,21), (4,1, 4,14, 18,14, 17,12, 5,12),
-   (4,1, -17,18, -7,18, -8,16, -16,16),
-   (6,1, -20,7, -17,1, -13,0, 13,0, 17,2, 20,7), (4,4, -21,14, -11,12, -10,6, -20,7), (4,4, 9,9, 21,10, 20,7, 10,6),
-   (4,5, -18,2, 17,2, 13,0, -13,0), (53,0, -20,7, -10,4, 18,4), (52,2, -10,5, 16,5),
-   (3,7, 0,34, -7,33, 0,31), (3,7, 11,28, 5,27, 11,26), (3,7, -12,24, -18,23, -12,22), (3,7, -21,20, -28,18, -21,16), (52,0, -21,14, -21,20)]),
- ('Kadırga (kürekli, latin yelkenli)', [
-   (4,6,  -22,3, 22,3, 18,0, -18,0), (4,0, -21,3, 22,3, 21,2, -20,2), (4,28, -27,8, -18,5, -18,3, -23,3), (52,0, 21,3, 29,4),
-   (52,0, 1,3, 1,22), (52,0, 14,3, 14,17), (3,33, -12,28, 10,4, -13,6), (3,33, 4,20, 21,4, 4,5),
-   (3,7, 1,29, -8,28, 1,26)]
-   + [(52,0, u,2, u-3,-1) for u in range(-15,18,3)]),
-]
 #  yerler (metre, Wikidata CC0'dan çevrildi)
 YAPILAR = [  # tür, no, x, y, yön (kıble yönü)
  ('C',0,-863,-1059,143),('C',1,223,-2251,140),('C',2,490,-1923,123),('C',3,-1427,-1317,140),('C',4,-747,-1707,152),
@@ -170,8 +154,13 @@ YAPILAR = [  # tür, no, x, y, yön (kıble yönü)
  ('G',0,330,-640,70),('G',0,-120,-600,250),('G',0,760,-420,40),('G',1,1650,-900,200),('G',1,2050,250,30),('G',0,-900,300,150),('G',1,1500,-2700,60),
  ('D',0,3234,-749,0),      # Doğancılar Meydanı
 ]
-#  Galata surları (1632'de ayaktaydı; 1864'te yıkıldı): bugünkü kalıntıların yerlerinden geçen çevrim
-SURLAR = [(480,-60),(470,20),(428,93),(330,110),(213,15),(90,30),(20,22),(-20,-20),(-128,-60),(-240,30),(-345,68),(-480,62),(-505,0),(-516,-61),(-440,-150)]
+#  surlar: kıyının biraz içinden geçen kırık çizgiler. 1. Haliç ve Marmara surları (Ayvansaray'dan Kumkapı'ya),
+#  2. Galata surları (1632'de ayaktaydı; 1864'te yıkıldı), bugünkü kalıntıların yerlerinden geçen çevrim
+SURLAR = [
+ [(-2030,650),(-1870,490),(-1630,310),(-1270,30),(-1195,-170),(-1035,-445),(-795,-705),(-495,-868),(-160,-933),(180,-978),
+  (540,-1018),(720,-975),(880,-950),(985,-985),(1065,-1100),(1103,-1285),(1142,-1450),(1132,-1600),(1103,-1755),(1055,-1890),
+  (995,-2085),(910,-2210),(715,-2395),(550,-2545),(430,-2594),(220,-2613),(-110,-2603),(-470,-2533),(-790,-2393),(-1050,-2383)],
+ [(480,-60),(470,20),(428,93),(330,110),(213,15),(90,30),(20,22),(-20,-20),(-128,-60),(-240,30),(-345,68),(-480,62),(-505,0),(-516,-61),(-440,-150)]]
 #  ufkun ardı: (yön - 131,8 derece)/1,40625 ve yükseklik (nokta). Kınalı, Burgaz, Heybeli, Büyükada; Yalova sırtları, Uludağ
 UFUK = [(8,0),(9,3),(10,5),(11,4),(12,1),(13,0),(14,0),(15,4),(16,3),(17,4),(18,0),
         (13,0),(15,7),(17,8),(19,12),(21,13),(23,17),(25,20),(27,22),(28,21),(30,17),(32,16),(34,12),(37,9),(40,8),(44,5),(48,4),(52,0)]
@@ -197,18 +186,16 @@ def main():
     L.append('// Kuzey yukarıda; Galata Kulesi x=18. sütun, y=16. satır dolayında.')
     q = lambda s: "'" + s.replace("'", "\\'") + "'"
     L.append('export const ALFABE = ' + q(ALFABE) + ';')
-    L.append('export const SUTUN = ' + q(''.join(rakam((b - a) / 50) for a, b in zip(XL, XL[1:]))) + ';')
-    L.append('export const DIZEK = ' + q(''.join(rakam((b - a) / 50) for a, b in zip(YL, YL[1:]))) + ';')
-    L.append('export const HARITA = [')
+    L.append('export const SÜTUN = ' + q(''.join(rakam((b - a) / 50) for a, b in zip(XL, XL[1:]))) + ';')
+    L.append('export const DİZEK = ' + q(''.join(rakam((b - a) / 50) for a, b in zip(YL, YL[1:]))) + ';')
+    L.append('export const HARİTA = [')
     for s in H: L.append('  ' + q(s) + ',')
     L.append('];')
     L.append('export const YAPILAR = ' + q(''.join(t + rakam(n) + konum(x) + konum(y) + yon(a) for t, n, x, y, a in YAPILAR)) + ';')
-    L.append('export const CAMILER = ' + q(''.join(''.join(rakam(v) for v in p) for _, p in CAMILER)) + ';')
+    L.append('export const CAMİLER = ' + q(''.join(''.join(rakam(v) for v in p) for _, p in CAMILER)) + ';')
     L.append('export const KULELER = [' + ', '.join(q(''.join(rakam(v) for v in p)) for _, p in KULELER) + '];')
-    def gemi(p):
-        return ''.join(rakam(c[0]) + rakam(c[1]) + ''.join(rakam(v + 30) for v in c[2:]) for c in p)
-    L.append('export const GEMILER = [' + ', '.join(q(gemi(p)) for _, p in GEMILER) + '];')
-    L.append('export const SURLAR = ' + q(''.join(konum(x) + konum(y) for x, y in SURLAR)) + ';')
+    L.append('export const ŞEKİLLER = [' + ', '.join(q(sekiller.kodla(rakam, p, a)) for a, p in zip(sekiller.ADLAR, sekiller.LISTE)) + '];')
+    L.append('export const SURLAR = ' + q(''.join(''.join(konum(x) + konum(y) for x, y in h + [(-8280, 0)]) for h in SURLAR)) + ';')
     L.append('export const UFUK = ' + q(''.join(rakam(a) + rakam(h) for a, h in UFUK)) + ';')
     L.append('export const SEMTLER = ' + q(''.join(konum(x) + konum(y) + rakam(r / 20) + rakam(e) + rakam(a) for x, y, r, e, a in SEMTLER)) + ';')
     yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dunya.mjs')
