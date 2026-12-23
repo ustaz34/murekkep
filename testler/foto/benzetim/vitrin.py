@@ -230,13 +230,13 @@ def _isp(**ek):
 def kahve_sahnesi(b, tohum, en, **ek):
     """Kâğıt ceviz masada; kupa üstünden yeni kalkmış, halkası yaprağın üstünde. Pencereden güneş."""
     ı = _güneş(128, 41)
-    s = Sahne(en, dict(dikey=False, eğim=35, yön=264, dönme=-13, hedef=(30, -4, 0), uzaklık=760, odak_yeri=(0.46, 0.55)), ı, "ceviz", 78, tohum)
+    s = Sahne(en, dict(dikey=False, eğim=35, yön=264, dönme=-13, hedef=(30, -2, 0), uzaklık=690, odak_yeri=(0.46, 0.55)), ı, "ceviz", 78, tohum)
     d, k, y = _baskı(b, tohum), _kağıt(b, tohum), YüzeyAyarı(bükülme=5, bükülme_yönü=88, dalga=0.35, dalga_boyu=150, oynaklık=0.45,
                                                            kıvrımlar=[(315, 34, 22, 40), (45, 22, 13, 34)])
     r = üreteç(tohum, "vitrin", "kahve")
-    hasar.kahve(k, d, y, r, 2.0, yer=(146, 92), tür="halka", yarıçap=36.4, dolgunluk=0.35)
+    hasar.kahve(k, d, y, r, 2.0, yer=(147, 262), tür="halka", yarıçap=36.4, dolgunluk=0.35)
     s.kâğıt_ekle(d, k, y)
-    s.nesneler = [fincan((168, 112), 18, tohum=tohum), dolma_kalem((-160, -78), 84)]
+    s.nesneler = [fincan((172, 84), 18, tohum=tohum), dolma_kalem((-146, -70), 84)]
     s.engeller = [pencere_gölgesi(ı, (30, -20), dönme=27), dal_gölgesi(ı, r, (-105, 90), yön=246)]
     return s.çek(_isp())
 
@@ -244,18 +244,20 @@ def kahve_sahnesi(b, tohum, en, **ek):
 def yırtık_sahnesi(b, tohum, en, **ek):
     """Sağ üst çeyreği yırtılmış kâğıt; kopan parça yanında, yırtık kenarları birbirine uyar."""
     ı = _güneş(142, 38, 0.42)
-    s = Sahne(en, dict(dikey=False, eğim=30, yön=272, dönme=-7, hedef=(46, 12, 0), uzaklık=800, odak_yeri=(0.45, 0.50)), ı, "mese", 8, tohum)
+    s = Sahne(en, dict(dikey=False, eğim=30, yön=272, dönme=-7, hedef=(46, 6, 0), uzaklık=735, odak_yeri=(0.45, 0.50)), ı, "mese", 8, tohum)
     d, k, y = _baskı(b, tohum), _kağıt(b, tohum), YüzeyAyarı(bükülme=6, bükülme_yönü=92, dalga=0.4, dalga_boyu=170, oynaklık=0.5,
                                                            kıvrımlar=[(225, 30, 16, 36)])
     d2, k2 = yazici.BasılıDoku(d.geçirme.copy(), d.x0, d.y0, d.adım, d.ayar, d.merkez, d.tohum), _kağıt(b, tohum)
-    hasar.yırtık(k, d, y, üreteç(tohum, "vitrin", "yırtık"), 1.0, köşe=1, parça="ceyrek")
-    hasar.yırtık(k2, d2, YüzeyAyarı(), üreteç(tohum, "vitrin", "yırtık"), 1.0, köşe=1, parça="ceyrek", kopan=True)
+    y1 = b.yapraklar[1] if len(b.yapraklar) == 4 else None          # yırtık, yaprakların arasından geçsin
+    yer = None if y1 is None else (y1.x0 / 100 - 2.3, (y1.y0 + y1.T * y1.adım) / 100 + 2.3)
+    hasar.yırtık(k, d, y, üreteç(tohum, "vitrin", "yırtık"), 1.0, köşe=1, parça="ceyrek", yer=yer)
+    hasar.yırtık(k2, d2, YüzeyAyarı(), üreteç(tohum, "vitrin", "yırtık"), 1.0, köşe=1, parça="ceyrek", kopan=True, yer=yer)
     s.kâğıt_ekle(d, k, y)
     s.kâğıt_ekle(d2, k2, YüzeyAyarı(bükülme=9, bükülme_yönü=70, dalga=0.5, dalga_boyu=120, oynaklık=0.5, kıvrımlar=[(238, 118, 16, 40)]),
                  dönme=-17, kayma=(62, 36), tohum=5)
     r = üreteç(tohum, "vitrin", "gölge")
-    s.nesneler = [dolma_kalem((166, -128), 101, 20)]
-    s.engeller = [pencere_gölgesi(ı, (45, 5), dönme=36, cam=(380, 420)), dal_gölgesi(ı, r, (-130, 110), yön=250)]
+    s.nesneler = [dolma_kalem((172, -134), 101, 20)]
+    s.engeller = [pencere_gölgesi(ı, (45, 5), dönme=36, cam=(380, 420)), dal_gölgesi(ı, r, (-176, 96), yön=250)]
     return s.çek(_isp())
 
 

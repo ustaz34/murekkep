@@ -15,13 +15,14 @@ from .isik import ggx, kaynak_noktaları, ışık_ölçeği
 # ---------------------------------------------------------------- biçimler
 
 class Tablo:
-    """İki boyutlu uzaklık tablosu. Dışına taşan noktada kenara olan uzaklık eklenir."""
+    """İki boyutlu uzaklık tablosu. Dışına taşan noktada kenara olan uzaklık eklenir. Hafifçe
+    yumuşatılır: yansımalar yüzeyin eğimindeki küçük basamakları bile ele verir."""
 
     def __init__(self, x0, x1, y0, y1, adım, işlev):
         self.x0, self.x1, self.y0, self.y1, self.adım = x0, x1, y0, y1, adım
         nx, ny = int((x1 - x0) / adım) + 1, int((y1 - y0) / adım) + 1
         X, Y = np.meshgrid(x0 + np.arange(nx) * adım, y0 + np.arange(ny) * adım)
-        self.t = işlev(X, Y).astype(F)
+        self.t = cv2.GaussianBlur(işlev(X, Y).astype(F), (0, 0), 1.3, borderType=cv2.BORDER_REPLICATE)
 
     def oku(self, x, y):
         d = örnekle(self.t, (x - self.x0) / self.adım, (y - self.y0) / self.adım)
@@ -98,7 +99,7 @@ class Kulp:
     """x-z düzleminde bir eğri boyunca uzanan, y yönünde yassılmış ya da genişlemiş kol."""
 
     def __init__(self, noktalar, yarıçap, genişlik=1.0, adım=0.2):
-        self.e = e = eğri(noktalar)
+        self.e = e = eğri(noktalar, 28)
         self.r, self.g = yarıçap, genişlik
         m = yarıçap * max(1, genişlik) + 6
         self.t = Tablo(e[:, 0].min() - m, e[:, 0].max() + m, e[:, 1].min() - m, e[:, 1].max() + m, adım,
@@ -114,7 +115,7 @@ class Kulp:
                 np.array([e[:, 0].max() + r, r * self.g, e[:, 1].max() + r]))
 
     def halkalar(self, n=14):
-        e = self.e[::3] if len(self.e) > 12 else self.e
+        e = self.e[::10] if len(self.e) > 40 else self.e
         t = np.gradient(e, axis=0)
         t /= np.linalg.norm(t, axis=1, keepdims=True)
         a = np.linspace(0, 2 * np.pi, n, endpoint=False)
@@ -278,7 +279,7 @@ def izle(nesne, C, D, t0, t1, adım=90):
     return sonuç
 
 
-def _normal(nesne, q, e=0.12):
+def _normal(nesne, q, e=0.2):
     k = np.array([[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]], F)
     n = sum(v[None] * nesne.uzaklık(q + v * F(e))[:, None] for v in k)
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
@@ -457,8 +458,9 @@ class NesneRessamı:
 
 def fincan(konum, yön=0.0, dış="#23305a", iç="#efe9dd", dolu=True, tohum=0):
     """Sırlı seramik kupa; taban halkasının yarıçapı 36 mm (kahve izininkiyle aynı)."""
-    profil = [(0, 3.0), (32.5, 3.0), (33.6, 0.3), (36.6, 0.3), (38.2, 2.0), (40.0, 7), (40.9, 16), (41.2, 34), (41.3, 60), (41.6, 84),
-              (41.9, 89), (41.5, 91.4), (40.2, 92.2), (39.0, 91.2), (38.5, 88), (38.0, 60), (37.7, 30), (36.6, 14), (33.5, 9), (27, 7), (0, 6.6)]
+    yan = eğri([(38.2, 2.0), (39.7, 6.5), (40.7, 16), (41.15, 34), (41.35, 58), (41.65, 80), (41.85, 89), (41.6, 91.0), (40.9, 92.1),
+                (40.2, 92.4), (39.5, 92.0), (38.95, 90.6), (38.6, 87), (38.2, 60), (37.7, 32), (36.5, 16), (33.5, 9.8), (27, 7.2)], 14)
+    profil = [(0, 3.0), (32.5, 3.0), (33.6, 0.3), (36.6, 0.3), *yan, (0, 6.6)]
     gövde = Torna(profil, 0.35)
     kulp = Kulp([(39.5, 73), (49, 77), (61, 73.5), (67.5, 61), (66.5, 45), (58, 31), (47, 24.5), (39.5, 23)], 4.0, 1.75)
     rng = np.random.default_rng(tohum)
@@ -505,9 +507,10 @@ def fincan(konum, yön=0.0, dış="#23305a", iç="#efe9dd", dolu=True, tohum=0):
 
 def dolma_kalem(konum, yön=0.0, dönme=35.0):
     """Kapağı takılı, siyah lake dolma kalem; halkaları ve klipsi altın yaldızlı."""
-    z0 = 0
-    profil = [(0, z0), (2.6, 0.2), (4.3, 1.6), (4.95, 5), (5.35, 18), (5.7, 40), (5.8, 66), (5.8, 71.8), (6.35, 72.0), (6.55, 73.2), (6.55, 80.6),
-              (6.40, 81.4), (6.45, 95), (6.25, 112), (5.95, 124), (5.75, 128.2), (6.0, 128.6), (6.0, 130.4), (5.6, 130.8), (4.9, 134.4), (3.0, 137.2), (0, 138)]
+    gövde_yanı = eğri([(0, 0), (1.4, 0.08), (2.8, 0.45), (4.0, 1.5), (4.7, 3.4), (4.98, 6.5), (5.35, 18), (5.7, 40), (5.8, 60), (5.8, 71.8)], 10)
+    kapak_yanı = eğri([(6.42, 81.5), (6.47, 95), (6.27, 112), (5.97, 124), (5.75, 128.2)], 10)
+    tepe = eğri([(5.6, 130.8), (5.35, 133.2), (4.5, 135.6), (2.9, 137.3), (1.3, 137.9), (0, 138.0)], 8)
+    profil = [*gövde_yanı, (6.35, 72.0), (6.55, 73.2), (6.55, 80.6), *kapak_yanı, (6.0, 128.6), (6.0, 130.4), *tepe]
     gövde = Torna(profil, 0.12, 0.1)
     klips = Kulp([(4.8, 129.6), (7.6, 130.0), (9.3, 128.4), (9.2, 122), (8.6, 108), (8.05, 97), (8.0, 93.5)], 0.75, 1.9, 0.1)
     top = Kulp([(8.0, 95), (8.0, 93.0)], 1.35, 1.0, 0.1)

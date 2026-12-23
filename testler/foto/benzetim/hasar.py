@@ -327,9 +327,10 @@ def _toner_çatlat(doku, rng, x, y, a, yarı):
 
 # ---------------------------------------------------------------- yırtık
 
-def yırtık(kâğıt, doku, yüzey, rng, güç=1.0, köşe=None, parça="kose", kopan=False):
-    """Köşesi ya da bir çeyreği yırtılıp gitmiş kâğıt. parça: kose | ceyrek. kopan: aynı üreteçle
-    çağrılırsa kâğıdın kalanı yerine kopan parçayı bırakır; iki yırtık kenarı birbirine uyar."""
+def yırtık(kâğıt, doku, yüzey, rng, güç=1.0, köşe=None, parça="kose", kopan=False, yer=None):
+    """Köşesi ya da bir çeyreği yırtılıp gitmiş kâğıt. parça: kose | ceyrek; yer: çeyreğin iç köşesi
+    (mm, verilmezse kâğıdın ortası). kopan: aynı üreteçle çağrılırsa kâğıdın kalanı yerine kopan
+    parçayı bırakır; iki yırtık kenarı birbirine uyar."""
     H, W = kâğıt.biçim
     x, y = ızgara_mm((H, W))
     köşe = int(rng.integers(0, 4)) if köşe is None else köşe      # 0 sol üst, 1 sağ üst, 2 sağ alt, 3 sol alt
@@ -339,7 +340,8 @@ def yırtık(kâğıt, doku, yüzey, rng, güç=1.0, köşe=None, parça="kose",
     iri = _iri_bulut(rng, (H, W), 32, 3, 0.45)
     ince = bulut(rng, H, W, 16, 4, 0.75)
     if parça == "ceyrek":
-        ax, ay = kâğıt.en / 2 + rng.normal(0, 1.5), kâğıt.boy / 2 + rng.normal(0, 1.5)
+        ax, ay = np.array([kâğıt.en / 2, kâğıt.boy / 2] if yer is None else yer) + rng.normal(0, 1.5, 2) * (yer is None)
+        ax, ay = kâğıt.en - ax if sağ else ax, kâğıt.boy - ay if alt else ay
         # iki kenar: yumuşak köşeli bir L
         p, q = X - ax, Y - ay
         k = 7.0
@@ -385,8 +387,8 @@ def toz(kâğıt, doku, yüzey, rng, güç=1.0):
     """Kırıntılar, tüyler, kir."""
     H, W = kâğıt.biçim
     katman = np.zeros((H, W), F)
-    for _ in range(int(60 * güç)):
-        x, y, r = rng.uniform(0, W), rng.uniform(0, H), rng.gamma(1.5, 0.9) + 0.4
+    for _ in range(int(160 * güç)):
+        x, y, r = rng.uniform(0, W), rng.uniform(0, H), rng.gamma(1.4, 1.3) + 0.4
         cv2.circle(katman, (int(x * 16), int(y * 16)), int(r * 16), float(rng.uniform(0.25, 0.85)), -1, cv2.LINE_AA, 4)
     for _ in range(int(rng.integers(2, 6) * güç)):
         a, p = rng.uniform(0, 6.28), [np.array([rng.uniform(0, kâğıt.en), rng.uniform(0, kâğıt.boy)])]

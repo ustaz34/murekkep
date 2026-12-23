@@ -5,10 +5,13 @@ Hepsi örnek sayfayla çalışır; projenin başka hiçbir dosyasına gerek duym
 """
 
 import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import cv2
 import numpy as np
