@@ -49,6 +49,7 @@ iş en(m)
 # Harfi (x, y) sol üst köşesine basar.
 iş harf_bas(h, x, y)
     eğer x < 0 veya x > EN: dön
+    eğer Stil & EĞİK: x -= 1
     g = Hurufat + h * 64
     p = Hedef + y * ENİNE + (x >> 5) * 4
     s = x & 31
@@ -57,7 +58,7 @@ iş harf_bas(h, x, y)
         eğer w ve değil y + i >>> 9
             eğer Stil
                 eğer Stil & KALIN: w |= w << 1
-                eğer Stil & EĞİK: w = w << (Aralık - i >> 2) >> 1
+                eğer Stil & EĞİK: w <<= (i < 5) + (i < 9) + (i < 12)
             eğer Stil & BEYAZ
                 p[0] &= ~(w << s)
                 eğer s > 12: p[1] &= ~(w >>> (32 - s))
@@ -126,26 +127,36 @@ iş tampondan(): Tampon{0} = 0; Tampon = 0
 iş ortala(m, y): konum(EN - en(m) >> 1, y); yaz_metin(m)
 iş sağa_yasla(m, x, y): konum(x - en(m), y); yaz_metin(m)
 
+iş ünlü(h): dön h > 64 ve h < 128 ve 0x208222 >> h & 1 veya h > 191 ve 0x38404004 >> h & 1
+
 # Metni g genişliğinde, iki yana yaslı dizer; altında kalan y'yi döndürür. Boş satır yeni
-# paragraftır. "*" eğik, "_" kalın yazıyı açıp kapar.
+# paragraftır. "*" eğik, "_" kalın yazıyı açıp kapar. Sığmayan sözcük hecesinden bölünür: hece,
+# ünlüden hemen önceki ünsüzle başlar; satırın iki ucunda da tek harf kalmaz.
 iş paragraf(m, x, y, g)
     stil = Stil
     döngü m{0}
         # satıra sığan kadarını say
         n = 0; son = 0; boşluk = 0; e = 0; son_e = 0; son_b = 0
+        tire = 0; harf = 0; hece = 0
         s = Stil
         döngü m{n} ve m{n} != 10
             h = m{n}
             eğer h == '*': Stil ^= EĞİK
             yoksa eğer h == '_': Stil ^= KALIN
             yoksa
-                eğer h == ' ': son = n; son_e = e; son_b = boşluk; boşluk += 1
+                eğer h == ' ': son = n; son_e = e; son_b = boşluk; boşluk += 1; tire = 0
+                b = ünlü(h)
+                eğer hece ve harf > 1 ve Sınıf{h} & Sınıf{m{n + 1}} & HARF ve ünlü(m{n + 1 - b * 2})
+                    t = e + harf_eni('-')
+                    eğer t <= g: son = n; son_e = t; son_b = boşluk; tire = 1
+                eğer Sınıf{h} & HARF: harf += 1; hece |= b
+                yoksa: harf = 0; hece = 0
                 e += harf_eni(h)
                 eğer e > g ve son: çık
             n += 1
         Stil = s
         tam = 1
-        eğer m{n} == 0 veya m{n} == 10: son = n; son_e = e; son_b = boşluk; tam = 0
+        eğer m{n} == 0 veya m{n} == 10: son = n; son_e = e; son_b = boşluk; tam = 0; tire = 0
         ek = 0
         eğer tam ve son_b: ek = g - son_e
         k = x; b = 0
@@ -157,6 +168,7 @@ iş paragraf(m, x, y, g)
                 eğer h != ' ': harf_bas(h, k, y)
                 yoksa: b += 1; k += ek * b / son_b - ek * (b - 1) / son_b
                 k += harf_eni(h)
+        eğer tire: harf_bas('-', k, y)
         y += Aralık
         m += son
         eğer m{0} == ' ' veya m{0} == 10: m += 1

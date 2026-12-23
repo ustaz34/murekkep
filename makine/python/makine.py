@@ -201,7 +201,7 @@ class Uçbirim(Başsız):
         self.en, self.sol = en, (sütun - en // 2) // 2
         self.üst = max(0, min((bakış - 1) * 2 * satır, boy - 4 * satır)) & -4
         ince, aşağı = resim, [0.0] * en
-        çıktı = ["\x1b[38;5;235;48;5;230m"]
+        çıktı = ["\x1b[38;2;30;28;26;48;2;244;240;230m"]
         for v in range(self.üst, min(boy, self.üst + 4 * satır)):
             if v & 3 == 0: hücre = [0x2800] * (en + 1 >> 1)
             y0, y1, sağ = v * 360 // en, (v + 1) * 360 // en, 0.0

@@ -11,7 +11,7 @@ hatYukle(readFileSync(new URL('../veri/hat/hat.txt', import.meta.url), 'utf8'));
 const yazılar = [
   ['Mürekkep', 20, 80, 40], ['İçindekiler', 20, 140, 20], ['Yağız şoför çabucak güvendi', 10, 190, 14],
   ['ABCÇDEFGĞHIİJKLMN', 4, 250, 11], ['OÖPRSŞTUÜVYZQWX', 4, 290, 11], ['0123456789 .,:;!?()-—', 4, 330, 12],
-  ['Hezarfen', 24, 400, 32], ['sağa taşan uzun bir yazı', 200, 470, 24],
+  ['Hezarfen', 24, 400, 32], ['sağa taşan uzun bir yazı', 200, 470, 24], ['Aşk', 150, 420, 56],
 ];
 
 test('hat, ilk örneğiyle aynı noktaları boyar', () => {
