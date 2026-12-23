@@ -95,20 +95,20 @@ function kapak() {
   hatCiz(t, '\x02', 14, 14 + 36 * 2, 36, 1150);              // köşe: mürekkebi (x, y - 2 · boyut)'tan başlar
   hatCiz(t, '\x02', 346, 498 - 36 * 2, -36, 1150);          // eksi boyut: yarım tur dönük
   ortala('Mürekkep', 196, 40);
-  ortala('\x01', 260, 56, hatUcu(40));
-  ortala('Bir kâğıt, bir bilgisayar.', 318, 16);
+  ortala('\x01', 265, 54, hatUcu(40));
+  ortala('Bir kâğıt, bir bilgisayar.', 322, 16);
   ortala('\x07', 434, 44);
   return t;
 }
 
-const SOZLER = ['Mürekkep İçindekiler Kâtip Hattat Hezarfen Sazende Mangala Meddah Matbaa Önsöz İstanbul~ Kalem~',
+const SOZLER = ['Mürekkep İçindekiler Kâtip Hattat Hezarfen Sazende Mangala Meddah Matbaa Önsöz Kalem~ İstanbul~',
   'Yağız şoför çabucak güvendi', 'Bir kâğıt, bir bilgisayar.'];
 const HARFLER = ['A B C Ç D E F G Ğ H I İ J K L M N O Ö P R S Ş T U Ü V Y Z Q W X Â',
   'a b c ç d e f g ğ h ı i j k l m n o ö p r s ş t u ü v y z q w x â î û',
   '0 1 2 3 4 5 6 7 8 9 . , : ; ! ? \' " ( ) - — …'];
 
 function boyNumunesi(boyut) {
-  const en = boyut * 36, kenar = boyut * 1.3 | 0, satirBoyu = Math.round(boyut * 2.95), satirlar = [];
+  const en = boyut * 36, kenar = boyut * 1.3 | 0, satirBoyu = Math.round(boyut * 3.3), satirlar = [];
   const akit = (ogeler, aralik) => {      // öğeleri satırlara dizer
     let satir = [], x = kenar;
     for (const o of ogeler) {
@@ -209,13 +209,17 @@ function iskelet(harfler, taslak) {
 
 // ---------------------------------------------------------------- komut satırı
 
+function taslakOku(yol) {
+  try { return kapat(readFileSync(yol, 'utf8')); } catch (h) { console.error(h.message); return process.exit(1); }
+}
+
 const [, , is, ...ek] = process.argv, veri = readFileSync(HAT_TXT, 'utf8');
 hatYukle(veri);
 if (is === 'yaz' && ek.length >= 3) {
   const [metin, boyut, yol, kat = 1] = ek;
   pngYaz(yol, soz(susle(metin), +boyut), +kat);
 } else if (is === 'iskelet' && ek.length >= 2) {
-  const [harfler, yol, taslak] = ek, metin = taslak ? kapat(readFileSync(taslak, 'utf8')) : veri;
+  const [harfler, yol, taslak] = ek, metin = taslak ? taslakOku(taslak) : veri;
   hatYukle(metin);
   pngYaz(yol, iskelet(susle(harfler), metin));
 } else if (is === 'yaz' || is === 'iskelet') {

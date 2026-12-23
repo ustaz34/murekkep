@@ -5,6 +5,7 @@ import numpy as np
 from .algilayici import ISPAyarı
 from .araclar import üreteç
 from .isik import IşıkAyarı
+from .kamera import TELEFONLAR
 from .sahne import Ayar
 from .yazici import YazıcıAyarı
 from .yuzey import YüzeyAyarı
@@ -85,6 +86,8 @@ def ayar_çek(ad, tohum):
     a.zemin = _seç(r, ZEMİN_AĞIRLIK[ad])
     a.zemin_dönmesi = float(r.choice([0, 90])) + r.normal(0, 8)
     a.eğim = ara((0, 8), (4, 18), (14, 30), (24, 42))
+    if TELEFONLAR[a.telefon].mercek_çapı > 3:      # iri algılayıcıda alan derinliği sığdır; çeken daha dik tutar
+        a.eğim *= (1.0, 0.75, 0.72, 0.85)[i]
     a.eğim_yönü = float(r.normal(270, 30)) if olası(0.7, 0.7, 0.5, 0.35) else r.uniform(0, 360)
     a.dönme = r.normal(0, (2, 5, 9, 14)[i])
     a.dikey = True
@@ -97,8 +100,8 @@ def ayar_çek(ad, tohum):
     a.mercek_kiri = ara((0, 0), (0, 0.3), (0.1, 0.7), (0.3, 1.0)) if olası(0, 0.2, 0.4, 0.6) else 0.0
     a.isp = ISPAyarı(iso=float(np.exp(r.uniform(*np.log(((50, 125), (80, 400), (320, 1250), (800, 3200))[i])))),
                      kare=ara((2, 5), (1.5, 5), (1, 4), (1, 3)), poz=ara((0.58, 0.70), (0.45, 0.72), (0.32, 0.78), (0.24, 0.9)),
-                     beyaz_ayarı=ara((0.85, 0.98), (0.7, 0.98), (0.5, 0.95), (0.3, 0.95)),
-                     renk_kayması=tuple(float(q) for q in np.exp(r.normal(0, (0.01, 0.02, 0.035, 0.05)[i], 3))),
+                     beyaz_ayarı=ara((0.88, 0.98), (0.78, 0.98), (0.62, 0.96), (0.35, 0.95)),
+                     renk_kayması=tuple(float(q) for q in np.exp(r.normal(0, (0.008, 0.014, 0.024, 0.045)[i], 3))),
                      giderme=ara((0.3, 0.6), (0.4, 0.9), (0.6, 1.2), (0.8, 1.6)), keskin=ara((0.4, 0.8), (0.4, 1.0), (0.4, 1.3), (0.3, 1.6)),
                      keskin_σ=r.uniform(0.9, 1.5), ton=r.uniform(0.15, 0.55), yerel_ton=r.uniform(0.05, 0.3),
                      parlama_sisi=ara((0.005, 0.012), (0.008, 0.02), (0.01, 0.04), (0.02, 0.07)),

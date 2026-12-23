@@ -1,0 +1,117 @@
+Öbür yüzdeki noktalar bir bilgisayarın bütün belleğidir: açılış programı, derleyicisi, yazıları, oyunları ve bu kâğıdı yeniden basan matbaası. Onu açacak bir aygıt bulamazsan kendin yaparsın; gereken her şey bu yüzde yazılı. İki iş var: noktaları sayıya çevirmek, sonra o sayıları yürüten küçük bir makine kurmak.
+
+_1. Yaprak._ Öbür yüzde dört _yaprak_ var. Bir yaprak, eni 28m + 5, boyu 28n + 5 olan kare _gözelerden_ bir ızgaradır; bu kâğıtta m = 14, n = 19, bir göze 0,24 mm'dir. Gözenin yeri (x, y) ile yazılır; sol üst köşe (0, 0)'dır. İki tür işaret veri taşımaz, okuyana yol gösterir:
+
+*Göz:* köşelerdeki 16 × 16 gözelik dört bölge. İç içe halkaların ortası, köşeden içeri doğru (7, 7) gözesinin ortasıdır.
+
+*Pul:* sol üst gözesi (28i, 28j) olan 5 × 5 gözelik bölgeler; i 0'dan m'ye, j 0'dan n'ye. Ortalarında tek bir iri nokta durur. Köşelerdekilerin yerinde gözler vardır.
+
+Geriye kalan N göze soldan sağa, yukarıdan aşağıya 0, 1, 2 diye sayılır. Gözenin ortası mürekkepliyse 1, boşsa 0'dır. Noktanın iriliği yalnızca resim içindir, okurken önemi yoktur.
+
+_2. Künye._ q, N / 512'nin tam kısmı olsun. 0, q, 2q … 511q numaralı gözeler künyenin 512 bitidir. Her bayt sekiz gözedir ve _en küçük biti önce_ gelir. İlk 16 bayt şunlardır:
+
+    bayt 0, 1    4D DC ("MÜ")
+    bayt 2       sürüm: 1
+    bayt 3       tür: 0 bilgisayar, 1 tek bir dosya
+    bayt 4       yaprağın numarası, 0'dan
+    bayt 5       veri yaprağı sayısı, D
+    bayt 6       eşlik yaprağı sayısı
+    bayt 7       öbek başına onarım baytı, p
+    bayt 8..11   bütün verinin uzunluğu
+    bayt 12..15  bütün verinin CRC-32'si
+
+Birden çok baytlık sayılarda küçük bayt önce gelir. Künyenin kalan 48 baytı onarım içindir.
+
+_3. Gövde._ Künyeden artan gözeler sırayla gövdenin baytlarıdır. Kâğıt ne çok kara ne çok ak olsun diye her bayta bir maske eklenmiştir. s = 1206'dan başla; her bayt için s = (s × 1103515245 + 12345) mod 2 147 483 648 al; s / 65536'nın son sekiz bitini baytla XOR'la.
+
+B, (N - 512) / 8 / 255'in tam kısmı olsun. Gövde B öbektir, iç içe geçmişlerdir: gövdenin j. baytı, (j mod B). öbeğin (j / B). baytıdır. 255 baytlık her öbekte önce 255 - p veri baytı, sonra p onarım baytı vardır. Demek ki gövdenin ilk (255 - p) × B baytı, sırasıyla, yaprağın verisidir. Kâğıt temizse onarıma gerek kalmaz.
+
+_4. Onarım._ Öbekler Reed–Solomon sözcükleridir. Baytlar, x^8 + x^4 + x^3 + x^2 + 1 (sayı olarak 285) ile kurulan 256 öğeli cismin öğeleridir; a = 2. İlk bayt en yüksek derecenin katsayısıdır; öbek, a^0, a^1 … a^(p-1) köklerinde 0 olan bir çokterimlidir. Olmuyorsa bozulmuştur; p / 2'ye kadar yanlış bayt Berlekamp–Massey yöntemiyle bulunup düzeltilir. Künye de böyledir: 64 bayt, p = 48.
+
+_5. Birleştirme._ 0'dan D - 1'e kadar numaralı yaprakların verilerini uç uca ekle, uzunluğu kadarını al. D numaralı yaprak eşliktir: ötekilerin XOR'u. Biri yitmişse, kalanların XOR'u onun ta kendisidir. CRC-32 (tersten okunan çokterimlisi EDB88320; zip dosyalarındakiyle aynı) tutuyorsa her biti doğru okumuşsundur.
+
+_6. Makine._ 8 388 608 bayt belleği vardır; adresler bu sayıya göre mod alınır. _Sözcük_ dört bayttır, küçük baytı öndedir; adresinin son iki biti yok sayılır. Bellekten ayrı, 65 536 sözcüklük bir _yazmaç_ dizisi ve o dizide bir yer, f, tutulur: r[i], dizinin f + i. öğesidir. Bir de (pc, f) çiftlerinin yığını vardır. Sayılar 32 bit ve işaretlidir, taşan bitler atılır.
+
+Her şey 0'ken veriyi 0 adresinden başlayarak belleğe koy; pc = 0'dan yürüt. Her komut dört bayttır: k a b c. Komutu oku, pc'yi 4 artır, sonra uygula. Komutun numarası k'nin son beş bitidir. x = r[b]; y = r[c]. k'nin en büyük biti 1 ise y, c'nin kendisidir (-128 … 127). n = b + 256c işaretli, u aynı sayı işaretsiz. Bir şey söylenmedikçe sonuç r[a]'ya yazılır:
+
+*Taşımak, saymak:*
+
+     0 AYGIT     c numaralı aygıtın yanıtı
+     1 AL        n
+     2 UZUN      pc'deki sözcük; pc 4 artar
+     3 TOPLA     x + y
+     4 ÇIKAR     x - y
+     5 ÇARP      x × y
+     6 BÖL       x / y, sıfıra doğru; y = 0 ise 0
+     7 KALAN     x - y × (x / y); y = 0 ise 0
+     8 KESİR     x × y / 65536, aşağı doğru; çarpım
+                 64 bit
+
+*Bitler, karşılaştırmak* (y mod 32 kadar kaydırılır):
+
+     9 VE        x ile y'nin ikisinde de olan bitler
+    10 VEYA      en az birinde olan bitler
+    11 AYRI      yalnız birinde olan bitler
+    12 SOLA      x'i y bit sola
+    13 SAĞA      x'i y bit sağa, işareti kalır
+    14 İNDİR     x'i y bit sağa, soldan 0 girer
+    15 EŞİT      x = y ise 1, değilse 0
+    16 KÜÇÜK     x < y ise 1, değilse 0
+    17 ENÇOK     x > y ise 0, değilse 1
+
+*Bellek:*
+
+    18 OKU       x + y adresindeki bayt
+    19 YAZ       x + y adresine r[a]'nın son baytı
+    20 OKU4      x + 4y adresindeki sözcük
+    21 YAZ4      x + 4y adresine r[a]
+    22 GENELDEN  4u adresindeki sözcük
+    23 GENELE    4u adresine r[a]
+
+*Gitmek, çağırmak:*
+
+    24 GİT       pc = pc + 4n
+    25 SIFIRSA   r[a] = 0 ise pc = pc + 4n
+    26 DOLUYSA   r[a] 0 değilse pc = pc + 4n
+    27 ÇAĞIR     yığına (pc, f) koy; f = f + a;
+                 pc = 4u
+    28 ÇAĞIRT    pc = 4 × (r[b] mod 65536); öncesinde
+                 yığına (pc, f) koy; f = f + a
+    29 DÖN       r[0] = y; yığından (pc, f) al;
+                 yığın boşsa makine durur
+
+*Toptan:*
+
+    30 KOPYALA   r[b] adresinden r[a] adresine r[c]
+                 bayt; bölgeler çakışsa da doğru
+    31 DOLDUR    r[a]'dan başlayan r[c] bayta r[b]
+
+Son ikisinde uzunluk 0 ya da eksiyse bir şey olmaz; bellekten taşan kısım yapılmaz.
+
+_7. Aygıtlar._ AYGIT'ın soruları r[b], r[b + 1], r[b + 2]'dedir; onlara s, t, u diyelim. Bilinmeyen aygıt 0 der. Yalnızca 1 ve 3 olsa da bilgisayar açılır.
+
+     0 DUR     makine durur
+     1 EKRAN   s adresindeki resmi göster, 1/60 saniye
+               bekle; açılıştan beri geçen milisaniye
+     2 SAAT    s = 0: aynı milisaniye; 1: 1 Ocak
+               1970'ten beri gün; 2: gün içinde
+               milisaniye
+     3 OLAY    bekleyen ilk olay, yoksa 0
+     4 SES     s adresindeki t sözcüğü çal, saniyede
+               22 050; kuyrukta kaç örnek beklediği
+     5 DAMLA   kâğıda, (s, t) noktasına u çaplı damla;
+               birim 1/100 mm, eksi çap ak; u = 0:
+               s × t boyundaki kâğıdı çıkar
+     6 TARA    tek dosyalık bir yaprağı s adresine oku
+               (en çok t bayt); uzunluğu
+     7 SAKLA   s adresindeki t baytı kalıcı sakla
+     8 GETİR   saklananı s adresine koy (en çok t
+               bayt); uzunluğu
+     9 KLAVYE  s = 1 ekran klavyesini aç, 0 kapa;
+               açıkta kalan ekran satırı sayısı
+
+Ekran 360 × 512 noktadır. Her satır 48 bayttır, her bit bir nokta, küçük bit solda; 1 mürekkeptir. Olay, tür × 16 777 216 + değerdir. Tür 1 tuşa basıldı, 2 bırakıldı (değer Windows-1254 harfi; 1 sol, 2 sağ, 3 yukarı, 4 aşağı, 8 geri sil, 10 satır sonu, 27 çıkış). Tür 3 parmak değdi, 4 kaydı, 5 kalktı (değer 4096x + y).
+
+Yığın 4096 çifti ya da f 65 024'ü aşarsa ve 4 adresindeki sözcük 0 değilse: yığını boşalt, f = 0, r[0] = 2, pc = o sözcüğün 4 katı.
+
+_8. Uyanış._ Önce küçük bir program uyanır, sıkışmış metni açar. Sonra derleyici bütün bilgisayarı kaynağından derler ve ona geçer. İçindekiler sayfası karşına gelince gerisini bilgisayar kendisi anlatır; içinde bu yüz de vardır, makinenin her satırı da.

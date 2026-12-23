@@ -415,6 +415,7 @@ function pencere(i, j, z, h, sira, en) {                 // yüz boyunca pencere
 // ================================================================ ev, servi, ağaç
 let evS = 0, evK = 0;
 function p3(u, v, b) { p2(mf(u, evS) + mf(v, evK), b + mf(mf(u, evK) - mf(v, evS), yas)); }
+function golge(u, v, s) { p2(mf(u, evS) + mf(v, evK) - s, mf(mf(u, evK) - mf(v, evS) + (s >> 1), yas)); }
 function evTon(a) {                                      // evlerde ışık hep görüşün sağ arkasındandır
   a = (a - 25000) & 65535;
   if (a > 32768) a = 65536 - a;
@@ -424,6 +425,12 @@ function ev(be, b) {                                     // be: görüşe göre 
   const w = (9 + (b & 3)) << 15, d = (13 + ((b >> 2) & 3)) << 15, h = (9 + ((b >> 4) & 3) * 3) << 15, c = h + (5 << 15), m = 65536;
   const r = d - k8(w, 200), W = w + m, L = d + m, pk = boy(d * 2);
   evS = sn(be); evK = ks(be);
+  for (let i = 0; i < 4; i++) if (evTon(be + i * 16384) > 2) { // yere düşen gölge: sola ve arkaya
+    const e = i < 2 ? 1 : -1, u1 = i & 1 ? -d * e : d * e, v1 = w * e, v2 = i & 1 ? v1 : -v1;
+    np = 0;
+    golge(u1, v1, 0); golge(d * e, v2, 0); golge(d * e, v2, c); golge(u1, v1, c);
+    cokgen(4, 3, 2);
+  }
   for (let i = 0; i < 4; i++) {                          // duvarlar
     const s = i < 2 ? 1 : -1, t = evTon(be + i * 16384), u1 = i & 1 ? -d * s : d * s, v1 = w * s, v2 = i & 1 ? v1 : -v1;
     np = 0;
@@ -718,7 +725,7 @@ function gok() {
 // altımızdan akarlar. Her kat kendi uzaklık kuşağında görünür. Noktalar titrek bir ızgarada
 // durur; ızgaraya yayılan ağır dalga (SUL) suyu durgun ve çırpıntılı yamalara böler.
 const SK_ = 22, SN = SK_ * SK_, SUX = new Int32Array(SN), SUY = new Int32Array(SN), SUL = new Int32Array(SN);
-const KAT = [8, 9, 9, 10, 10, 11, 12, 13];
+const KAT = [6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 13];
 function suKur() {
   for (let k = 0; k < SN; k++) {
     const h = karma(k * 40503 + 11), u = k % SK_, v = bol(k, SK_);
@@ -728,8 +735,9 @@ function suKur() {
   }
 }
 function su() {
-  for (let L = 0; L < 8; L++) {
-    const b = KAT[L], mk = (1 << (b + 16)) - 1, uz = 1 << (b + 15), yk = uz >> 2;
+  for (let L = 0; L < 12; L++) {
+    const b = KAT[L], mk = (1 << (b + 16)) - 1, uz = 1 << (b + 15), yk = uz >> 2, q = bol(S.z, uz >> 16);
+    if (Math.imul(q >> 8, S.odak) >> 8 > BOY - ufkY || Math.imul(q, S.odak) < 170000) continue; // kuşak ekranın altında ya da ufka yapışık
     const kx = (L * 9973 << b) - S.x, ky = (L * 7919 << b) - S.y;
     for (let k = 0; k < SN; k++) {
       const s = SUL[k];
@@ -811,6 +819,22 @@ function ucgen(a, b, c, des) {
   yuz(des, 1, 0);
   if (g) cizgi(KS[0], KS[1], KS[2], KS[3], -1);
 }
+function toprak(i, j, a) {                               // yakın hücrede ot, taş, çizik: toprağın dokusu
+  const b = a + 1, d = a + NX, c = d + 1, w = GX[i + 1] - GX[i], v = GY[j + 1] - GY[j];
+  let h = a * 7919;
+  for (let k = 0; k < 80; k++) {
+    h = karma(h + k);
+    const p = h & 65535, q = h >>> 16;
+    donus((GX[i] << 16) + w * p, (GY[j] << 16) + v * q, mf(mf(GZ[a], 65536 - p) + mf(GZ[b], p), 65536 - q) + mf(mf(GZ[d], 65536 - p) + mf(GZ[c], p), q));
+    if (!gorunur() || VZ > 420 << 16) continue;
+    izdus();
+    let n = OL * 5 >> 17, l = 3 + (h >> 12 & 7) + n;
+    if (n > 5) n = 5;
+    const x = SX, y = SY;
+    if (h & 0x300) { yaz(y, x - l, x + l, -1); yaz(y + n, x - (l >> 1), x + l + n, -1); if (h & 0x400) yaz(y + n + n, x, x + l, -1); continue; }
+    cizgi(x - n, y, x - n - (n >> 1), y - n, -1); cizgi(x, y, x, y - n - 1, -1); cizgi(x + n, y, x + n + (n >> 1), y - n, -1);
+  }
+}
 function hucre(i, j, ci, cj, a) {
   const b = a + 1, d = a + NX, c = d + 1, s = GS[a] + GS[b] + GS[c] + GS[d];
   YUZ[a] = kareNo * 2 + 1;
@@ -831,11 +855,13 @@ function hucre(i, j, ci, cj, a) {
     nk = 0;
     kosek(DX[a], DY[a], DZ[a]); kosek(DX[b], DY[b], DZ[b]); kosek(DX[c], DY[c], DZ[c]); yuz(des, 1, 0);
     kosek(DX[a], DY[a], DZ[a]); kosek(DX[c], DY[c], DZ[c]); kosek(DX[d], DY[d], DZ[d]); yuz(des, 1, 0);
+    toprak(i, j, a);
     return;
   }
   PX[0] = DU[a]; PY[0] = DV[a]; PX[1] = DU[d]; PY[1] = DV[d]; PX[2] = DU[c]; PY[2] = DV[c]; PX[3] = DU[b]; PY[3] = DV[b];
   if (!onden(4)) { YUZ[a] = kareNo * 2; return; }
   cokgen(4, des, 1);
+  if (uz < 420) toprak(i, j, a);
   // sırt çizgisi: arkadaki komşu hücre öte yana bakıyorsa ortak kenar bir ufuktur
   const kes = uz > 5200 ? 0x55555555 : uz > 3000 ? 0x77777777 : -1, y = kareNo * 2;
   if (i < ci && i > 0 && YUZ[a - 1] === y) cizgi(DU[a], DV[a], DU[d], DV[d], kes);
@@ -988,15 +1014,27 @@ function mutfak(x, y, z) {                               // Topkapı mutfakları
   for (let i = -5; i < 6; i++) if (yer(x + i * m, y + i * 27 * m, z + 22 * m)) { dilim(9 * m, 0, 8 * m, 14 * m, 3); dilim(8 * m, 14 * m, 3 * m, 40 * m, 3); kubbe(4 * m, 40 * m, 5 * m, 4); }
   hale = 0;
 }
-function meydan(x, y) {                                  // Doğancılar Meydanı: dört köşesi sancaklı düzlük
-  const r = 70 << 16, m = 65536;
-  for (let i = 0; i < 8; i++) {
-    const X = x + ((i + 1) & 2 ? r : -r), Y = y + (i & 2 ? -r : r), z = zemin(X >> 16, Y >> 16) + m;
-    if (i < 4) { kose(X, Y, z); if (i === 3) yuz(0, 0, 0); }
-    else if (yer(X, Y, z)) {
+function insan(b) {                                      // kaftanlı, sarıklı bir seyirci
+  const m = 98304, w = (b & 3) * 9000 + 52000;
+  np = 0; p2(-w, 0); p2(w, 0); p2(w >> 1, 3 * m); p2(-w >> 1, 3 * m);
+  cokgen(4, b & 4 ? 7 : b & 8 ? 67 : 0, 0);
+  np = 0; p2(0, 7 * m >> 1);
+  const r = boy(56000);
+  if (r > 0) daire(PX[0], PY[0], r, 0, 0);
+}
+function meydan(x, y) {                                  // Doğancılar Meydanı: sancaklar ve halka olmuş halk
+  const r = 74 << 16, m = 65536;
+  for (let i = 0; i < 4; i++) kose(x + ((i + 1) & 2 ? r : -r), y + (i & 2 ? -r : r), zemin(x + ((i + 1) & 2 ? r : -r) >> 16, y + (i & 2 ? -r : r) >> 16));
+  yuz(0, 0, 0);
+  const g = kY > 0 ? 1 : -1;
+  for (let k = 0; k < 64; k++) {                         // uzaktan yakına
+    const h = karma(k * 31 + 9), a = (sY > 0 ? 0 : 32768) + (k >> 1) * 1024 + (k & 1 ? 0 : 0), q = 78 + (h >> 4 & 15);
+    const u = k & 1 ? a : -a, X = x + ks(u - 0) * 0 + mf(sn(S.yon + u), q << 16), Y = y + mf(ks(S.yon + u), q << 16);
+    if (!yer(X, Y, zemin(X >> 16, Y >> 16))) continue;
+    if (k % 9 === 4) {
       cubuk(0, 30 * m, boy(m) ? 2 : 1);
-      np = 0; p2(0, 30 * m); p2(16 * m, 27 * m + sn(S.zaman * 500 + i * 9000)); p2(0, 21 * m); cokgen(np, 7, 1);
-    }
+      np = 0; p2(0, 30 * m); p2(16 * m, 27 * m + sn(S.zaman * 500 + k * 9000)); p2(0, 21 * m); cokgen(np, 7, 1);
+    } else if (os > 26000) insan(h >> 8);
   }
 }
 function yapi(m) {
@@ -1023,6 +1061,13 @@ function sirala(d, m) {                                  // yapı bulunan hücre
   while (i > 0 && LD[i - 1] < d) { LD[i] = LD[i - 1]; LN[i] = LN[i - 1]; i--; }
   LD[i] = d; LN[i] = m;
 }
+function duman(x, y, q, b) {                             // baca dumanı lodosla kuzeydoğuya yatar
+  const w = sn(6000 - S.yon);
+  for (let g = 0; g < 2; g++) for (let i = 0; i < 6; i++) {
+    const t = ((S.zaman >> 2) + b + i * 43) & 255, r = mf(q, 22000 + t * 900) >> 16;
+    if (r > 0) daire(x + (mf(mf(q, w), t * 9000) >> 16), y - (mf(q, t * 5200 - t * t * 8) >> 16), r, 0, g * 4);
+  }
+}
 function kucuk(m) {                                      // ev, servi, ağaç, kayık, ot
   let x = NXX[m] - S.x, y = NYY[m] - S.y, k;
   const z = mf(x, sY) + mf(y, kY), b = NTT[m], t = b & 15;
@@ -1037,6 +1082,7 @@ function kucuk(m) {                                      // ev, servi, ağaç, k
     if (k < 3) yaz(SY - 1, SX - 1, SX + ((b >> 7) & 1), -1);
     else if (k < 23) damga(((EVI[k] * 3 + (e < 7000 ? 0 : e < 17000 ? 1 : 2)) << 4) + ((x + 2048 >> 12) & 15), SX, SY);
     else { cerceve(SX, SY, q, e); ev(x, b >> 8); }
+    if ((b >> 12 & 31) === 5 && q > 24000) duman(SX, SY - (q * 9 >> 16), q, b);
   } else if (t < 3) {
     k = (q * 27) >> 16;
     if (k < 3) return;

@@ -160,8 +160,8 @@ function telÖbek(s) {
   let i = 0;
   while (i < ÖBEK) {
     let j = ÖBEK;
-    if (B[s + T_PERDE] !== B[s + T_HEDEF] || B[s + T_OYNAK] || B[s + T_TİTREK] >> 7) {
-      j = i + 16;                                     // perde kayıyor ya da titriyor
+    if (B[s + T_PERDE] !== B[s + T_HEDEF] || B[s + T_OYNAK] || B[s + T_TİTREK] + 128 >> 8) {
+      if (i < 16) j = i + 16;                         // perde kayıyor ya da titriyor
       const h = B[s + T_KAYMA];
       B[s + T_PERDE] += arada(B[s + T_HEDEF] - B[s + T_PERDE], -h, h);
       B[s + T_EVRE] += 18;                            // saniyede altı titreyiş
@@ -673,7 +673,8 @@ perdeleriKur();
 
 // Sınamaların ve ölçümlerin içeriye bakabilmesi için
 export const sınama = {
-  B, RAST, TEL, TEL_BOYU, Teller, Gövde, T_CAN, T_BOY,
+  B, RAST, TEL, TEL_BOYU, Teller, Gövde, Yankı, T_CAN, T_BOY,
+  yankıDurumu: () => [Yankı_yeri, Yankı_loş, Yankı_önce, Çıkış_tabanı],
   bellek: () => Boş, bölüm: () => Bölüm, durak: () => (Durak >> 8) - RAST,
   diziler: () => [Çıkan, İnen, Geçki], makamKur, nağmeOku,
   notalar: () => Array.from({ length: Nota_sayısı }, (_, i) => [B[Nota_d + i], B[Nota_u + i], B[Nota_b + i]]),

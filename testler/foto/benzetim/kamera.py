@@ -32,7 +32,13 @@ class Telefon:
 
     @property
     def fpx(self):
+        """Piksel cinsinden odak uzaklığı."""
         return self.odak * 1000 / self.piksel
+
+    @property
+    def mercek_çapı(self):
+        """Etkin açıklık, mm; netsizlik bununla orantılıdır."""
+        return self.odak / self.açıklık
 
 
 TELEFONLAR = {

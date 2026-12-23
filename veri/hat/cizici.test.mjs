@@ -55,6 +55,21 @@ test('bütün harfler var, dosya küçük, açılıp kapanınca aynı', () => {
   assert.ok(kodla(metin).length < 3584, `${kodla(metin).length} bayt`);
 });
 
+test('yanlış taslak, satır numarasıyla geri çevrilir', () => {
+  for (const [taslak, message] of [
+    ['a 5 : 0,0', /^1\. satır: .* nokta olur, burada 1 var/],
+    ['# açıklama\na 5 : 0,0 70,0', /^2\. satır: 70 yerine -16 ile 69 arası/],
+    ['a 5 : 0,0 1', /^1\. satır: /],
+    ['a 5 0,0 1,1', /^1\. satır: anlaşılmadı/],
+    [`a 5 :${' 0,0'.repeat(65)}`, /burada 65 var/],
+    ['b 5 : 0,0 1,1\na 5 : &c 0,0', /^2\. satır: .* c yok/],
+    ['a 5 : &b 0,0\nb 5 : &a 0,0', /kendi kendinin parçası/],
+    ['a 5 : 0,0 1,1\na 5 : 0,0 1,1', /^2\. satır: a ikinci kez/],
+    ['ə 5 : 0,0 1,1', /Windows-1254/],
+  ]) assert.throws(() => kapat(taslak), { message }, taslak);
+  assert.equal(kapat(ac(metin).replaceAll('\n', '\r\n')), metin);          // satır sonları Windows'taki gibi de olabilir
+});
+
 // Kayan noktalı, bambaşka bir yolla: her nokta için, ucun yol boyunca ona en çok ne kadar
 // yaklaştığına bakılır. Boyanan ve boyanmayan noktalar ucun sınırında en çok PAY kadar yanılabilir.
 test('boyanan yer, ucun geçtiği yerdir', () => {

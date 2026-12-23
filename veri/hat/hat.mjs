@@ -14,6 +14,7 @@ const XBOY = 24;          // iskelette küçük harf boyu; taban çizgisi 0'dır
 const EGIM = 9;           // sağa yatıklık 9/64, yaklaşık 8 derece; iskeletler dik çizilmiştir
 const SOLX = 16;          // iskelet sayılarının başlangıcı: x -16'dan, y -30'dan başlar
 const ALTY = 30;
+const NOKTA = 64;         // bir çizgide en çok bu kadar denetim noktası olur
 const COK = 0x7fffffff;
 
 // (x · y) >> 16, 64 bit ara değerle
@@ -72,7 +73,7 @@ let olcek;                // bir iskelet biriminin boyu, 1/65536 nokta
 let sure, ilk, son;       // geçen süre; boyamanın başladığı ve kalemin duracağı an
 let hava;                 // kalem havadaysa kâğıttan yüksekliği, kâğıttaysa 0
 const solu = new Int32Array(4096), sagi = new Int32Array(4096);     // tuval en çok 4096 satırdır
-const nx = new Int32Array(64), ny = new Int32Array(64);
+const nx = new Int32Array(NOKTA), ny = new Int32Array(NOKTA);
 
 function yatay(a, b, y) {                 // y satırında a..b-1 noktalarını boyar
   if (a < 0) a = 0;
@@ -242,4 +243,4 @@ export function hatOlc(metin, boyut, uc = 0, aci = 0) {
   return hatCiz({ en: 0, boy: 0, satir: 0, veri: solu }, metin, 0, 0, boyut, uc, aci, -1, COK >> 8);
 }
 
-export const IZGARA = { XBOY, EGIM, SOLX, ALTY };
+export const IZGARA = { XBOY, EGIM, SOLX, ALTY, NOKTA };

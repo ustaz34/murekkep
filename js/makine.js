@@ -139,7 +139,7 @@ export class Makine {
         case 29: {
           R[f] = y;
           if (d === 0) {
-            this.pc = pc; this.durum = DURDU;
+            this.pc = pc; this.f = f; this.durum = DURDU;
             this.sayaç += baş - n + 1;
             return DURDU;
           }

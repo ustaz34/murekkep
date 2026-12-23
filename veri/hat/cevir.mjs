@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // hat.txt'i okunaklı ondalık biçime açar, geri kapatır.
 //
-//   node veri/hat/cevir.mjs ac [hat.txt] > taslak.txt      düzenlemek için aç
-//   node veri/hat/cevir.mjs kapat taslak.txt > hat.txt     düzenleyince kapat
+//   node veri/hat/cevir.mjs ac > taslak.txt      düzenlemek için aç
+//   node veri/hat/cevir.mjs kapat taslak.txt     taslağı sına, yanlışı yoksa hat.txt'e yaz
 //
 // Açık biçimde bir harf şöyledir; çizgiler / ile, noktalar boşlukla ayrılır:
 //
@@ -12,11 +12,11 @@
 // Kalem ilk noktadan sonuncuya, aradakilere doğru bükülerek gider. Yan yana iki aynı nokta sivri
 // köşe yapar; iki noktalık çizgi düzdür. Taslağı görmek için: node veri/hat/numune.mjs iskelet
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { IZGARA } from './hat.mjs';
+import { IZGARA, kodla } from './hat.mjs';
 
-const { SOLX, ALTY } = IZGARA;
+const { SOLX, ALTY, NOKTA } = IZGARA;
 export const HAT_TXT = fileURLToPath(new URL('hat.txt', import.meta.url));
 
 // Bir sayı bir karakterdir: 0 '(' ... 85 '~'. Ters bölü (92) atlanır; Kalem'de kaçış işaretidir.
@@ -44,23 +44,56 @@ export const ac = (metin) => metin.split('\n').map((satir) => {
   return `${h.ad} ${h.en} : ${cizgiler.join(' / ')}`.trimEnd();
 }).join('\n');
 
-export const kapat = (metin) => metin.split('\n').map((satir, no) => {
-  const hata = (ileti) => { throw new Error(`${no + 1}. satır: ${ileti}`); };
+// Taslağı hat.txt biçimine çevirir. Bulduğu ilk yanlışı satır numarasıyla bildirir.
+export function kapat(metin) {
+  const harfler = new Map();              // her harfin satırı ve parça olarak kullandığı harfler
+  let no = 0;
+  const hata = (ileti, satir = no) => { throw new Error(`${satir}. satır: ${ileti}`); };
   const kod = (n, ek) => (Number.isInteger(n) && n + ek >= 0 && n + ek <= 85 ? sayidan(n + ek)
     : hata(`${n} yerine ${-ek} ile ${85 - ek} arası bir tam sayı gerek`));
-  const nokta = (p) => { const [x, y] = p.split(',').map(Number); return kod(x, SOLX) + kod(y, ALTY); };
-  if (!satir || satir[0] === '#') return satir;
-  const [, ad, en, govde] = /^(\^\d|.) +(\d+) *:(.*)$/u.exec(satir) ?? hata(`anlaşılmadı: ${satir}`);
-  const cizgiler = govde.split('/').map((c) => c.trim()).filter(Boolean).map((c) => {
-    const n = c.split(/\s+/);
-    if (n.length < 2) hata('bir çizgide en az iki nokta olur');
-    return c[0] === '&' ? n[0] + nokta(n[1]) : n.map(nokta).join('');
+  const nokta = (p = '') => { const [x, y] = p.split(',').map(Number); return kod(x, SOLX) + kod(y, ALTY); };
+
+  const satirlar = metin.split(/\r?\n/).map((satir) => {
+    no++;
+    if (!satir || satir[0] === '#') return satir;
+    const [, ad, en, govde] = /^(\^\d|.) +(\d+) *:(.*)$/u.exec(satir) ?? hata(`anlaşılmadı: ${satir}`);
+    if (ad !== '?' && kodla(ad)[0] === 63) hata(`${ad} harfi Windows-1254'te yok`);
+    if (harfler.has(ad)) hata(`${ad} ikinci kez yazılmış`);
+    const parcalar = [];
+    harfler.set(ad, { no, parcalar });
+    const cizgiler = govde.split('/').map((c) => c.trim()).filter(Boolean).map((c) => {
+      const n = c.split(/\s+/);
+      if (c[0] === '&') {
+        if (n.length !== 2 || n[0].length !== 2) hata(`parça "&a 0,0" gibi yazılır: ${c}`);
+        parcalar.push(n[0][1]);
+        return n[0] + nokta(n[1]);
+      }
+      if (n.length < 2 || n.length > NOKTA) hata(`bir çizgide 2 ile ${NOKTA} arası nokta olur, burada ${n.length} var`);
+      return n.map(nokta).join('');
+    });
+    return [ad + kod(+en, 0), ...cizgiler].join(' ');
   });
-  return [ad + kod(+en, 0), ...cizgiler].join(' ');
-}).join('\n');
+
+  const gez = (ad, yol) => {              // parçalar var olmalı, dönüp dolaşıp başa gelmemeli
+    const h = harfler.get(ad) ?? hata(`parça olarak kullanılan ${ad} yok`, harfler.get(yol.at(-1)).no);
+    if (yol.includes(ad)) hata(`${ad} kendi kendinin parçası olmuş`, h.no);
+    for (const p of h.parcalar) gez(p, [...yol, ad]);
+  };
+  for (const ad of harfler.keys()) gez(ad, []);
+  return satirlar.join('\n');
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [, , is, dosya = HAT_TXT] = process.argv;
-  if (is !== 'ac' && is !== 'kapat') { console.error('kullanım: cevir.mjs ac|kapat [dosya]'); process.exit(1); }
-  process.stdout.write((is === 'ac' ? ac : kapat)(readFileSync(dosya, 'utf8')));
+  const [, , is, dosya, hedef = HAT_TXT] = process.argv;
+  try {
+    if (is === 'ac') process.stdout.write(ac(readFileSync(dosya ?? HAT_TXT, 'utf8')));
+    else if (is === 'kapat' && dosya) {
+      const metin = kapat(readFileSync(dosya, 'utf8'));
+      writeFileSync(hedef, metin);
+      console.log(`${hedef} yazıldı: ${kodla(metin).length} bayt`);
+    } else throw new Error('kullanım: cevir.mjs ac [hat.txt]  ya da  cevir.mjs kapat taslak.txt [hat.txt]');
+  } catch (h) {
+    console.error(h.message);
+    process.exitCode = 1;
+  }
 }

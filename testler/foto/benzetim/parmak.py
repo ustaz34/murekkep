@@ -38,7 +38,7 @@ class Parmak:
         gen = R * (1 + 0.05 * np.exp(-((s - 31) / 7) ** 2) - 0.05 * np.exp(-((s - 17) / 7) ** 2))
         uçta = np.clip(1 - s / (R * 1.05), 0, None)
         ρ = np.sqrt((q / gen) ** 2 + uçta ** 2)
-        ρ = ρ + 0.004 * bulut(rng, h, w, 60, 2)
+        ρ = np.maximum(ρ + 0.004 * bulut(rng, h, w, 60, 2), 0)
         z = np.sqrt(np.clip(1 - ρ ** 2.2, 0, 1)) * R * 0.92
         self.örtme = yumuşak_basamak(1.02, 0.985, ρ).astype(F)
         # tırnak: uçtan 1,5-13 mm, hafif düz ve parlak

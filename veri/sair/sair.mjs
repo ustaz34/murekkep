@@ -1,0 +1,421 @@
+// sair.mjs — Şair: mürekkepten bir beyin.
+//
+// Kâğıda sığan küçük bir sinir ağı (GRU, 62 gizli birim, 4 bitlik ağırlıklar) ve onun
+// üstünde çalışan bir mani / koşma yazıcı. Ağın bütün sayıları sair.bin dosyasındadır
+// (12 800 bayttan az: ağırlıklar, ölçekler, eğilimler ve tanh / üs / logaritma çizelgeleri).
+//
+// Bu dosya yalnızca 32 bitlik tamsayı işlemleri kullanır: toplama, çıkarma, Math.imul ile
+// çarpma (taşma sarar), kaydırmalar, karşılaştırmalar, bir de tamsayı bölme ve kalan.
+// Tek özel işlem carpkes(x, y) = (x·y) >> 16'dır (64 bitlik ara değerle); Mürekkep
+// makinesinde bunun tek bir komutu vardır. Kayan noktalı sayı hiç yoktur. Bu yüzden aynı
+// tohumla her makinede (tarayıcıda, Node'da, Mürekkep'in kendisinde) bit bit aynı şiir çıkar.
+//
+// Sayı biçimi 16.16 sabit noktadır: 65536 = 1,0.
+//
+// Kullanım (Node 22):
+//   node sair.mjs                          bir mani
+//   node sair.mjs --ayak kalem             ilk dizesi "kalem" ile biten, ona kafiyeli mani
+//   node sair.mjs --bicim kosma --tohum 7  üç kıtalık koşma (11 hece), son kıtada mahlas
+//   node sair.mjs --bicim semai | ilahi    8 heceli koşma (âşık ya da tekke ağzıyla)
+//   node sair.mjs --adet 5 --sicaklik 75   beş mani, daha temkinli örnekleme
+//
+// Kütüphane olarak:
+//   import { yukle, siir } from "./sair.mjs";
+//   const m = yukle(new Uint8Array(await (await fetch("sair.bin")).arrayBuffer()));
+//   console.log(siir(m, { bicim: "mani", ayak: "kalem", tohum: 42 }).metin);
+
+// ============================================================ 1. tamsayı araçları
+
+// (x·y) >> 16, 64 bitlik ara değerle; aşağı yuvarlar. Makinedeki çarpkes komutunun eşi.
+export function carpkes(x, y) {
+  const xl = x & 0xffff, xh = x >> 16, yl = y & 0xffff, yh = y >> 16;
+  return (Math.imul(Math.imul(xh, yh), 65536) + Math.imul(xh, yl) + Math.imul(xl, yh) +
+          ((xl * yl) >>> 16)) | 0;   // xl·yl < 2^32: kayan noktada da kesin
+}
+
+// tanh(x), x ve sonuç 16.16. Çizelge: T[k] = tanh(k / 2^a), arası doğrusal.
+function tanh16(m, x) {
+  const a = x < 0 ? -x : x, k = a >> m.tanhKay;
+  let t;
+  if (k >= m.tanhN) t = m.T[m.tanhN];
+  else t = m.T[k] + (Math.imul(m.T[k + 1] - m.T[k], a & m.tanhMaske) >> m.tanhKay);
+  return x < 0 ? -t : t;
+}
+
+// σ(x) = (1 + tanh(x/2)) / 2
+function sig16(m, x) {
+  return (65536 + tanh16(m, x >> 1)) >> 1;
+}
+
+// 2^(d/65536), d ≤ 0; sonuç 16.16 (en çok 65535). Çizelge: E[k] = 2^(−k/32).
+function us2(m, d) {
+  const a = -d, n = a >> 16;
+  if (n > 16) return 0;
+  const k = (a >> 11) & 31, r = a & 2047;
+  return (m.E[k] - (Math.imul(m.E[k] - m.E[k + 1], r) >> 11)) >> n;
+}
+
+// log2(s / 65536), s > 0; sonuç 16.16. Çizelge: L[k] = log2(1 + k/32).
+function log2_16(m, s) {
+  let p = 0;
+  while ((s >> (p + 1)) > 0) p++;                     // en yüksek 1 bitinin yeri
+  const v = p >= 13 ? s >> (p - 13) : s << (13 - p);  // 8192 ≤ v < 16384
+  const k = (v - 8192) >> 8, r = v & 255;
+  return ((p - 16) << 16) + m.L[k] + (Math.imul(m.L[k + 1] - m.L[k], r) >> 8);
+}
+
+// xorshift32 (yalnızca aritmetik kaydırma ile). Durum sıfır olmamalı.
+export function rastgele(r) {
+  let x = r[0];
+  x ^= x << 13;
+  x ^= (x >> 17) & 0x7fff;
+  x ^= x << 5;
+  r[0] = x;
+  return x & 0x7fffffff;
+}
+
+export function rastgeleKur(tohum) {
+  const r = new Int32Array([(tohum | 0) ^ 0x2545f491]);
+  if (r[0] === 0) r[0] = 1;
+  for (let i = 0; i < 8; i++) rastgele(r);
+  return r;
+}
+
+// ============================================================ 2. ağ
+
+export const V = 32;                 // harf sayısı
+const OBEK = [0, 32, 45, 50];        // girdi öbeklerinin başı: harf, kalan hece, yer, tür
+
+// sair.bin'i okur. Ağırlıklar Int8Array'e açılır, ölçekler 16.16 tamsayıya çevrilir.
+export function yukle(b) {
+  if (b[0] !== 0xde || b[1] !== 0x41 || b[2] !== 0xdd || b[3] !== 0x52 || b[4] !== 1)
+    throw new Error("sair.bin değil");
+  let p = 5;
+  const H = b[p++], Vd = b[p++], F = b[p++];
+  let I = 0;
+  for (let i = 0; i < F; i++) I += b[p++];
+  if (Vd !== V || I !== 53) throw new Error("beklenmeyen boyut");
+  const bicim = [];
+  for (let i = 0; i < 3; i++) { bicim.push([b[p], b[p + 1], b[p + 2]]); p += 3; }
+  const biKes = b[p++], boKes = b[p++], tanhAdim = b[p++], tanhN = b[p++];
+  const G = 3 * H;
+  // b bitlik kodları aç: değer = kod·çarpan − kaydırma
+  let q = p * 8;
+  function ac(n, [bit, carpan, kay]) {
+    const o = new Int8Array(n), maske = (1 << bit) - 1;
+    for (let i = 0; i < n; i++) {
+      const k = (b[q >> 3] | (b[(q >> 3) + 1] << 8)) >> (q & 7) & maske;
+      o[i] = k * carpan - kay;
+      q += bit;
+    }
+    q = (q + 7) & ~7;
+    return o;
+  }
+  const Wi = ac(G * I, bicim[0]), Wh = ac(G * H, bicim[1]), Wo = ac(V * H, bicim[2]);
+  p = q >> 3;
+  const ei = b.subarray(p, p + G), eh = b.subarray(p + G, p + 2 * G), eo = b.subarray(p + 2 * G, p + 2 * G + V);
+  p += 2 * G + V;
+  const Bi = new Int32Array(G), Bo = new Int32Array(V);
+  for (let i = 0; i < G; i++) Bi[i] = ((b[p + i] << 24) >> 24) << (16 - biKes);
+  p += G;
+  for (let i = 0; i < V; i++) Bo[i] = ((b[p + i] << 24) >> 24) << (16 - boKes);
+  p += V;
+  function cizelge(n) {
+    const t = new Int32Array(n);
+    for (let i = 0; i < n; i++) t[i] = b[p + 2 * i] | (b[p + 2 * i + 1] << 8);
+    p += 2 * n;
+    return t;
+  }
+  const T = cizelge(tanhN + 1), E = cizelge(33), L = cizelge(33);
+  if (p !== b.length) throw new Error("sair.bin boyu tutmuyor");
+  // 8 bitlik ölçek kodu e → 2^((e − 192)/16), 16.16
+  function olcek(e) {
+    const M = 2 * E[32 - 2 * (e & 15)], s = (e >> 4) - 12;
+    return s >= 0 ? M << s : M >> -s;
+  }
+  const Si = Int32Array.from(ei, olcek), Sh = Int32Array.from(eh, olcek), So = Int32Array.from(eo, olcek);
+  return {
+    H, G, I, Wi, Wh, Wo, Si, Sh, So, Bi, Bo, T, E, L,
+    tanhN, tanhKay: 16 - tanhAdim, tanhMaske: (1 << (16 - tanhAdim)) - 1,
+    ara: new Int32Array(G), ara2: new Int32Array(G),   // adım için geçici alanlar
+    islem: 0,                                         // sayılan basit işlem (bkz. adim)
+  };
+}
+
+// Ağın bir adımı. h: gizli durum (Int32Array(H), 16.16; yerinde güncellenir),
+// g: dört girdi dizini [harf, kalan hece, yer, tür]; logit: Int32Array(V) çıktı (16.16).
+export function adim(m, h, g, logit) {
+  const H = m.H, G = m.G, I = m.I, Wi = m.Wi, Wh = m.Wh, Wo = m.Wo, E = m.ara, Y = m.ara2;
+  const g0 = OBEK[0] + g[0], g1 = OBEK[1] + g[1], g2 = OBEK[2] + g[2], g3 = OBEK[3] + g[3];
+  for (let i = 0, wi = 0, wh = 0; i < G; i++, wi += I) {
+    // girdi: tek-sıcak öbekler → dört sütunun toplamı
+    E[i] = Math.imul(Wi[wi + g0] + Wi[wi + g1] + Wi[wi + g2] + Wi[wi + g3], m.Si[i]) + m.Bi[i];
+    // yineleme: Σ w·h (|toplam| < 2^31: 62 · 7 · 65536)
+    let t = 0;
+    for (let j = 0; j < H; j++, wh++) t += Math.imul(Wh[wh], h[j]);
+    Y[i] = carpkes(t | 0, m.Sh[i]);
+  }
+  for (let k = 0; k < H; k++) {
+    const r = sig16(m, E[k] + Y[k]);
+    const z = sig16(m, E[H + k] + Y[H + k]);
+    const n = tanh16(m, E[2 * H + k] + carpkes(r, Y[2 * H + k]));
+    h[k] = n + carpkes(z, h[k] - n);
+  }
+  for (let c = 0, wo = 0; c < V; c++) {
+    let t = 0;
+    for (let j = 0; j < H; j++, wo++) t += Math.imul(Wo[wo], h[j]);
+    logit[c] = carpkes(t | 0, m.So[c]) + m.Bo[c];
+  }
+  // işlem sayısı: her çarp-topla 2, her kapı ~14, her çıktı 3 işlem sayılır
+  m.islem += G * (2 * H + 8) + H * 3 * 14 + V * (2 * H + 3);
+}
+
+// ============================================================ 3. örnekleme
+
+const LOG2E = 94548;   // log2(e), 16.16
+
+// logit'ten izinli harflerden birini seçer. sicaklik yüzde birim (100 = 1,0).
+// izin: Uint8Array(V), 1 = seçilebilir.
+export function ornekle(m, logit, izin, sicaklik, r) {
+  let en = -0x7fffffff;
+  for (let c = 0; c < V; c++) if (izin[c] && logit[c] > en) en = logit[c];
+  const K = (LOG2E * 100 / sicaklik) | 0;
+  const w = new Int32Array(V);
+  let top = 0;
+  for (let c = 0; c < V; c++) if (izin[c]) { w[c] = us2(m, carpkes(logit[c] - en, K)); top += w[c]; }
+  if (top <= 0) return -1;
+  let u = rastgele(r) % top;
+  for (let c = 0; c < V; c++) { u -= w[c]; if (u < 0) return c; }
+  return V - 1;
+}
+
+// log2 p(c), 16.16 (≤ 0): ağın kendi (sıcaklıksız, kısıtsız) olasılığı.
+export function logOlasilik(m, logit, c) {
+  let en = -0x7fffffff;
+  for (let i = 0; i < V; i++) if (logit[i] > en) en = logit[i];
+  let top = 0;
+  for (let i = 0; i < V; i++) top += us2(m, carpkes(logit[i] - en, LOG2E));
+  return carpkes(logit[c] - en, LOG2E) - log2_16(m, top);
+}
+
+// ============================================================ 4. harfler, heceler, kafiye
+
+export const ALFABE = "¶\n abcçdefgğhıijklmnoöprsştuüvyz";
+const SON = 1, KITA = 0, BOSLUK = 2;
+const UNLU = new Uint8Array(V);
+for (const c of "aeıioöuü") UNLU[ALFABE.indexOf(c)] = 1;
+
+export function kodla(s) {
+  const o = [];
+  for (const ch of s) { const i = ALFABE.indexOf(ch); if (i >= 0) o.push(i); }
+  return o;
+}
+export function coz(k) { return k.map(i => ALFABE[i]).join(""); }
+
+// Kullanıcının yazdığı sözü 29 harfe indirir (büyük harf, şapka, yabancı harf).
+export function temizle(s) {
+  const es = { I: "ı", İ: "i", â: "a", î: "i", û: "u", Â: "a", Î: "i", Û: "u" };
+  let o = "";
+  for (const ch of String(s)) {
+    const k = (es[ch] || ch).toLocaleLowerCase("tr");
+    if (ALFABE.indexOf(k) >= 3) o += k;
+    else if (k === " " && o && !o.endsWith(" ")) o += " ";
+  }
+  return o.trim();
+}
+
+const heceSay = k => k.reduce((n, c) => n + UNLU[c], 0);
+
+// Kafiye anahtarı: son sözcüğün son ünlüsü, ondan sonrası ve önündeki tek ünsüz ("kokar" → "kar").
+function kafiyeAnahtari(soz) {
+  let i = soz.length - 1;
+  while (i >= 0 && !UNLU[soz[i]]) i--;
+  if (i < 0) return soz.slice();
+  return soz.slice(i > 0 && soz[i - 1] > BOSLUK && !UNLU[soz[i - 1]] ? i - 1 : i);
+}
+
+// İki dize kafiyeli mi? Sondaki ortak sözcükler (redif) atılır; geriye kalan son sözcükler
+// farklı olmalı ve en az kafiye anahtarı kadar ortak sonla bitmeli. Ortak harf sayısını
+// (kafiyenin zenginliği), kafiye yoksa −1 döndürür.
+export function kafiye(a, b) {
+  const x = coz(a).split(" "), y = coz(b).split(" ");
+  let redif = 0;
+  while (x.length > 1 && y.length > 1 && x[x.length - 1] === y[y.length - 1]) { x.pop(); y.pop(); redif++; }
+  const u = x[x.length - 1], v = y[y.length - 1];
+  if (u === v) return -1;
+  let n = 0;
+  while (n < u.length && n < v.length && u[u.length - 1 - n] === v[v.length - 1 - n]) n++;
+  const anahtar = kafiyeAnahtari(kodla(u)).length;
+  return n >= Math.max(2, Math.min(anahtar, u.length)) ? n + redif : -1;
+}
+
+// Dizenin sözcük sınırlarında kaç hece geçtiği (durak denetimi için).
+function duraklar(k) {
+  const o = [];
+  let n = 0;
+  for (const c of k) { if (c === BOSLUK) o.push(n); n += UNLU[c]; }
+  return o;
+}
+
+// ============================================================ 5. şiir
+
+// Bir dize adayı. Dize tersinden üretilir: önce son harfi. Döndürür: harfler (doğal sırada),
+// puan (harf başına ortalama log2 olasılık, 16.16) ve dize bitince ağın durumu.
+//   on:  dizenin sonu (kafiye ya da ayak), ilk yazılır
+//   bas: dizenin başı (mahlas), en son yazılır
+function dizeUret(m, h0, ilk, hece, yer, tur, on, bas, sicaklik, r) {
+  const h = h0.slice(), logit = new Int32Array(V), izin = new Uint8Array(V), g = new Int32Array(4);
+  const zorOn = on.slice().reverse(), zorBas = bas.slice().reverse();
+  const basHece = heceSay(bas);
+  let kalan = hece, onceki = ilk, puan = 0, n = 0, basKipi = false;
+  const ters = [];
+  for (let adimNo = 0; adimNo < 64; adimNo++) {
+    g[0] = onceki; g[1] = kalan > 12 ? 12 : kalan; g[2] = yer; g[3] = tur;
+    adim(m, h, g, logit);
+    let c;
+    if (zorOn.length) c = zorOn.shift();
+    else if (basKipi) c = zorBas.length ? zorBas.shift() : SON;
+    else {
+      for (let i = 0; i < V; i++) izin[i] = 1;
+      if (kalan > 0) izin[SON] = izin[KITA] = 0;
+      if (kalan === 0) { for (let i = 0; i < V; i++) if (UNLU[i]) izin[i] = 0; izin[BOSLUK] = 0; }
+      if (onceki === BOSLUK || onceki === SON || onceki === KITA) izin[BOSLUK] = 0;
+      if (bas.length && kalan === basHece) {               // mahlas yeri: ünlü yok, söz bitmeli
+        for (let i = 0; i < V; i++) if (UNLU[i]) izin[i] = 0;
+        izin[SON] = izin[KITA] = 0;
+        if (kalan === 0) izin[BOSLUK] = 1;
+      }
+      if (bas.length && kalan < basHece) return null;
+      c = ornekle(m, logit, izin, sicaklik, r);
+      if (c < 0) return null;
+    }
+    if (c === SON || c === KITA) {
+      puan += logOlasilik(m, logit, yer === 3 ? KITA : SON); n++;
+      if (kalan !== 0) return null;
+      return { k: ters.reverse(), puan: (puan / n) | 0, h };
+    }
+    puan += logOlasilik(m, logit, c); n++;
+    ters.push(c);
+    if (UNLU[c]) kalan--;
+    if (kalan < 0) return null;
+    if (bas.length && !basKipi && c === BOSLUK && kalan === basHece) basKipi = true;
+    onceki = c;
+  }
+  return null;
+}
+
+// Bir dizeyi değerlendirir: ağın olasılığına durak, kafiye ve yineleme payları eklenir.
+function degerle(aday, plan, dizeler, hece) {
+  let p = aday.puan;
+  const d = duraklar(aday.k);
+  const durak = hece === 7 ? [4] : hece === 8 ? [4] : hece === 11 ? [6, 4] : [];
+  if (durak.length && durak.some(x => d.includes(x))) p += 6000;
+  if (plan.kafiye !== null) {
+    const n = kafiye(aday.k, plan.kafiye);
+    if (n < 0) return null;
+    p += Math.min(n - 2, 3) * 4000;
+  }
+  const sozler = coz(aday.k).split(" ");
+  for (const onceki of dizeler) {
+    if (coz(onceki) === coz(aday.k)) return null;
+    const os = new Set(coz(onceki).split(" "));
+    for (const s of sozler.slice(0, -1)) if (s.length > 2 && os.has(s)) p -= 5000;
+  }
+  return p;
+}
+
+// Bir kıta: plan, her dize için { hece, kafiye: (önceki dizenin dizini | dizi harf | null),
+// on: zorunlu son, bas: zorunlu baş }.
+function kitaUret(m, plan, tur, sec, r, kitaDizeleri) {
+  let h = new Int32Array(m.H), ilk = KITA;
+  const dizeler = [];
+  for (let i = 0; i < plan.length; i++) {
+    const p = plan[i];
+    const ref = typeof p.kafiye === "number" ? dizeler[p.kafiye] : p.kafiye;
+    const on = p.on ? p.on : ref ? kafiyeAnahtari(ref) : [];
+    let en = null, enPuan = -0x7fffffff;
+    for (let dalga = 0; dalga < 4 && !en; dalga++) {
+      for (let a = 0; a < sec.aday; a++) {
+        const d = dizeUret(m, h, ilk, p.hece, i, tur, on, p.bas || [], sec.sicaklik, r);
+        if (!d) continue;
+        const puan = degerle(d, { kafiye: ref || null }, dizeler.concat(kitaDizeleri), p.hece);
+        if (puan !== null && puan > enPuan) { en = d; enPuan = puan; }
+      }
+    }
+    if (!en) return null;
+    dizeler.push(en.k);
+    h = en.h; ilk = SON;
+  }
+  return dizeler;
+}
+
+const MAHLAS = { 11: "mürekkep der ki", 8: "mürekkep der" };
+
+// Şiir yazar. sec: { bicim: "mani" | "kosma" | "semai" | "ilahi", ayak: söz, tohum, sicaklik
+// (yüzde, öntanımlı 80), aday (dize başına aday, öntanımlı 12), mahlas (true) }
+export function siir(m, sec = {}) {
+  sec = { bicim: "mani", tohum: 1, sicaklik: 80, aday: 12, mahlas: true, ...sec };
+  const r = rastgeleKur(sec.tohum);
+  m.islem = 0;
+  let ayak = sec.ayak ? kodla(temizle(sec.ayak)) : [];
+  if (ayak.length) {
+    const s = coz(ayak).split(" ");
+    ayak = kodla(s[s.length - 1]);                     // yalnızca son sözcük
+  }
+  const kitalar = [];
+  if (sec.bicim === "mani") {
+    const ay = ayak.length && heceSay(ayak) <= 5 ? [BOSLUK, ...ayak] : null;
+    const plan = [{ hece: 7, kafiye: null, on: ay }, { hece: 7, kafiye: 0 },
+                  { hece: 7, kafiye: null }, { hece: 7, kafiye: 0 }];
+    let k = null;
+    for (let deneme = 0; deneme < 4 && !k; deneme++) k = kitaUret(m, plan, 0, sec, r, []);
+    if (k) kitalar.push(k);
+  } else {
+    const hece = sec.bicim === "kosma" ? 11 : 8, tur = sec.bicim === "ilahi" ? 2 : 1;
+    const ay = ayak.length && heceSay(ayak) <= hece - 3 ? [BOSLUK, ...ayak] : null;
+    let kavusturak = null;
+    for (let n = 0; n < 3; n++) {
+      const plan = n === 0
+        ? [{ hece, kafiye: null, on: ay }, { hece, kafiye: null }, { hece, kafiye: null }, { hece, kafiye: 1 }]
+        : [{ hece, kafiye: null }, { hece, kafiye: 0 }, { hece, kafiye: 0 }, { hece, kafiye: kavusturak }];
+      if (n === 2 && sec.mahlas) plan[0].bas = kodla(MAHLAS[hece]);
+      const onceki = kitalar.flat();
+      let k = null;
+      for (let deneme = 0; deneme < 3 && !k; deneme++) k = kitaUret(m, plan, tur, sec, r, onceki);
+      if (!k && plan[0].bas) { delete plan[0].bas; k = kitaUret(m, plan, tur, sec, r, onceki); }
+      if (!k) break;
+      kitalar.push(k);
+      if (n === 0) kavusturak = k[3];
+    }
+  }
+  const metin = kitalar.map(k => k.map(d => buyut(coz(d))).join("\n")).join("\n\n");
+  return { metin, kitalar: kitalar.map(k => k.map(coz)), islem: m.islem };
+}
+
+function buyut(s) {
+  if (!s) return s;
+  const b = s[0] === "i" ? "İ" : s[0] === "ı" ? "I" : s[0].toLocaleUpperCase("tr");
+  return b + s.slice(1);
+}
+
+// ============================================================ 6. komut satırı
+
+if (typeof process !== "undefined" && process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop())) {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const a = process.argv.slice(2), sec = { tohum: Date.now() % 100000 };
+  let adet = 1;
+  for (let i = 0; i < a.length; i++) {
+    const k = a[i].replace(/^--/, ""), v = a[i + 1];
+    if (k === "adet") { adet = +v; i++; }
+    else if (k === "ayak" || k === "bicim") { sec[k] = v; i++; }
+    else if (["tohum", "sicaklik", "aday"].includes(k)) { sec[k] = +v; i++; }
+    else if (k === "mahlassiz") sec.mahlas = false;
+    else { console.log("kullanım: node sair.mjs [--bicim mani|kosma|semai|ilahi] [--ayak söz] [--tohum n] [--adet n] [--sicaklik 80] [--aday 12] [--mahlassiz]"); process.exit(1); }
+  }
+  const m = yukle(new Uint8Array(readFileSync(fileURLToPath(new URL("sair.bin", import.meta.url)))));
+  for (let i = 0; i < adet; i++) {
+    const s = siir(m, { ...sec, tohum: sec.tohum + i });
+    console.log(s.metin + "\n");
+  }
+}

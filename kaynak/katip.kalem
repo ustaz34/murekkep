@@ -17,6 +17,9 @@ Açılan = yer(24)             # düzenlenen dosyanın adı
 # Araç çubuğunun simgeleri: geri al, yinele, seç, kes, kopyala, yapıştır, bul, klavye
 hurufat_aç(Defter, 152, "=3801008100cf70818001010001000100800e70=3800100030cf7020301010100010002000cf00=2830812080afb0afb0afb0afb0afb020803081=1a4040c06081300b100e0004000b10e0e0a0a0a1b0c060=1aef1020102ff021802db021802db0e1800db001800ff0=0b040004000f106ec024802080afb02080afb02080af80eff0=1a0f00c03040202040204020404020c0300f3000e000c1?38fff7100455551004555510049ff41004fff7")
 
+hurufat_aç(Defter, 185, "43423227")          # ¹
+hurufat_aç(Daktilo, 185, "6042030202070")
+
 # ---------------------------------------------------------------- satırlar
 
 # Metni sayfanın enine böler. Tabloda her satır iki sözcüktür: metindeki yeri; satır numarası
@@ -233,8 +236,8 @@ iş çubuğu_çiz()
             Kip = SİLER; ton(32)
             kutu(x + 12, y + 6, 16, 16)
             Kip = ÖRTER; ton(64)
-        eğer i == 3 ve Seçiyor veya i == 8 ve Klavye veya Basılan == i
-            ters_çevir(x + 4, y + 3, 32, ÇUBUK - 5)
+        eğer i == 3 ve Seçiyor veya i == 8 ve Klavye: kutu(x + 8, y + 23, 24, 2)
+        eğer i == Basılan: ters_çevir(x + 4, y + 3, 32, ÇUBUK - 5)
 
 iş kâğıdı_çiz()
     Çizilsin = 0
@@ -277,6 +280,12 @@ iş kâğıdı_çiz()
             p = büyüğü(a, s[0])
             y = METİN_ÜSTÜ + r * 12 - Kaydı
             eğer y > 10 ve y < Dip: ters_çevir(KENAR + ((s[1] & 63) + p - s[0]) * 6, y, (küçüğü(b, s[2]) - p) * 6, 12)
+    eğer Yanlış
+        p = Yanlış + 1
+        döngü Sınıf{Yanlış{0}} ve Sınıf{p{0}}: p += 1
+        gözü_bul(Yanlış)
+        kutu(Göz_x, Göz_y + 10, (p - Yanlış) * 6 - 1, 1)
+        harf_bas(185, Göz_x + (p - Yanlış) * 6, Göz_y - 4)
     ton(0); kutu(0, Dip, EN, BOY - Dip)
     ton(64)
     eğer Dipnot{0}
@@ -293,7 +302,10 @@ iş kâğıdı_çiz()
 
 iş imleci_çevir()
     gözü_bul(İmleç)
-    eğer Göz_y >= METİN_ÜSTÜ - 2 ve Göz_y + 12 <= Dip: ters_çevir(Göz_x - 1, Göz_y, 2, 12)
+    eğer Göz_y >= METİN_ÜSTÜ - 2 ve Göz_y + 12 <= Dip
+        ters_çevir(Göz_x - 1, Göz_y, 1, 10)
+        ters_çevir(Göz_x - 2, Göz_y - 1, 3, 1)
+        ters_çevir(Göz_x - 2, Göz_y + 10, 3, 1)
     İmleç_anı = Zaman
 
 # ---------------------------------------------------------------- çalıştırma
@@ -375,7 +387,7 @@ iş çalıştır(metin, uzun)
         yazı(Defter, EĞİK)
         ortala("Bitti — sayfaya dön \O", BOY - 20)
         döngü kare() ve değil Dokundu ve değil Tuş: geç
-        Kuyruk_n = 0
+        Kuyruk_n = 0; Dokundu = 0
     dön -1
 
 # Program yarıda kesilince kesildi() yığını boşaltıp buraya gelir.
@@ -384,6 +396,7 @@ iş yarıda_kal(neden)
     eğer değil Açılan{0}: dön neden
     eğer neden == 1: dipnot("Durduruldu.") yoksa: dipnot("Bir iş kendini sonsuza dek çağırdı.")
     düzen()
+    Boş = Taban
     kâtip()
     dön 0
 
@@ -630,67 +643,71 @@ iş düzenle(ad)
 
 # ---------------------------------------------------------------- dolabın dizini
 
-iş kâtip()
-    b = Boş
+# Dizini çizer; Dizin tablosuna satır satır dosyayı (yeni yazı için 0) ve ekrandaki yerini koyar.
+iş dizini_çiz(kaydı, seçili)
     adlar = ["Senin yazdıkların", "Kâğıttakiler", "Sistemin kaynağı"]
     türler = [OKURUN, KÂĞITTAN, SİSTEM]
+    sil()
+    ton(64)
+    Alt = 9999                                 # alta sığmayan satırlar sayfayı kaydırmasın
+    n = 0
+    y = 36 - kaydı
+    döngü g = 0 .. 3
+        yazı(Defter, KALIN)
+        konum(28, y); yaz_metin(adlar[g])
+        y += 26
+        döngü i = -1 .. Dosya_sayısı
+            d = Dosyalar + i * 16
+            eğer i < 0: d = 0
+            eğer değil (d | g) veya d ve (d[D_TÜR] & 5) == türler[g]
+                yazı(Defter, 0)
+                eğer n == seçili: harf_bas(11, 6, y)
+                konum(28, y)
+                eğer değil d: yaz "\L yeni bir yazı",
+                yoksa
+                    yaz_metin(d[D_AD])
+                    eğer d[D_TÜR] & DEĞİŞTİ: yaz " \R",
+                    x = X + 7 & -4
+                    tampona(TAMPONLAR); yaz "{d[D_BOY] / 1000},{d[D_BOY] / 100 % 10} KB",; tampondan()
+                    sağa_yasla(TAMPONLAR, 332, y)
+                    döngü i_ = x .. 328 - en(TAMPONLAR) adım 4: nokta(i_, y + 11)
+                    eğer d[D_TÜR] & OKURUN: harf_bas(8, 341, y)
+                    eğer d[D_TÜR] & DEĞİŞTİ: harf_bas(152, 340, y + 2)
+                Dizin[n * 2] = d
+                Dizin[n * 2 + 1] = y
+                n += 1
+                y += 24
+        y += 16
+    başlık("İçindekiler", "Kâtip")
+    Dizin_n = n
+    Dizin_boyu = y + kaydı - BOY
+
+iş kâtip()
+    b = Boş
+    Dizin = yer(2048)
     ad = yer(24)
-    liste = yer(2048)                      # satır satır: dosya (yeni dosya için 0), y
-    kaydı = 0
-    seçili = 0
-    çiz = 1
+    kaydı = 0; seçili = 0; çiz = 1
     Hız = 0
     sayfa("Kâtip")
     döngü
-        eğer çiz
-            çiz = 0
-            sil()
-            ton(64)
-            n = 0
-            y = 36 - kaydı
-            döngü g = 0 .. 3
-                yazı(Defter, KALIN)
-                konum(28, y); yaz_metin(adlar[g])
-                y += 26
-                döngü d = Dosyalar - 16 .. Dosyalar + Dosya_sayısı * 16 adım 16
-                    eğer d < Dosyalar ve değil g veya d >= Dosyalar ve (d[D_TÜR] & 5) == türler[g]
-                        yazı(Defter, 0)
-                        eğer n == seçili: harf_bas(11, 6, y)
-                        konum(28, y)
-                        eğer d < Dosyalar: yaz "\L yeni bir yazı",
-                        yoksa
-                            yaz "{d[D_AD]:metin}",
-                            eğer d[D_TÜR] & DEĞİŞTİ: yaz " \R",
-                            k = X + 7 & -4
-                            tampona(TAMPONLAR); yaz "{d[D_BOY] / 1000},{d[D_BOY] / 100 % 10} KB",; tampondan()
-                            sağa_yasla(TAMPONLAR, 308, y)
-                            döngü x = k .. 308 - en(TAMPONLAR) - 4 adım 4: nokta(x, y + 11)
-                            eğer d[D_TÜR] & OKURUN: harf_bas(8, 320, y)
-                            eğer d[D_TÜR] & DEĞİŞTİ: harf_bas(152, 319, y + 2)
-                        liste[n * 2] = d
-                        liste[n * 2 + 1] = y
-                        n += 1
-                        y += 24
-                y += 16
-            başlık("İçindekiler", "Kâtip")
-            boy = y + kaydı - BOY
+        eğer çiz: dizini_çiz(kaydı, seçili); çiz = 0
         eğer değil kare(): çık
         d = süzülüş()
         aç = Tuş == 10
         at = Tuş == 8 veya Tuş == 127
         eğer Tuş == 3 veya Tuş == 4
-            seçili = arada(seçili + Tuş * 2 - 7, 0, n - 1)
-            y = liste[seçili * 2 + 1]
+            seçili = arada(seçili + Tuş * 2 - 7, 0, Dizin_n - 1)
+            y = Dizin[seçili * 2 + 1]
             d = y - arada(y, 70, BOY - 50)
             çiz = 1
         eğer Kalktı ve değil Sürüyor
-            döngü i = 0 .. n
-                y = liste[i * 2 + 1]
-                eğer Py >= y - 4 ve Py < y + 20: seçili = i; at = Px > 310; aç = 1
-        eğer d: kaydı = arada(kaydı + d, 0, büyüğü(boy, 0)); çiz = 1
-        d = liste[seçili * 2]
-        eğer at ve d >= Dosyalar ve d[D_TÜR] & (OKURUN | DEĞİŞTİ)
-            metin_kopyala(ad, d[D_AD])
+            döngü i = 0 .. Dizin_n
+                y = Dizin[i * 2 + 1]
+                eğer Py >= y - 4 ve Py < y + 20: seçili = i; at = Px > 334; aç = 1
+        eğer d: kaydı = arada(kaydı + d, 0, büyüğü(Dizin_boyu, 0)); çiz = 1
+        d = Dizin[seçili * 2]
+        eğer d: metin_kopyala(ad, d[D_AD]) yoksa: ad{0} = 0
+        eğer at ve d ve d[D_TÜR] & (OKURUN | DEĞİŞTİ)
             tampona(TAMPONLAR)
             eğer d[D_TÜR] == OKURUN: yaz "“{ad:metin}” silinsin mi?",
             yoksa: yaz "“{ad:metin}” aslına dönsün mü?",
@@ -699,9 +716,7 @@ iş kâtip()
             seçili = 0
             çiz = 1
         yoksa eğer aç
-            eğer d >= Dosyalar: metin_kopyala(ad, d[D_AD])
-            yoksa: ad{0} = 0; aç = sor("Yazının adı ne olsun?", ad, 23)
-            eğer aç
+            eğer d veya sor("Yazının adı ne olsun?", ad, 23)
                 düzenle(ad)
                 sayfa("Kâtip")
                 Hız = 0

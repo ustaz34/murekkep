@@ -42,6 +42,13 @@ iş ayrı_derle(adlar, n, kod, veri, genel, hedef)
     kopyala(0x40, değişkenler, g)
     Boş = değişkenler
 
+# Kâğıda basılacak açılış belleğini kurar, adresini döndürür; boyu üçüncü sözcüğündedir.
+iş görüntüyü_kur()
+    g = yer(0x20000)
+    ayrı_derle(["çekirdek", "derleyici", "açılış"], 3, 0x38000, 0x78000, 0xe00, g + 16)
+    g[3] = 16 + 8 + g[4] + g[5] + 3 & -4
+    dön g
+
 # ---------------------------------------------------------------- baskı
 
 # Kâğıda bir damla basar; mürekkebini ekrandaki küçük kâğıda da ekler (orada 1 nokta 1 mm).
@@ -50,7 +57,7 @@ iş damla(x, y, çap)
     p = Baskı + (y / 100 * 210 + x / 100) * 4
     p[0] += çap * mutlak(çap)
 
-# Küçük kâğıdın bir satırını, üstüne düşen mürekkep kadar koyu gösterir.
+# Ekrandaki küçük kâğıdın bir satırını, üstüne düşen mürekkep kadar koyu gösterir.
 iş baskıyı_göster(y)
     p = Baskı + y * 840
     döngü x = 0 .. 210
@@ -64,6 +71,17 @@ iş resmi_bas(resim, g, b, x, y, ara)
         döngü i = 0 .. g
             eğer resim{i >> 3} >> (i & 7) & 1: damla(x + i * ara, y + j * ara, ara * 11 / 8)
         resim += ENİNE
+
+# Bir sözü hattatın eliyle basar. Uzun yazı, ekran eninde parçalar hâlinde yan yana gelir.
+iş hat_bas(m, boy, x, y, ara)
+    Hedef = ARKA
+    Hat_eni = 1
+    döngü sola = 0 .. 2000 adım EN
+        eğer sola < Hat_eni + 20
+            sil()
+            hat(m, 8 - sola, boy * 2, boy)
+            resmi_bas(ARKA, EN, boy * 3, x + sola * ara, y, ara)
+    Hedef = EKRAN
 
 # Basılmakta olan yaprağın gözesi: çapı, sayfanın resmi o noktada ne kadar koyuysa o kadar.
 iş göze_bas(x, y)
@@ -93,13 +111,8 @@ iş yaprakları_bas(veri, uzun, tür, d, r)
 
 # Kâğıdın üstüne ne olduğunu, nasıl açılacağını yazar: insanlar için olan tek yer burasıdır.
 iş üstlüğü_bas(y)
+    hat_bas("Bu kâğıt bir bilgisayardır.", 38, 550, y, 16)
     Hedef = ARKA
-    sil()
-    hat("Bu kâğıt bir", 0, 76, 38)
-    resmi_bas(ARKA, EN, 110, 700, y, 16)
-    sil()
-    hat("bilgisayardır.", 0, 76, 38)
-    resmi_bas(ARKA, EN, 110, 6100, y, 16)
     sil()
     yazı(Defter, 0)
     alt = paragraf("Karekodu telefonuna okut, açılan sayfadan bu kâğıdın fotoğrafını çek. Dört parçadan biri yitse de açılır.", 0, 0, 330)
@@ -113,6 +126,25 @@ iş üstlüğü_bas(y)
     resmi_bas(ARKA, KAREKOD_ENİ * 4, KAREKOD_ENİ * 4, KÂĞIT_ENİ - 700 - KAREKOD_ENİ * 64, y, 16)
     Hedef = EKRAN
 
+# Yaprağın sol üst köşesini yedi kat büyük basar: tarifin şekli.
+iş büyük_bas(x, y, çap)
+    eğer x < 34 ve y < 62: damla(14100 + x * 168, 14300 + y * 168, çap * 24)
+iş büyük_göze(x, y): büyük_bas(x, y, 6)
+
+# Arka yüz: bu bilgisayarı hiçbir şeyi olmayan birinin yeniden kurabilmesi için gereken her şey.
+iş arka_yüzü_bas(veri, uzun)
+    ekran = yer(EKRAN_BOYU)
+    kopyala(ekran, EKRAN, EKRAN_BOYU)
+    m = dosya("tarif")[D_METİN]
+    döngü s = 0 .. kitabı_diz(m, 0, 0) + 1
+        kitabı_diz(m, s, 0)
+        resmi_bas(ARKA + KİTAP_ÜSTÜ * ENİNE, EN, KİTAP_BOYU, 550 + s / 3 * 6500, 3300 + s % 3 * 8208, 19)
+    hat_bas("Elinde yalnız bu kâğıt kaldıysa", 38, 850, 700, 19)
+    kopyala(EKRAN, ekran, EKRAN_BOYU)
+    yaprağı_hazırla(veri, uzun, 0, 0, 3, 1)
+    işaretleri_gez(büyük_bas)
+    gözeleri_gez(büyük_göze)
+
 iş kâğıdı_aç()
     Baskı = yer(210 * 298 * 4)
     ton(64); kutu(78, 39, 210, 297)
@@ -121,3 +153,58 @@ iş kâğıdı_aç()
 iş kâğıdı_çıkar()
     döngü y = 0 .. 297: baskıyı_göster(y)
     aygıt(5, KÂĞIT_ENİ, KÂĞIT_BOYU, 0)
+
+# ---------------------------------------------------------------- sayfa
+
+# Yapılan işi alttaki listeye ekler; "yaz"ın TAMPONLAR'a topladığı metni alır.
+iş adım_yaz()
+    tampondan()
+    yazı(Defter, 0)
+    ton(0); kutu(20, Adım_y, 330, 16); ton(64)
+    konum(40, Adım_y)
+    yaz_metin(TAMPONLAR)
+    kare()
+
+iş bilgisayarı_bas()
+    sayfa("Matbaa")
+    kâğıdı_aç()
+    Adım_y = 350
+    tampona(TAMPONLAR); yaz "Derleyici kendini derliyor…",; adım_yaz()
+    g = görüntüyü_kur()
+    uzun = g[3]
+    yaprak_kur(PUL_ENİ, PUL_BOYU, ONARIM)
+    d = (uzun + Yük - 1) / Yük
+    eğer d > 3
+        tampona(TAMPONLAR); yaz "Sığmadı: {uzun} bayt, yer {Yük * 3}.",; adım_yaz()
+        döngü kare(): geç
+        dön
+    tampona(TAMPONLAR); yaz "Gravür kazınıyor…",; adım_yaz()
+    en = Yaprak_eni * 2 + YAPRAK_ARASI
+    boy = Yaprak_boyu * 2 + YAPRAK_ARASI
+    resim = yer(en * boy)
+    gravür(dosya("gravür")[D_METİN], resim, en, boy, en * 256 / 703)
+    üstlüğü_bas(600)
+    yaprakları_bas(g, uzun, 0, 3, resim)
+    kâğıdı_çıkar()
+    kâğıdı_aç()
+    arka_yüzü_bas(g, uzun)
+    kâğıdı_çıkar()
+    aynısı = ÖZ[3] == uzun
+    döngü i = 0 .. uzun adım 4: eğer (g + i)[0] != (ÖZ + i)[0]: aynısı = 0
+    tampona(TAMPONLAR)
+    eğer aynısı: yaz "Kâğıttakinin tıpkısı: {uzun} bayt, hepsi aynı.",
+    yoksa: yaz "Senin sürümün: {uzun} bayt.",
+    adım_yaz()
+    döngü kare(): geç
+
+iş matbaa()
+    döngü
+        Boş = Taban
+        sayfa("Matbaa")
+        hat("Kendini basan bilgisayar", 24, 66, 15)
+        y = paragraf("Bu bilgisayarın bütün kaynağı kendi içindedir. Matbaa onu baştan derler, sıkıştırır, dört yaprağa böler, damla damla basar. Dolapta bir şey değiştirdiysen çıkan kâğıt senin sürümündür.", 24, 92, 312)
+        b = -1
+        döngü b < 0
+            eğer düğme("Bu bilgisayarı bas", 24, y + 10, 312): b = 0
+            eğer değil kare(): dön
+        bilgisayarı_bas()
