@@ -76,9 +76,10 @@ export function denetle(hurufat) {
   for (const h of hurufat.harfler.values()) {
     const kim = `${h.kod} (${h.ad})`;
     if (h.satırlar.length !== hurufat.yükseklik) sorunlar.push(`${kim}: ${h.satırlar.length} satır`);
-    const ilk = Math.min(...h.satırlar.map((s) => s.indexOf('#')).filter((x) => x >= 0));
-    const son = Math.max(...h.satırlar.map((s) => s.lastIndexOf('#')));
-    if (son >= 0 && (ilk + h.sol < 0 || son + h.sol >= h.ilerleme)) sorunlar.push(`${kim}: gözesinden taşıyor`);
+    const ilk = h.sol + Math.min(...h.satırlar.map((s) => s.indexOf('#')).filter((x) => x >= 0));
+    const son = h.sol + Math.max(...h.satırlar.map((s) => s.lastIndexOf('#')));
+    if (ilk < 0 || son >= h.ilerleme) sorunlar.push(`${kim}: gözesinden taşıyor`);
+    else if (harfMi(h.kod) && son === h.ilerleme - 1) sorunlar.push(`${kim}: sağındaki harfe yapışıyor`);
     if (hurufat.sabit && h.ilerleme !== hurufat.sabit) sorunlar.push(`${kim}: eni ${h.ilerleme}`);
   }
   if (new Set(kodlara('0123456789').map((k) => hurufat.harfler.get(k)?.ilerleme)).size > 1) sorunlar.push('rakamların eni farklı');
@@ -219,19 +220,17 @@ const ÜNLÜ = new Set(kodlara('aeıioöuüâîûAEIİOÖUÜÂÎÛ'));
 const harfMi = (kod) => /[a-z]/i.test(String.fromCharCode(kod)) || (kod >= 192 && kod !== 215 && kod !== 247);
 
 // Sözcüğün satır sonunda bölünebileceği yerler. Türkçede her hecede tek ünlü vardır ve hece,
-// ünlüden hemen önceki ünsüzle başlar. Ne satır sonunda ne satır başında tek harf bırakılır;
-// kesme işaretinden sonraki ek de bölünmez.
+// ünlüden hemen önceki ünsüzle başlar. Satırın iki ucunda da tek harf bırakılmaz.
 export function heceYerleri(kodlar) {
-  const ilk = kodlar.findIndex(harfMi);
-  let son = ilk;
-  while (harfMi(kodlar[son])) son++;
   const yerler = [];
-  for (let i = ilk + 1, ünlüVar = ÜNLÜ.has(kodlar[ilk]); i < son; i++) {
-    if (!ÜNLÜ.has(kodlar[i])) continue;
-    const bas = ÜNLÜ.has(kodlar[i - 1]) ? i : i - 1;
-    if (ünlüVar && bas - ilk > 1 && son - bas > 1) yerler.push(bas);
-    ünlüVar = true;
-  }
+  let harf = 0, ünlüVar = false; // sözcüğün buraya kadarki kısmında
+  kodlar.forEach((kod, i) => {
+    if (!harfMi(kod)) { harf = 0; ünlüVar = false; return; }
+    const ünlü = ÜNLÜ.has(kod);
+    if (ünlüVar && harf > 1 && harfMi(kodlar[i + 1]) && ÜNLÜ.has(kodlar[ünlü ? i - 1 : i + 1])) yerler.push(i);
+    harf++;
+    ünlüVar ||= ünlü;
+  });
   return yerler;
 }
 
@@ -240,7 +239,7 @@ export function heceYerleri(kodlar) {
 export function paragraf(sayfa, hurufat, metin, x, y, en, { girinti = 0, içerlek = 0, kaç = 0, yasla = true } = {}) {
   const boşluk = hurufat.harfler.get(32).ilerleme;
   const genişlik = (sözcük) => sözcük.reduce((t, h) => t + h.en, 0);
-  const sözcükler = [[]];
+  let sözcükler = [[]];
   let kalın = false, eğik = false;
   for (const m of metin) {
     if (m === '*') eğik = !eğik;
@@ -251,6 +250,7 @@ export function paragraf(sayfa, hurufat, metin, x, y, en, { girinti = 0, içerle
       sözcükler.at(-1).push({ kod, kalın, eğik, en: harfiBul(hurufat, kod).ilerleme + (kalın ? 1 : 0) });
     }
   }
+  sözcükler = sözcükler.filter((sözcük) => sözcük.length); // art arda boşluklar birdir
   for (let no = 0; sözcükler.length; no++) {
     const bas = x + (no === 0 ? girinti : 0) + (no < kaç ? içerlek : 0);
     const satır = [];
@@ -262,7 +262,7 @@ export function paragraf(sayfa, hurufat, metin, x, y, en, { girinti = 0, içerle
         satır.push(sözcükler.shift());
         continue;
       }
-      const tire = { ...sözcük[0], kod: 45, en: hurufat.harfler.get(45).ilerleme };
+      const tire = { ...sözcük[0], kod: 45, en: hurufat.harfler.get(45).ilerleme + (sözcük[0].kalın ? 1 : 0) };
       const yer = heceYerleri(sözcük.map((h) => h.kod)).findLast((i) => ara + genişlik(sözcük.slice(0, i)) + tire.en <= kalan);
       if (yer) {
         satır.push([...sözcük.slice(0, yer), tire]);
@@ -320,7 +320,7 @@ function defterSayfası(defter) {
   return s;
 }
 
-// Ömer Seyfettin (1884–1920), "Kaşağı". Kaynak: Vikikaynak.
+// Ömer Seyfettin (1884–1920), "Kaşağı". Kaynak: https://tr.wikisource.org/wiki/Kaşağı
 const KAŞAĞI = [
   'HIRIN avlusunda oynarken aşağıda, gümüş söğütler altında görünmeyen derenin hazin şırıltısını işitirdik. Evimiz iç çitin büyük kestane ağaçları arkasında kaybolmuş gibiydi. Annem, İstanbul’a gittiği için benden bir yaş küçük olan kardeşim Hasan’la artık Dadaruh’un yanından hiç ayrılmıyorduk. Bu, babamın seyisi, ihtiyar bir adamdı. Sabahleyin erkenden ahıra koşuyorduk. En sevdiğimiz şey atlardı. Dadaruh’la beraber onları suya götürmek, çıplak sırtlarına binmek, ne doyulmaz bir zevkti. Hasan korkar, yalnız binemezdi. Dadaruh onu kendi önüne alırdı. Torbalara arpa koymak, yemliklere ot doldurmak, gübreleri kaldırmak eğlenceli bir oyundan ziyade, bizim hoşumuza gidiyordu. Hele _tımar…_ Bu en zevkli şeydi. Dadaruh eline kaşağıyı alıp işe başladı mı, *tıpkı… tık… tık… tık… tıpkı bir saat gibi…* yerimde duramaz:',
   '— Ben de yapacağım! diye tuttururdum.',
@@ -341,7 +341,7 @@ function metinSayfası(defter) {
     y = paragraf(s, defter, m, 24, y, 312, i ? { girinti: 14 } : { içerlek: 42, kaç: 3 });
   });
   s.kutu(24, y + 14, 72, 1);
-  paragraf(s, defter, '*Kaşağı:* atların tüylerini temizlemeye yarayan, sacdan yapılmış, dişli alet.', 24, y + 18, 312);
+  paragraf(s, defter, '*Kaşağı:* atların tozunu, kirini, dökülen kılını almaya yarayan dişli demir tarak.', 24, y + 18, 312);
   return s;
 }
 

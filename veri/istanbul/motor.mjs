@@ -2,7 +2,7 @@
 // baskı" gibi çizer. Kurallar Mürekkep makinesininkiyle aynıdır: yalnız 32 bit işaretli tam
 // sayı; kesirler 16.16; mf(x,y) = (x*y)>>16 tek 64 bitlik işlemdir. Kayan nokta yoktur.
 // Dosya, Kalem'e satır satır çevrilebilsin diye bilerek sade yazılmıştır.
-import { ALFABE, SUTUN, DIZEK, HARITA, YAPILAR, CAMILER, KULELER, GEMILER, SURLAR, SEMTLER } from './dunya.mjs';
+import { ALFABE, SUTUN, DIZEK, HARITA, YAPILAR, CAMILER, KULELER, GEMILER, SURLAR, SEMTLER, UFUK } from './dunya.mjs';
 
 export const EN = 360, BOY = 512, SATIR = 12;
 export const E = new Int32Array(SATIR * BOY);            // ekran: 1 = mürekkep, düşük bit solda
@@ -194,10 +194,11 @@ function cokgen(n, des, kip) {
     f += B; k += 4; s += SATIR;
   }
 }
-function daire(x, y, r, des, kip) {
-  for (let i = 0; i < 24; i++) { PX[i] = x + ((mf(CK[i], r << 16) + 32768) >> 16); PY[i] = y - ((mf(SK[i], r << 16) + 32768) >> 16); }
+function elips(x, y, a, b, des, kip) {
+  for (let i = 0; i < 24; i++) { PX[i] = x + ((CK[i] * a + 32768) >> 16); PY[i] = y - ((SK[i] * b + 32768) >> 16); }
   cokgen(24, des, kip);
 }
+function daire(x, y, r, des, kip) { elips(x, y, r, r, des, kip); }
 function onden(n) {                                      // ekrandaki dönüş yönü: önü dönük mü?
   let a = 0;
   const x = PX[0], y = PY[0];
@@ -350,7 +351,7 @@ function cubuk(z0, z1, k) {                              // k nokta kalınlığ�
   p2(0, z1); p2(0, z0);
   for (let i = 0; i < k; i++) cizgi(PX[0] + i, PY[0], PX[1] + i, PY[1], -1);
 }
-const abide = 163840;                                    // anıtların büyütmesi: 2,5 (16.16)
+const abide = 209715;                                    // anıtların büyütmesi: 3,2 (16.16)
 function minare(h, serefe) {
   const r = k8(abide, 460), w = boy(r * 2), kul = k8(h, 205);
   let z, i, rr = r;
@@ -437,7 +438,7 @@ function ev(be, b) {                                     // be: görüşe göre 
     }
   }
   for (let i = 0; i < 4; i++) {                          // kırma çatı
-    const s = i < 2 ? 1 : -1, t = pk < 10 ? 7 : evTon(be + i * 16384) > 2 ? 5 : 3;
+    const s = i < 2 ? 1 : -1, g = evTon(be + i * 16384) > 2, t = pk < 10 ? (g ? 7 : 0) : g ? 5 : 3;
     np = 0;
     if (i & 1) { p3(-r * s, 0, c); p3(r * s, 0, c); p3(L * s, W * s, h); p3(-L * s, W * s, h); }
     else { p3(r * s, 0, c); p3(L * s, -W * s, h); p3(L * s, W * s, h); }
@@ -605,7 +606,7 @@ export function dunyaKur() {
   HIL[HUCRE * 5] = nn;
   damgalar();
   bulutlar();
-  for (i = 0; i < SN; i++) SUH[i] = karma(i * 40503 + 11);
+  suKur();
   E.fill(0);
 }
 export function sayilar() { return { nesne: nn, yapi: yn, damga: dn }; }
@@ -666,64 +667,89 @@ function ufki(y, a, b) {                                 // ufka koşut çizgi: 
   }
 }
 const BAZ = [62000, 5000, 17000, 29000, 38500, 51000], BYK = [150, 95, 165, 110, 175, 90]; // bulutların yönü, yüksekliği
+function yonden(a) { return ((a << 16 >> 16) * S.odak >> 8) * 402 >> 14; } // yön farkı -> yatay nokta
 function gok() {
   E.fill(0);
-  let e = 78, k = 0, a, x, y, h;
-  for (; e < 520; k++) {                                 // yukarı çıktıkça sıklaşan, uzayan çizgiler
-    h = karma(k * 71 + 3);
+  const kay = yonden(S.yon);
+  let e = 66, k = 0, a, x, y, h, g;
+  for (; e < 540; k++) {                                 // yukarı çıktıkça sıklaşan çizgiler; boşluklar çapraz ışık yolları olur
     y = ufkY - e;
-    if (y > -60 && y < BOY + 60) for (x = -(h & 63); x < EN;) {
-      const n = 16 + ((h >> 6) & 63) + e, g = 3 + ((h >> 12) & 15) + (e < 200 ? (200 - e) >> 2 : 0);
+    h = karma(k * 71 + 3);
+    g = e < 260 ? (300 - e) >> 1 : 20 - (e >> 5);
+    if (g < 5) g = 5;
+    const p = e < 260 ? 240 : 190 + (h & 63);
+    if (y > -60 && y < BOY + 60) for (x = -((kay + k * 31 + (h >> 8 & 31)) % p + p) % p; x < EN; x += p) {
       a = x < 0 ? 0 : x;
-      ufki((y << 16) + 32768 + ufkE * (a - 180), a, x + n < EN ? x + n : EN - 1);
-      x += n + g; h = karma(h + x);
+      ufki((y << 16) + 32768 + ufkE * (a - 180), a, x + p - g < EN ? x + p - g : EN - 1);
+      if (e > 390 && k & 1) ufki((y + 1 << 16) + 32768 + ufkE * (a + 8 - 180), a + 8, x + p - g - 30 < EN ? x + p - g - 30 : EN - 1);
     }
-    e += 12 - (e >> 5) > 4 ? 12 - (e >> 5) : 4;
+    e += e < 160 ? 11 : e < 300 ? 9 : e < 400 ? 7 : 6;
   }
   a = (GUN - S.yon) << 16 >> 16;                         // güneş
   gunX = -9999;
   if (a > -9000 && a < 9000) {
     gunX = 180 + bol(bol(sn(a) << 8, ks(a) >> 8) * S.odak >> 4, 4096);
-    y = ufkY + ((ufkE * (gunX - 180)) >> 16) - (S.odak * 78 >> 8);
-    daire(gunX, y, 40, 0, 1); daire(gunX, y, 17, 0, 0);
-    for (k = 0; k < 24; k++) {
-      h = k & 1 ? 29 : 38;
-      cizgi(gunX + (CK[k] * 22 >> 16), y - (SK[k] * 22 >> 16), gunX + (CK[k] * h >> 16), y - (SK[k] * h >> 16), -1);
+    y = ufkY + ((ufkE * (gunX - 180)) >> 16) - (S.odak * 70 >> 8);
+    daire(gunX, y, 62, 0, 1);
+    for (k = 0; k < 48; k++) {
+      h = karma(k) & 7;
+      const u = ks(k * 1365), v = sn(k * 1365), r = k & 1 ? 36 + h : k & 2 ? 50 + h : 74 + h * 2;
+      cizgi(gunX + (u * 29 >> 16), y - (v * 29 >> 16), gunX + (u * r >> 16), y - (v * r >> 16), k & 1 ? 0x55555555 : -1);
     }
+    daire(gunX, y, 24, 0, 0); daire(gunX, y, 21, 0, 0);
   }
   for (k = 0; k < BN; k++) {                             // bulutlar yavaşça kayar
     a = (BAZ[k] + (S.zaman >> 2) - S.yon) << 16 >> 16;
     if (a < -13000 || a > 13000) continue;
-    x = (a * S.odak >> 8) * 402 >> 14; y = BYK[k];
+    x = yonden(a); y = BYK[k];
     bulut(k, 70 + (x * kR + y * sR >> 16), ufkY - 60 - (x * sR + y * kR >> 16));
   }
   ufki((ufkY << 16) + 32768 - ufkE * 180, 0, EN - 1);
+  for (k = 0; k < UFUK.length; k += 2) {                 // ufkun ardı: Adalar, Yalova sırtları, Uludağ
+    h = rk(UFUK, k + 1);
+    x = 180 + yonden((rk(UFUK, k) << 8) + 24000 - S.yon); y = ufkY + (ufkE * (x - 180) >> 16) - h;
+    if ((h || g > 0) && x > -99 && x < EN + 99) cizgi(a, e, x, y, k > 21 ? 0x55555555 : -1);
+    a = x; e = y; g = h;
+  }
 }
 
 // ================================================================ su
-// Dalgacıklar altı düzeyli, kendini yineleyen nokta bulutlarıdır: dünyaya sabittirler, böylece
-// uçarken altımızdan akarlar; her düzey kendi uzaklık kuşağında görünür.
-const SN = 440, SUH = new Int32Array(SN);
+// Dalgacıklar, kendini yineleyen nokta bulutlarıdır: dünyaya sabittirler, böylece uçarken
+// altımızdan akarlar. Her kat kendi uzaklık kuşağında görünür. Noktalar titrek bir ızgarada
+// durur; ızgaraya yayılan ağır dalga (SUL) suyu durgun ve çırpıntılı yamalara böler.
+const SK_ = 22, SN = SK_ * SK_, SUX = new Int32Array(SN), SUY = new Int32Array(SN), SUL = new Int32Array(SN);
+const KAT = [8, 9, 9, 10, 10, 11, 12, 13];
+function suKur() {
+  for (let k = 0; k < SN; k++) {
+    const h = karma(k * 40503 + 11), u = k % SK_, v = bol(k, SK_);
+    SUX[k] = bol((u << 16) + (h & 65535), SK_); SUY[k] = bol((v << 16) + (h >>> 16), SK_);
+    const a = sn(bol(u * 2 + v << 16, SK_)) + sn(bol(u - v * 3 << 16, SK_) + 9000) + (sn(bol(u * 3 + v * 2 << 16, SK_) + 30000) >> 1);
+    SUL[k] = a < -50000 ? 0 : a < 0 ? 1 : a < 60000 ? 2 : 3;
+  }
+}
 function su() {
-  for (let L = 0; L < 6; L++) {
-    const b = 8 + L, mk = (1 << (b + 16)) - 1, uz = 1 << (b + 15), yk = uz >> 2;
+  for (let L = 0; L < 8; L++) {
+    const b = KAT[L], mk = (1 << (b + 16)) - 1, uz = 1 << (b + 15), yk = uz >> 2;
     const kx = (L * 9973 << b) - S.x, ky = (L * 7919 << b) - S.y;
     for (let k = 0; k < SN; k++) {
-      const h = SUH[k], x = (((h & 65535) << b) + kx & mk) - uz, y = (((h >>> 16) << b) + ky & mk) - uz;
-      const z = mf(x, sY) + mf(y, kY);
-      if (z < yk || z > uz || mutlak(mf(x, kY) - mf(y, sY)) > mf(z, kX)) continue;
-      donus(S.x + x, S.y + y, 0); izdus();
+      const s = SUL[k];
+      if (!s) continue;
+      const x = (SUX[k] << b) + kx & mk, y = (SUY[k] << b) + ky & mk, X = x - uz, Y0 = y - uz;
+      const z = mf(X, sY) + mf(Y0, kY);
+      if (z < yk || z > uz || mutlak(mf(X, kY) - mf(Y0, sY)) > mf(z, kX)) continue;
+      donus(S.x + X, S.y + Y0, 0); izdus();
       if (SY >= BOY) continue;
-      let l = mf(mf(OL, (4 + (k & 7)) << (b + 7)), 44000 + (sn(S.zaman * 300 + k * 5309) >> 2)) >> 16;
+      let l = mf(mf(OL, (2 + s * 2 + (k & 3)) << (b + 7)), 44000 + (sn(S.zaman * 300 + k * 5309) >> 2)) >> 16;
       const g = mutlak(SX - gunX);
-      if (k & 7 && g < 16 + (SY - ufkY >> 2)) l = g & 1 ? 0 : l >> 2; // güneş yolu: çizgiler seyrelir
+      if (k & 7 && g < 12 + (SY - ufkY >> 2)) l = g & 1 ? 0 : l >> 2; // güneş yolu: çizgiler seyrelir
       if (l < 1) { if (k & 1) yaz(SY, SX, SX, -1); continue; }
-      if (l > 24) l = 24;
+      if (l > 30) l = 30;
       const Y = (SY << 16) + 32768, e = ufkE;
-      if (l < 8) { ufki(Y - e * l, SX - l, SX + l); continue; }
+      if (l < 6) { ufki(Y - e * l, SX - l, SX + l); continue; }
       ufki(Y - e * (l - 3), SX - l + 3, SX + l - 3);     // yakın dalga: uçları yukarı kıvrık mercek
-      ufki(Y + 65536 - e * (l >> 1), SX - (l >> 1), SX + (l >> 1));
       ufki(Y - 65536 - e * l, SX - l, SX - l + 2); ufki(Y - 65536 + e * (l - 2), SX + l - 2, SX + l);
+      if (s > 1) ufki(Y + 65536 - e * (l >> 1), SX - (l >> 1), SX + (l >> 1) + s);
+      if (s > 2 && l > 14) ufki(Y + 131072 - e * (l >> 2), SX - (l >> 2), SX + (l >> 2));
     }
   }
 }
@@ -1089,16 +1115,16 @@ function martilar() {
 // Kanat modeli metre cinsinden (sağa x, ileri y, yukarı z); sol kanat aynadır. Aynı model hem
 // arkadan (kip 1) hem de Hezarfen'in gözünden (kip 0) çizilir; yalnız bakış yeri değişir.
 export const H = { yat: 0, burun: 0, esneme: 0, kip: 1 };
-let hU = 0, hY = 0, hZ = 0, hO = 0, hS = 0, hK = 0;
+let hU = 0, hY = 0, hZ = 0, hO = 0, hS = 0, hK = 0, hB = 0;
 function h3(x, y, z) {                                   // yerel nokta -> PX,PY
-  const X = mf(x, hK) + mf(z, hS), Z = mf(z, hK) - mf(x, hS) + mf(y, H.burun) + hZ;
+  const X = mf(x, hK) + mf(z, hS), Z = mf(z, hK) - mf(x, hS) + mf(y, hB) + hZ;
   let d = hU + y;
   if (d < 16000) d = 16000;
   const o = bol(hO << 20, d >> 4) << 8;                  // nokta / metre
   PX[np] = 180 + (mf(X, o) >> 16); PY[np] = hY - (mf(Z, o) >> 16); np++;
 }
-const TU = [0, 156, 235, 258], TV = [117, 256, 180, 50]; // tüyün yarı biçimi: boyuna, enine (1/256)
-function tuy(s, x, y, z, a, uz, en, t) {                 // tüy: dipten uca, a yönünde (0 dışa, 16384 geriye)
+const TU = [0, 150, 232, 258], TV = [130, 256, 176, 40]; // tüyün yarı biçimi: boyuna, enine (1/256)
+function tuy(s, x, y, z, a, uz, en, t, kip) {            // tüy: dipten uca, a yönünde (0 dışa, 16384 geriye)
   const c = ks(a), n = -sn(a);
   np = 0;
   for (let i = 0; i < 8; i++) {
@@ -1106,30 +1132,127 @@ function tuy(s, x, y, z, a, uz, en, t) {                 // tüy: dipten uca, a 
     h3(s * (x + mf(u, c) - mf(v, n)), y + mf(u, n) + mf(v, c), z + mf(mf(u, u), H.esneme) - mf(u, 5000));
   }
   const ax = (PX[0] + PX[7]) >> 1, ay = (PY[0] + PY[7]) >> 1, bx = (PX[3] + PX[4]) >> 1, by = (PY[3] + PY[4]) >> 1;
-  cokgen(8, yonBul(bx - ax << 6, ay - by << 6) * 8 + t, 0);
-  if (mutlak(bx - ax) + mutlak(by - ay) > 30) cizgi(ax, ay, bx, by, -1);
+  cokgen(8, yonBul(bx - ax << 6, ay - by << 6) * 8 + t, kip);
+  if (t && mutlak(bx - ax) + mutlak(by - ay) > 24) cizgi(ax, ay, bx, by, -1);
+}
+// Kanat iskeleti: omuz, dirsek, bilek, uç (x, y, z; 1/64 m)
+const ISKELET = [12, 6, 4, 62, 34, 14, 112, 46, 24, 196, 22, 32];
+function kemik(u, k) {                                   // iskelet üzerinde 0..768 arası yer
+  const i = u >> 8 > 2 ? 2 : u >> 8, a = ISKELET[i * 3 + k], b = ISKELET[i * 3 + 3 + k];
+  return (a << 10) + (b - a) * (u - (i << 8)) * 4;
+}
+function sira(s, n, u0, u1, a0, a1, b0, b1, en, t, kip) { // bir sıra tüy: iskeletin u0..u1 arası
+  for (let i = n; i >= 0; i--) {
+    const u = u0 + bol((u1 - u0) * i, n), z = H.esneme * (u >> 7);
+    tuy(s, kemik(u, 0), kemik(u, 1) - 3000, kemik(u, 2) + z, a0 + bol((a1 - a0) * i, n), b0 + bol((b1 - b0) * i, n), en, t, kip);
+  }
+}
+function kiris(s, i, e) { h3(s * kemik(i << 8, 0), kemik(i << 8, 1) + e, kemik(i << 8, 2) + H.esneme * i * 2); }
+// Kulenin şerefe korkuluğu: Hezarfen üstünde durur. y: üst kenarın orta satırı
+function yay(y, k, n) {                                  // kubbe biçimli yay: ortada yüksek, yanlarda alçak
+  np = 0;
+  for (let i = -n; i <= n; i++) { PX[np] = 180 + i * 40; PY[np++] = y + (i * i * k >> 4); }
+}
+export function korkuluk(y) {
+  yay(y, 14, 6); PX[np] = 420; PY[np++] = 640; PX[np] = -60; PY[np++] = 640; cokgen(np, 0, 3);       // üst taşlar, güneşte
+  for (let i = -6; i < 7; i++) cizgi(180 + i * 34, y + (i * i * 11 >> 4), 180 + i * 41, y + 17 + (i * i * 20 >> 4), -1);
+  yay(y + 17, 18, 6); PX[np] = 420; PY[np++] = 640; PX[np] = -60; PY[np++] = 640; cokgen(np, 8 * 6 + 5, 0); // iç yüz, gölgede
+  for (let k = 1; k < 4; k++) {                          // taş sıraları
+    yay(y + 17 + k * 24, 18 + k * 2, 6);
+    for (let i = 1; i < 13; i++) { cizgi(PX[i - 1], PY[i - 1], PX[i], PY[i], -1); cizgi(PX[i - 1], PY[i - 1] + 1, PX[i], PY[i] + 1, -1); }
+    for (let i = k & 1; i < 13; i += 2) for (let q = 0; q < 2; q++) cizgi(PX[i] + q, PY[i] - 24, PX[i] + q, PY[i], -1);
+  }
 }
 function kanatlar() {
-  const e = H.esneme * 3, d = sn(S.zaman * 900) >> 4;
+  const d = sn(S.zaman * 900) >> 4;
   let i, s;
   hS = sn(H.yat); hK = ks(H.yat); hO = S.odak; hY = S.cy;
-  if (H.kip) { hU = 14 << 16; hZ = -330000; } else { hU = 105000; hZ = -60000; hO = 170; hY += 70; }
+  if (H.kip) { hU = 13 << 16; hZ = -340000; hB = 24000 + H.burun; } else { hU = 105000; hZ = -60000; hO = 170; hY += 150; hB = H.burun; }
   for (s = -1; s < 2; s += 2) {
-    for (i = 0; i < 7; i++) tuy(s, 112000 + i * 21000, 36000 - i * 2600, 20000 + e + i * 1500, 15000 - i * 2100, 112000 + i * (13 - i) * 900, 9600, i & 1 ? 2 : 1); // uç tüyleri
-    for (i = 5; i >= 0; i--) tuy(s, 20000 + i * 17500, 12000 + i * 4200, 6000 + i * 2600, 16900 - i * 260, i ? 98000 : 82000, 11000, i & 1 ? 1 : 2);                // kol tüyleri
-    for (i = 6; i >= 0; i--) tuy(s, 24000 + i * 24000, 20000 + (i < 5 ? i * 4200 : 21000 - i * 500), 8000 + i * 3000, 16000 - i * 900, 44000, 13500, 4);          // örtü tüyleri
-    np = 0;                                              // kol kemiği
-    h3(s * 14000, 14000, 5000); h3(s * 112000, 44000, 22000 + e); h3(s * 236000, 30000, 30000 + e); h3(s * 236000, 25000, 30000 + e); h3(s * 112000, 34000, 20000 + e); h3(s * 14000, 6000, 5000);
-    cokgen(6, 7, 1);
+    sira(s, 8, 470, 768, 14500, -1500, 100000, 128000, 9500, 4, 3); // uç telekleri: koyu, parmak parmak
+    sira(s, 9, 20, 480, 17200, 15000, 84000, 104000, 10500, 3, 3);  // kol telekleri
+    sira(s, 11, 30, 740, 17400, 5200, 52000, 62000, 10500, 1, 0);   // büyük örtü tüyleri
+    sira(s, 11, 10, 700, 17000, 8000, 25000, 30000, 9500, 0, 0);    // küçük örtü tüyleri
+    for (i = 0; i < 3; i++) {                            // ön kiriş, üstünde beyaz bir ışık çizgisi
+      np = 0; kiris(s, i, 8000); kiris(s, i + 1, 8000); kiris(s, i + 1, 0); kiris(s, i, 0); cokgen(4, 0, 1);
+    }
+    for (i = 0; i < 3; i++) {
+      np = 0; kiris(s, i, 3500); kiris(s, i + 1, 3500); kiris(s, i + 1, i > 1 ? 1000 : -5000); kiris(s, i, -5000);
+      cokgen(4, 7, 1);
+    }
   }
   if (!H.kip) return;
-  np = 0; h3(-9000, -92000, -2000); h3(9000, -92000, -2000); h3(8000, -128000, -9000); h3(-8000, -128000, -9000); cokgen(4, 7, 1); // çizmeler
-  np = 0; h3(-15000, -30000, 0); h3(15000, -30000, 0); h3(25000 + d, -104000, -3000); h3(9000, -112000, -3000 - d); h3(-10000, -106000, -3000 + d); h3(-25000 + d, -110000, -3000); cokgen(6, 68, 0); // kaftan
-  np = 0; h3(-19000, 16000, 6000); h3(19000, 16000, 6000); h3(15000, -34000, 2000); h3(-15000, -34000, 2000); cokgen(4, 69, 0);
-  np = 0; h3(0, 26000, 12000);
-  const x = PX[0], y = PY[0], r = hO * 16 >> 10;         // sarık
-  daire(x, y, r, 0, 0); cizgi(x - r + 1, y + 1, x + r - 2, y - 2, -1); cizgi(x - r + 2, y + 3, x + r - 1, y, -1);
+  const g = (a, b, c, e, y0, y1, des, kip) => { np = 0; h3(a, y0, y0 >> 5); h3(b, y0, y0 >> 5); h3(e, y1, y1 >> 5); h3(c, y1, y1 >> 5); cokgen(4, des, kip); };
+  for (s = -1; s < 2; s += 2) {
+    g(s * 2000, s * 14000, s * 3500, s * 16000, -88000, -118000, 7, 1);                          // çizmeler
+    np = 0; h3(s * 12000, 15000, 7000); h3(s * 60000, 33000, 13000); h3(s * 60000, 25000, 12000); h3(s * 13000, 3000, 6000); cokgen(4, 0, 0); // kolluk
+    np = 0; h3(s * 58000, 35000, 14000); h3(s * 68000, 37000, 14000); h3(s * 68000, 25000, 14000); h3(s * 58000, 24000, 14000); cokgen(4, 7, 1); // el
+  }
+  g(-13000, -3000, d - 36000, d - 12000, -28000, -93000, 65, 0);                                 // kaftanın üç eteği
+  g(3000, 13000, d + 12000, d + 35000, -28000, -96000, 66, 0);
+  g(-5000, 5000, -d - 13000, -d + 14000, -28000, -101000, 0, 0);
+  g(-18500, 18500, -11500, 11500, 15000, -22000, 66, 0);                                          // sırt, çapraz kayışlar, kuşak
+  np = 0; h3(-15000, 14000, 0); h3(9000, -20000, 0); h3(15000, 14000, 0); h3(-9000, -20000, 0);
+  for (i = 0; i < 2; i++) { cizgi(PX[0] + i, PY[0], PX[1] + i, PY[1], -1); cizgi(PX[2] + i, PY[2], PX[3] + i, PY[3], -1); }
+  g(-12500, 12500, -12500, 12500, -20000, -30000, 7, 1);
+  np = 0; h3(0, 25000, 0); h3(0, 34000, 3000); h3(0, 45500, 3000);                               // ense, sarık, kavuk
+  const o = hO * 5042 >> 16, x = PX[1], y = PY[1], X = PX[2], Y = PY[2], e = PX[0], f = PY[0];   // o: nokta / m
+  elips(x, y - 1, o * 23 >> 6, o * 18 >> 6, 0, 1);
+  daire(e, f, o * 9 >> 6, 70, 0); daire(X, Y, o * 11 >> 6, 69, 0);
+  elips(x, y, o * 17 >> 6, o * 11 >> 6, 0, 0);
+  for (i = -1; i < 2; i++) cizgi(x - (o * (12 - i * 2) >> 6), y + (o * (4 + i * 6) >> 6), x + (o * (10 + i * 3) >> 6), y + (o * (i * 7 - 5) >> 6), -1);
+}
+
+// ================================================================ başlık
+// HEZARFEN: göğe gerilmiş bir şerit üstünde oyma büyük harfler. Harfler vuruşlardan oluşur:
+// 0 dik gövde (x, yarı kalınlık), 1 ucu tırnaklı kol (x0, x1, y), 2 eğik gövde (üst x, alt x, yarı
+// kalınlık), 3 karın (x, en, boy), 4 yarım eğik bacak, 5 düz ayak (x0, x1, y)
+const HARFLER = ['#,(##D(#$,D;', '#,(#$,C%$,=;$,EQ', '%D+)$E&%$)IQ', '%8*%%8F)(.AB($0P(<NP', "#,(#&,=>'7E)(@MP", '#,(#$,C%$,=;', '#*%##H%#%+G)'];
+let hX = 0;
+function n2(a, b) { PX[np] = hX + (a * 13 >> 4); PY[np++] = hY + (b * 13 >> 4); }
+function dort(a, b, c, d, y0, y1, ton) { np = 0; n2(a, y0); n2(b, y0); n2(d, y1); n2(c, y1); cokgen(4, ton, 1); }
+function vurus(t, a, b, c) {
+  let i, k;
+  if (t === 0) {
+    np = 0; n2(a - b - 4, 0); n2(a + b + 4, 0); n2(a + b, 3); n2(a + b, 45); n2(a + b + 4, 48); n2(a - b - 4, 48); n2(a - b, 45); n2(a - b, 3);
+    cokgen(8, 7, 1);
+    if (b > 3) dort(a - 3, a - 1, a - 3, a - 1, 4, 44, 0);
+  } else if (t === 1) {
+    dort(a, b, a, b, c - 2, c + 1, 7);
+    k = b > a ? -7 : 7;
+    np = 0; n2(b, c < 9 ? 0 : c - 9); n2(b, c > 39 ? 48 : c + 9); n2(b + k, c); cokgen(3, 7, 1);
+  } else if (t === 2) {
+    dort(a - c, a + c, b - c, b + c, 0, 48, 7);
+    if (c > 3) { k = bol((b - a) * 4, 48); dort(a - 3 + k, a - 1 + k, b - 3 - k, b - 1 - k, 4, 44, 0); }
+  } else if (t === 3) for (k = 0; k < 2; k++) {
+    np = 0;
+    for (i = 6; i >= -6; i--) n2(a + ((b - k * 10) * CK[i < 0 ? -i : i] >> 16), (c >> 1) - ((c >> 1) - k * 3) * (i < 0 ? -SK[-i] : SK[i]) / 65536 | 0);
+    cokgen(13, k ? 0 : 7, 1);
+  } else if (t === 4) dort(a - c, a + c, b - c, b + c, 26, 48, 7);
+  else dort(a, b, a, b, c, c + 3, 7);
+}
+export function baslik(y) {
+  let i, k;
+  for (i = -1; i < 2; i += 2) {                          // şeridin arkaya kıvrılan uçları
+    const u = 180 + i * 176, v = 180 + i * 128, w = 180 + i * 150;
+    np = 0; PX[0] = u; PY[0] = y + 26; PX[1] = v; PY[1] = y + 20; PX[2] = v; PY[2] = y + 74; PX[3] = u; PY[3] = y + 80; PX[4] = u - i * 14; PY[4] = y + 53;
+    cokgen(5, 66, 3);
+    np = 3; PX[0] = w; PY[0] = y + 62; PX[1] = v; PY[1] = y + 61; PX[2] = v; PY[2] = y + 74; cokgen(3, 7, 1);
+  }
+  for (i = -5; i < 5; i++) {                             // kubbe gibi hafif bombeli gövde
+    const a = 180 + i * 30, p = y + (i * i * 9 >> 4), q = y + ((i + 1) * (i + 1) * 9 >> 4);
+    PX[0] = a; PY[0] = p; PX[1] = a + 30; PY[1] = q; PX[2] = a + 30; PY[2] = q + 50; PX[3] = a; PY[3] = p + 50; cokgen(4, 0, 1);
+    for (k = 0; k < 4; k++) { const o = k < 2 ? k * 3 : 44 + k * 2 + (k & 1); cizgi(a, p + o, a + 30, q + o, -1); }
+  }
+  cizgi(30, y + 14, 30, y + 64, -1); cizgi(330, y + 14, 330, y + 64, -1);
+  hX = 38;
+  for (i = 0; i < 8; i++) {                              // H E Z A R F E N
+    const s = HARFLER[i === 6 ? 1 : i === 7 ? 6 : i], g = hX + 16 - 180;
+    hY = y + 6 + (g * g * 9 >> 4) / 900 | 0;
+    for (k = 0; k < s.length; k += 4) vurus(rk(s, k), rk(s, k + 1), rk(s, k + 2), rk(s, k + 3));
+    hX += i === 5 ? 31 : i === 1 || i === 6 ? 34 : 37;
+  }
 }
 
 // ---- sınama için içeriye kapılar
-export const ic = { cami, kule, kamera, isik, ev, cerceve, daire, bulut, damga, gemi };
+export const ic = { cami, kule, kamera, isik, ev, cerceve, daire, bulut, damga, gemi, kanatlar, korkuluk, cokgen, PX, PY, baslik };

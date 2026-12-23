@@ -1,0 +1,123 @@
+# Matbaa: bu bilgisayarı yeniden basar.
+#
+# Kâğıdın ön yüzü dört yapraktır; üçü veri taşır, dördüncüsü eşliktir. Taşıdıkları, makinenin
+# açılış belleğidir: sıkıştırmayı açan küçük bir program, ardından sıkışmış hâlde derleyici ile
+# bütün kaynaklar. Matbaa bunu kâğıttan kopyalamaz, dolaptaki kaynaklardan baştan kurar. Hiçbir
+# dosya değişmemişse ortaya kâğıttan okunanın tıpkısı çıkar, bayt bayt.
+
+# Uzunluklar milimetrenin yüzde biri, YAPRAK_ARASI göze
+sabit KÂĞIT_ENİ = 21000, KÂĞIT_BOYU = 29700, ALT_KENAR = 600
+sabit GÖZE = 24, PUL_ENİ = 14, PUL_BOYU = 19, ONARIM = 64, YAPRAK_ARASI = 21
+
+# Kâğıdı okuyacak sayfanın adresi ve karekodu (her harfi beş nokta); araclar/adres.mjs yazar.
+sabit KAREKOD_ENİ = 25
+Adres = "ustaz34.github.io/murekkep"
+Karekod = "OCEIO1::;@MJG8GMBO9GM:J9G1JJ:@O;EJO0H820;67I=I8KNI>C1@K8<FC@330L4HIGMLINO08>4M;2G:9NG08:2MOK>:G12E21MB;N7MJ9G9MB6BB1JNO@O;02A"
+
+# ---------------------------------------------------------------- kurma
+
+# Verilen dosyaları, çalışan sistemden bağımsız tek bir program olarak (kod, veri, genel)
+# adreslerine göre derler. Hedefe kodun boyunu, verinin boyunu, sonra ikisini koyar. Derleyici
+# bu arada bildiği her şeyi unutur; işi bitince bütün değişkenler ve simgeler geri gelir.
+iş ayrı_derle(adlar, n, kod, veri, genel, hedef)
+    g = Genel * 4 - 0x40
+    s = Simge_sonu - SİMGELER
+    değişkenler = yer(g + s)
+    kopyala(değişkenler, 0x40, g)
+    kopyala(değişkenler + g, SİMGELER, s)
+    m = yer(0x20000)
+    p = m
+    döngü i = 0 .. n
+        d = dosya(adlar[i])
+        kopyala(p, d[D_METİN], d[D_BOY]); p += d[D_BOY]
+    b = yer(0x48000)
+    derleyici_kur(kod >> 2, veri, genel)
+    Kayma = b - kod
+    derle(m, p - m)
+    hedef[0] = Kod * 4 - kod
+    hedef[1] = Veri - veri
+    kopyala(hedef + 8, b, hedef[0])
+    kopyala(hedef + 8 + hedef[0], b + veri - kod, hedef[1])
+    kopyala(SİMGELER, değişkenler + g, s)
+    kopyala(0x40, değişkenler, g)
+    Boş = değişkenler
+
+# ---------------------------------------------------------------- baskı
+
+# Kâğıda bir damla basar; mürekkebini ekrandaki küçük kâğıda da ekler (orada 1 nokta 1 mm).
+iş damla(x, y, çap)
+    aygıt(5, x, y, çap)
+    p = Baskı + (y / 100 * 210 + x / 100) * 4
+    p[0] += çap * mutlak(çap)
+
+# Küçük kâğıdın bir satırını, üstüne düşen mürekkep kadar koyu gösterir.
+iş baskıyı_göster(y)
+    p = Baskı + y * 840
+    döngü x = 0 .. 210
+        ton(arada((p[x] - 1600) / 90, 0, 64))
+        nokta(75 + x, 36 + y)
+    ton(64)
+
+# Ekrandaki gibi bir resmin g × b noktasını "ara" aralıklarla (x, y)'den başlayarak basar.
+iş resmi_bas(resim, g, b, x, y, ara)
+    döngü j = 0 .. b
+        döngü i = 0 .. g
+            eğer resim{i >> 3} >> (i & 7) & 1: damla(x + i * ara, y + j * ara, ara * 11 / 8)
+        resim += ENİNE
+
+# Basılmakta olan yaprağın gözesi: çapı, sayfanın resmi o noktada ne kadar koyuysa o kadar.
+iş göze_bas(x, y)
+    eğer y != Baskı_sırası
+        Baskı_sırası = y
+        eğer değil (y & 3): baskıyı_göster((Kenar_y + y * GÖZE) / 100 - 1)
+        eğer değil (y & 15): kare()
+    koyuluk = Resim{y * Resim_eni + x}
+    damla(Kenar_x + x * GÖZE, Kenar_y + y * GÖZE, (18 + 17 * koyuluk / 255) * GÖZE / 28)
+iş işaret_bas(x, y, çap): damla(Kenar_x + x * GÖZE, Kenar_y + y * GÖZE, çap * GÖZE / 7)
+
+# Veriyi d yaprağa ve bir eşlik yaprağına böler, bir kâğıda ikişer ikişer basar. Üstlerindeki
+# resim R'dir: her göze için bir bayt koyuluk.
+iş yaprakları_bas(veri, uzun, tür, d, r)
+    Resim_eni = Yaprak_eni * 2 + YAPRAK_ARASI
+    sol = (KÂĞIT_ENİ - (Resim_eni - 1) * GÖZE) / 2
+    üst = KÂĞIT_BOYU - ALT_KENAR - (Yaprak_boyu * 2 + YAPRAK_ARASI) * GÖZE
+    döngü no = 0 .. d + (d > 1)
+        x = (no & 1) * (Yaprak_eni + YAPRAK_ARASI)
+        y = (no >> 1) * (Yaprak_boyu + YAPRAK_ARASI)
+        Kenar_x = sol + x * GÖZE
+        Kenar_y = üst + y * GÖZE
+        Resim = r + y * Resim_eni + x
+        yaprağı_hazırla(veri, uzun, tür, no, d, d > 1)
+        işaretleri_gez(işaret_bas)
+        gözeleri_gez(göze_bas)
+
+# Kâğıdın üstüne ne olduğunu, nasıl açılacağını yazar: insanlar için olan tek yer burasıdır.
+iş üstlüğü_bas(y)
+    Hedef = ARKA
+    sil()
+    hat("Bu kâğıt bir", 0, 76, 38)
+    resmi_bas(ARKA, EN, 110, 700, y, 16)
+    sil()
+    hat("bilgisayardır.", 0, 76, 38)
+    resmi_bas(ARKA, EN, 110, 6100, y, 16)
+    sil()
+    yazı(Defter, 0)
+    alt = paragraf("Karekodu telefonuna okut, açılan sayfadan bu kâğıdın fotoğrafını çek. Dört parçadan biri yitse de açılır.", 0, 0, 330)
+    yazı(Defter, KALIN)
+    konum(0, alt + 6); yaz_metin(Adres)
+    resmi_bas(ARKA, EN, alt + 30, 12600, y, 16)
+    sil()
+    döngü i = 0 .. KAREKOD_ENİ * KAREKOD_ENİ
+        eğer Karekod{i / 5} - '0' >> i % 5 & 1
+            kutu(i % KAREKOD_ENİ * 4, i / KAREKOD_ENİ * 4, 4, 4)
+    resmi_bas(ARKA, KAREKOD_ENİ * 4, KAREKOD_ENİ * 4, KÂĞIT_ENİ - 700 - KAREKOD_ENİ * 64, y, 16)
+    Hedef = EKRAN
+
+iş kâğıdı_aç()
+    Baskı = yer(210 * 298 * 4)
+    ton(64); kutu(78, 39, 210, 297)
+    ton(0); kutu(75, 36, 210, 297)
+    ton(64); çerçeve(74, 35, 212, 299)
+iş kâğıdı_çıkar()
+    döngü y = 0 .. 297: baskıyı_göster(y)
+    aygıt(5, KÂĞIT_ENİ, KÂĞIT_BOYU, 0)

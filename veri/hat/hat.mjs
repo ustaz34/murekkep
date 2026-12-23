@@ -6,7 +6,7 @@
 // gibi ince yazar. Kalınlık ve incelik harflerde yazılı değildir, kalemden doğar.
 //
 // Makinedeki karşılığı kaynak/hat.kalem'dir; ikisi nokta nokta aynı yazar. Bu yüzden burada da
-// yalnızca 32 bitlik tam sayı vardır; tek ayrıcalık makinenin 64 bit ara değerli komutu olan
+// yalnızca 32 bitlik tam sayı vardır; tek ayrıcalık, makinenin 64 bit ara değerli komutu olan
 // carp16'dır. Bölme sıfıra doğru keser, sağa kaydırma işareti korur. Uzunluk birimi 1/256
 // noktadır (256 = bir nokta); y aşağı doğru artar.
 
@@ -188,10 +188,9 @@ function harfiYaz(kod, x, y, sagX, yukY) {
   return en;
 }
 
-// Ucun kalınlığı: ucun doğrultusunda çekilen kıl çizgi her sütunda tam 1 (iri yazıda 2, 3 ...)
-// nokta tutsun; ne kopsun ne kabarsın.
-function kalinlik(iz, s, c) {
-  const k = (iz + 2) / 5 | 0;
+// Ucun kalınlığı: ucun doğrultusunda çekilen kıl çizgi her sütunda tam k nokta tutsun; ne kopsun
+// ne kabarsın. Olağan yazıda k = 1'dir, uç büyüdükçe ağır ağır artar.
+function kalinlik(k, s, c) {
   return Math.imul(k < 1 ? 1 : k, c > s ? c : s) >> 6;
 }
 
@@ -201,7 +200,7 @@ export function hatUcu(boyut, aci = 0) {
   const a = aci || 40, s = sinus(a), c = sinus(90 + a);
   let iz = ((boyut << 1) + 7) / 14 | 0;
   if (iz < 2) iz = 2;
-  const t = kalinlik(iz, s, c);
+  const t = kalinlik((iz + 2) / 5 | 0, s, c);
   return (((iz << 14) - (Math.imul(t, s + (Math.imul(c, EGIM) >> 6)) >> 8)) << 8) / (c - (Math.imul(s, EGIM) >> 6)) | 0;
 }
 
@@ -219,7 +218,7 @@ export function hatUcu(boyut, aci = 0) {
 export function hatCiz(tuval, metin, x, y, boyut, uc = 0, aci = 0, ilerleme = -1, once = 0) {
   const m = typeof metin === 'string' ? kodla(metin) : metin;
   const b = boyut < 0 ? -boyut : boyut, a = aci || 40, s = sinus(a), c = sinus(90 + a), w = uc || hatUcu(b, a);
-  const t = kalinlik(Math.imul(w, c) >> 22, s, c);
+  const t = kalinlik(((Math.imul(w, c) >> 21) + 5) / 10 | 0, s, c);
   T = tuval;
   ux = Math.imul(w, c) >> 15; uy = -(Math.imul(w, s) >> 15);
   vx = Math.imul(t, s) >> 15; vy = Math.imul(t, c) >> 15;
@@ -235,7 +234,7 @@ export function hatCiz(tuval, metin, x, y, boyut, uc = 0, aci = 0, ilerleme = -1
     const en = harfiYaz(m[i], (hx + 128) & -256, hy, 0, 0);
     hx += Math.imul(en, olcek) >> 8;
   }
-  return { x: kx >> 8, y: ky >> 8, hava: hava >> 8, sure: (sure + 255) >> 8, en: (hx >> 8) - x, bitti: sure < son };
+  return { x: kx >> 8, y: ky >> 8, hava: (hava + 255) >> 8, sure: (sure + 255) >> 8, en: (hx >> 8) - x, bitti: sure < son };
 }
 
 // Hiçbir şey boyamadan ölçer: { en, sure }

@@ -10,7 +10,7 @@ import numpy as np
 from .araclar import F, bulut, ince_gürültü, üreteç, yumuşak_basamak
 from .kagit import ADIM, ızgara_mm
 
-KAHVE = np.array([0.27, 0.57, 1.0], F)       # sulu kahvenin R, G, B soğurma oranı
+KAHVE = np.array([0.36, 0.64, 1.0], F)       # sulu kahvenin R, G, B soğurma oranı
 
 
 # ---------------------------------------------------------------- kahve
@@ -333,7 +333,7 @@ def yırtık(kâğıt, doku, yüzey, rng, güç=1.0, köşe=None, parça="kose")
     sağ, alt = köşe in (1, 2), köşe in (2, 3)
     X = kâğıt.en - x if sağ else x                                # köşeye göre içeri uzaklıklar
     Y = kâğıt.boy - y if alt else y
-    iri = bulut(rng, H, W, 320, 3, 0.45)
+    iri = _iri_bulut(rng, (H, W), 32, 3, 0.45)
     ince = bulut(rng, H, W, 16, 4, 0.75)
     if parça == "ceyrek":
         ax, ay = kâğıt.en / 2 + rng.normal(0, 1.5), kâğıt.boy / 2 + rng.normal(0, 1.5)
@@ -341,14 +341,14 @@ def yırtık(kâğıt, doku, yüzey, rng, güç=1.0, köşe=None, parça="kose")
         p, q = X - ax, Y - ay
         k = 7.0
         s = np.maximum(p, q) + np.maximum(k - np.abs(p - q), 0) ** 2 / (4 * k)
-        s = s + 2.0 * iri + 0.22 * ince
+        s = s + 1.3 * güç * iri + 0.22 * ince
     else:
         a, b = rng.uniform(32, 60) * (0.6 + 0.5 * güç), rng.uniform(32, 60) * (0.6 + 0.5 * güç)
         s = (X / a + Y / b - 1) * a * b / np.hypot(a, b) + 2.6 * iri + 0.22 * ince
     s = s.astype(F)
     kâğıt.maske = s if kâğıt.maske is None else np.minimum(kâğıt.maske, s)
     # yırtık boyunca yüz soyulur, kâğıdın içi görünür: beyaz, pürüzlü şerit
-    şerit = np.clip(0.55 + 0.75 * bulut(rng, H, W, 90, 3, 0.6), 0.05, 2.8)
+    şerit = np.clip(0.55 + 0.75 * _iri_bulut(rng, (H, W), 9, 3, 0.6), 0.05, 2.8)
     öz = yumuşak_basamak(0.12, -0.12, s - şerit + 0.10 * ince).astype(F)
     açık = np.array([0.90, 0.895, 0.885], F) * (0.94 + 0.05 * ince_gürültü(rng, H, W, 0.8))[..., None]
     kâğıt.renk[:] = kâğıt.renk * (1 - öz[..., None]) + açık * öz[..., None]
