@@ -14,4 +14,7 @@ jobs:
       # Bunlar kurulu değilse okuyucunun, x86-64'ün ve Lua'nın sınamaları atlanır.
       - run: sudo apt-get update && sudo apt-get install -y nasm lua5.4
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - run: npm test
+      # Geçici: bu dalda koşu yarıda kesiliyor; nedenini görmek için bellek ve süreçler yazılır.
+      - run: |
+          (while sleep 3; do echo "@ $(date +%T) bellek $(free -m | awk 'NR==2 {print $3, "/", $2}') yük $(cut -d' ' -f1 /proc/loadavg)"; ps -eo rss,etimes,args --sort=-rss | sed -n 2,6p | cut -c1-110 | sed 's/^/@   /'; done) &
+          npm test
