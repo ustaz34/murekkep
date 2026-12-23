@@ -2,14 +2,17 @@
 //
 // İki adımdır. Önce kâğıt (kapaktaki ya da fotoğraftaki yapraklar) uçup makinenin ekranının
 // yerine oturur; bu sırada bilgisayar perde arkasında açılmaktadır. Sonra noktalar yerlerinden
-// kalkar, her biri ilk sayfanın bir noktası olur; artanlar dağılır. Son karede her nokta ekranın
-// tam o noktasının üstündedir: tuval kaldırılınca hiçbir şey oynamaz.
+// kalkar, her biri ilk sayfanın bir noktası olur; artanlar dağılır. İlk sayfada tek bir damla
+// varsa (defterin kapağı öyle başlar) kâğıdın bütün mürekkebi döne döne o damlada toplanır. Son
+// karede her nokta ekranın tam o noktasının üstündedir: tuval kaldırılınca hiçbir şey oynamaz.
 import { hareketAz, renkler } from './olcu.js';
+import { sözcük } from './diller.js';
 import { izdüşüm, dikdörtgen, matris } from './izdusum.js';
 import { KÂĞIT_ENİ, KÂĞIT_BOYU, yaprakYeri } from './kagit.js';
 
-const UÇUŞ = 620, DÖNÜŞÜM = 1250;
+const UÇUŞ = 620, DÖNÜŞÜM = 1250, TOPLANMA = 1700;
 const EN_ÇOK_NOKTA = 130000;
+const DAMLA = 1500;                // ilk sayfada bundan az nokta varsa hepsi orada toplanır
 const yumuşak = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2);
 const rasgele = (i) => (Math.imul(i ^ i >>> 7, 0x9e3779b1) >>> 16) / 65536;
 
@@ -33,7 +36,7 @@ export function gözeNoktaları(biçim, x0, y0, en, boy, çap) {
 // levhalar: [{ tuval, nereden, nereye }] köşeler; nereden CSS pikseli, nereye kâğıda oranla
 // yer: makinenin ekranının yeri (yerleşim()); noktalar: gözeNoktaları; hazır: ilk ekranın sözü
 export async function geçiş({ levhalar, noktalar, yer, hazır, başlarken }) {
-  if (hareketAz()) { const ekran = await hazır; başlarken?.(); return ekran; }
+  if (hareketAz()) { await hazır; başlarken?.(); return; }
   const sahne = document.createElement('div');
   sahne.id = 'geçiş';
   document.body.append(sahne);
@@ -51,10 +54,27 @@ export async function geçiş({ levhalar, noktalar, yer, hazır, başlarken }) {
     return tuval.animate(kareler, { duration: UÇUŞ, fill: 'both' }).finished;
   });
   başlarken?.();
-  const [ekran] = await Promise.all([hazır, ...uçuşlar]);
-  if (ekran) await dönüştür(sahne, levhalar, noktalar(), yer, ekran);
-  sahne.remove();
-  return ekran;
+  try {
+    await Promise.all(uçuşlar);
+    const cetvel = okumaCetveli(sahne, yer), ekran = await hazır;
+    cetvel.kaldır();
+    await dönüştür(sahne, levhalar, noktalar(), yer, ekran);
+  } finally { sahne.remove(); }
+}
+
+// Bilgisayar kendini derlerken kâğıdın üstünde satır satır inen okuma cetveli. Tarayıcının çizim
+// iş parçacığında yürür: derlemeyi yavaşlatmaz, derleme de onu takmaz.
+function okumaCetveli(sahne, { sol, üst, en, boy }) {
+  const c = document.createElement('p'), saat = setTimeout(() => {
+    c.className = 'cetvel';
+    c.setAttribute('role', 'status');
+    c.textContent = sözcük('geçiş.derliyor');
+    Object.assign(c.style, { left: `${sol}px`, top: `${üst}px`, width: `${en}px` });
+    sahne.append(c);
+    const son = boy - c.offsetHeight, satır = Math.round(son / 12);
+    c.animate([{ transform: 'none' }, { transform: `translateY(${son}px)` }], { duration: satır * 110, easing: `steps(${satır})`, iterations: Infinity });
+  }, 250);
+  return { kaldır() { clearTimeout(saat); c.remove(); } };
 }
 
 // Noktaları ve hedefleri aynı düzende dizer: önce yatay şeritlere ayırır, her şeridi soldan sağa.
@@ -87,11 +107,12 @@ function dönüştür(sahne, levhalar, noktalar, yer, ekran) {
     bi[i] = Math.max(1, Math.floor(kenar + rasgele(i + 5)));
   }
   // Hedef sayısı kadar nokta rastgele seçilip hedeflerle eşlenir; hedef çoksa noktalar bölünür.
-  const n = hedef.length, sıra = Uint32Array.from({ length: n }, (_, i) => Math.floor((i + rasgele(i + 77)) * seçilen / n) % Math.max(1, seçilen));
+  const topla = hedef.length > 0 && hedef.length < DAMLA, n = topla ? seçilen : hedef.length;
+  const sıra = Uint32Array.from({ length: n }, (_, i) => (topla ? i : Math.floor((i + rasgele(i + 77)) * seçilen / n) % Math.max(1, seçilen)));
   const yolcu = new Uint8Array(seçilen);
   for (const i of sıra) yolcu[i] = 1;
-  sırala(sıra, (i) => xi[i], (i) => yi[i]);
-  const varış = sırala(Uint32Array.from(hedef), (h) => h >> 16, (h) => h & 65535);
+  if (!topla) sırala(sıra, (i) => xi[i], (i) => yi[i]);
+  const varış = topla ? sıra.map((i) => hedef[i % hedef.length]) : sırala(Uint32Array.from(hedef), (h) => h >> 16, (h) => h & 65535);
   const kalan = [];
   for (let i = 0; i < seçilen; i++) if (!yolcu[i]) kalan.push(i);
 
@@ -99,8 +120,19 @@ function dönüştür(sahne, levhalar, noktalar, yer, ekran) {
   const koy = (x, y, b) => {
     for (let yy = Math.max(0, y), ys = Math.min(H, y + b), xs = Math.min(W, x + b); yy < ys; yy++) for (let xx = Math.max(0, x), q = yy * W + xx; xx < xs; xx++) p[q++] = siyah;
   };
+  // Girdap: yakındaki noktalar önce kalkar, hızlanarak ve döne döne damlaya dalar.
+  const ırak = topla ? Math.hypot(W, H) : 1;
+  const girdap = (t) => {
+    for (let j = 0; j < n; j++) {
+      const hx = (varış[j] >> 16) * k, hy = (varış[j] & 65535) * k, dx = xi[j] - hx, dy = yi[j] - hy;
+      const gecik = 0.38 * Math.sqrt(dx * dx + dy * dy) / ırak + 0.1 * rasgele(j), u = Math.max(0, Math.min(1, (t - gecik) / 0.52)), v = u * u * (0.35 + 0.65 * u);
+      const c = Math.cos(1.5 * v) * (1 - v), s = Math.sin(1.5 * v) * (1 - v);
+      koy(Math.round(hx + dx * c - dy * s), Math.round(hy + dx * s + dy * c), u >= 1 ? k : bi[j]);
+    }
+  };
   const kare = (t) => {
     p.fill(r.kâğıt.abgr);
+    if (topla) { girdap(t); ç.putImageData(resim, 0, 0); return; }
     for (const i of kalan) if (t < 0.06 + 0.56 * rasgele(i * 3 + 1)) koy(xi[i] | 0, yi[i] | 0, bi[i]);
     for (let j = 0; j < n; j++) {
       const i = sıra[j], h = varış[j], hx = (h >> 16) * k, hy = (h & 65535) * k;
@@ -119,7 +151,7 @@ function dönüştür(sahne, levhalar, noktalar, yer, ekran) {
     let baş = null;
     const çiz = (an) => {
       baş ??= an;
-      const t = Math.min(1, (an - baş) / DÖNÜŞÜM);
+      const t = Math.min(1, (an - baş) / (topla ? TOPLANMA : DÖNÜŞÜM));
       kare(t);
       if (t < 1) requestAnimationFrame(çiz); else bitti();
     };

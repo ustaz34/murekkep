@@ -8,7 +8,7 @@ const BASKI_SÜRESİ = 1100, YAZI_SÜRESİ = 1900;
 const BÜYÜTEÇ = 152, YAKINLIK = 3.1;          // büyütecin eni ve bir gözenin içindeki boyu (CSS pikseli)
 
 export class Kapak {
-  // gömülü: { hat, biçim, üstlük }; veri(): gömülü bilgisayarın baytları; işler: düğmelerin işleri
+  // gömülü: { hat, biçim, üstlük, bölümler }; veri(): gömülü bilgisayarın baytları; işler: düğmelerin işleri
   constructor(kap, { gömülü, veri, işçi, işler }) {
     const bul = (s) => kap.querySelector(s);
     Object.assign(this, { kap, gömülü, veri, işçi, a4: bul('.a4'), tuval: bul('.baskı'), mercek: bul('.büyüteç'), başlık: bul('h1 canvas') });
@@ -41,7 +41,7 @@ export class Kapak {
   #listeleriDiz() {
     const öğe = (ad, ...içi) => { const o = document.createElement(ad); o.append(...içi); return o; };
     const diz = {
-      içindekiler: (l) => l.map(([ad, ne]) => { const d = öğe('div', öğe('dt', ad), öğe('i'), öğe('dd', ne)); d.firstChild.lang = 'tr'; return d; }),
+      içindekiler: (l) => this.gömülü.bölümler.map(([ad, ne]) => { const d = öğe('div', öğe('dt', ad), öğe('i'), öğe('dd', l[ad] ?? ne)); d.firstChild.lang = 'tr'; return d; }),
       nasıl: (l) => l.map((s) => öğe('li', süslü(s))),
       dipnot: (l) => l.map((s) => öğe('li', s)),
       sözlük: (l) => l.flatMap(([tür, anlam], i) => [öğe('i', `(${tür}) `), `${i + 1}. ${anlam} `]),
@@ -54,7 +54,7 @@ export class Kapak {
 
   #başlığıYaz(hemen) {
     if (this.yazı) this.yazı.iptal = true;
-    const d = devicePixelRatio || 1, kutu = this.başlık.parentElement, geniş = innerWidth >= 900;
+    const d = devicePixelRatio || 1, kutu = this.başlık.parentElement, geniş = innerWidth >= 700 && innerHeight > 500;
     const bölüşler = sözcük('kapak.bölüşler').split('\n').map((s) => s.split('|'));
     const düzen = düzenle(bölüşler, Math.floor(kutu.clientWidth * d), Math.round((geniş ? 64 : 40) * d), Math.round(innerHeight * (geniş ? 0.5 : 0.36) * d));
     this.yazı = new Yazı(this.başlık, düzen, renkler().mürekkep.abgr);
@@ -71,8 +71,11 @@ export class Kapak {
     this.#sayıyıYaz();
   }
 
-  async #bas(canlı) {
+  #bas(canlı) { return this.basım = this.#dök(canlı); }
+
+  async #dök(canlı) {
     const no = this.basımNo = (this.basımNo ?? 0) + 1, d = devicePixelRatio || 1;
+    this.resim = null;
     this.hazırlık ??= this.#hazırla();
     await this.hazırlık;
     if (no !== this.basımNo || !this.açık) return;
@@ -86,6 +89,7 @@ export class Kapak {
     const ç = this.tuval.getContext('2d');
     this.a4.classList.add('basılı');
     if (!canlı) { ç.putImageData(resim, 0, 0); this.#mercekle(); return; }
+    this.resim = resim;
     // Yukarıdan aşağı basılır; basılan sınır tek bir çizgi değil, damla damla dökülen bir şerittir.
     const kaynak = new Uint32Array(resim.data.buffer), taslak = ç.createImageData(en, boy), hedef = new Uint32Array(taslak.data.buffer);
     const şerit = Math.round(boy / 7);
@@ -100,9 +104,18 @@ export class Kapak {
         for (let x = 0, p = y * en; x < en; x++, p++) if (!hedef[p] && (Math.imul(p ^ p >>> 9, 0x9e3779b1) >>> 16) / 65536 < olasılık * olasılık) hedef[p] = kaynak[p];
       }
       ç.putImageData(taslak, 0, 0);
-      if (u < 1) requestAnimationFrame(kare); else this.#mercekle();
+      if (u < 1) requestAnimationFrame(kare); else { this.resim = null; this.#mercekle(); }
     };
     requestAnimationFrame(kare);
+  }
+
+  // Bütünüyle basılmış kâğıdın bir eşi: okur, baskının bitmesini beklemeden de kapıdan geçebilir.
+  async levha() {
+    for (let b = null; b !== this.basım;) await (b = this.basım);
+    const t = document.createElement('canvas'), { width, height } = this.tuval;
+    Object.assign(t, { width, height });
+    if (this.resim) t.getContext('2d').putImageData(this.resim, 0, 0); else t.getContext('2d').drawImage(this.tuval, 0, 0);
+    return t;
   }
 
   // ---------------------------------------------------------------- büyüteç

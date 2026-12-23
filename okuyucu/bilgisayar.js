@@ -10,6 +10,7 @@ import { makineKur } from './makine-wasm.js';
 
 const ADIM = 200_000;         // bir seferde yürütülen komut
 const DİLİM = 9;              // tarayıcıya dönmeden en çok bu kadar milisaniye
+const EN_UZUN_AÇILIŞ = 30_000;  // ms
 const EN_KISA_KARE = 10;      // 120 Hz ekranlarda iki tazelenmede bir kare
 const RESİM_BOYU = SATIR_BAYTI * EKRAN_BOYU;
 
@@ -31,7 +32,10 @@ export class Bilgisayar {
     this.renkler = [0xffffffff, 0xff000000];         // kâğıt, mürekkep (ABGR)
     this.kanal = new MessageChannel();
     this.kanal.port1.onmessage = () => this.#sürdür();
-    document.addEventListener('visibilitychange', () => (document.hidden ? this.#uyu() : this.#uyan()));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.#uyu();
+      else if (this.çalışıyor) { this.#uyan(); this.#sürdür(); }
+    });
   }
 
   async kur(veri) {
@@ -76,21 +80,28 @@ export class Bilgisayar {
   }
 
   // Makineyi, ekranda gösterilecek bir şey çıkana kadar perde arkasında yürütür: geçiş
-  // canlandırmasının varacağı resim budur.
+  // canlandırmasının varacağı resim budur. İlk resim küçük bir lekeyse büyümesi durana kadar
+  // bakılır. Açılamayan bir bilgisayar sonsuza kadar beklenmez.
   async ilkResim() {
+    const son = performance.now() + EN_UZUN_AÇILIŞ;
+    let önceki = 0;
     for (let kare = 0; kare < 40; kare++) {
       let d;
-      while ((d = this.#dilim()) === BÜTÇE) await new Promise((r) => setTimeout(r));
-      if (d === DURDU || d === TARA) break;
-      if (this.mürekkep() > 400) break;
+      while ((d = this.#dilim()) === BÜTÇE && performance.now() < son) await new Promise((r) => setTimeout(r));
+      if (d !== EKRAN) break;
+      const leke = this.mürekkep();
+      if (leke > 400 || (leke && leke === önceki)) break;
+      önceki = leke;
       this.makine.yanıtla(this.ms());
     }
+    this.#uyu();
     return this.ekran();
   }
 
   başlat() {
     if (this.çalışıyor) return;
     this.çalışıyor = true;
+    if (!document.hidden) this.#uyan();
     this.#boya();
     this.#sürdür();
     this.tik ??= requestAnimationFrame(this.#tazelenme);
@@ -98,6 +109,7 @@ export class Bilgisayar {
 
   duraklat() {
     this.çalışıyor = false;
+    this.#uyu();
     if (this.tik) cancelAnimationFrame(this.tik);
     this.tik = null;
   }
@@ -160,11 +172,11 @@ export class Bilgisayar {
     else if (d === DURDU) { this.duraklat(); this.durunca?.(this.günlükMetni()); }
   }
 
-  #uyu() { this.uyku = performance.now(); }
+  // Makinenin saati yalnız makine çalışırken yürür.
+  #uyu() { this.uyku ||= performance.now(); }
   #uyan() {
-    if (this.uyku && this.doğum) this.doğum += performance.now() - this.uyku;
+    if (this.uyku) this.doğum += performance.now() - this.uyku;
     this.uyku = 0;
-    this.#sürdür();
   }
 
   #saat(soru) {
