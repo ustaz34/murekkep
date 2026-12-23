@@ -168,7 +168,9 @@ Talimatı](https://www.gsdf.gov.tr/uploads/default/reports/ab02636f949a55e3a01e5
    taşı olan seti kazanır; üç setten ikisini alan maçı kazanır.
 
 `kaynak/mangala.kalem`'in hamle kuralı 23 Aralık 2026'da bu maddenin bağımsız bir yazımıyla
-karşılaştırıldı: 1.239.035 hamlede fark çıkmadı; bilerek bozulan altı kuralın altısı da yakalandı. (H)
+karşılaştırıldı: 1.239.035 hamlede fark çıkmadı; bilerek bozulan altı kuralın altısı da yakalandı.
+Oyunun son hâli aynı gün bir Python yazımıyla bir daha karşılaştırıldı: 1.240.734 hamlede fark yok,
+bozulan dokuz kuralın dokuzu da yakalandı. (H)
 Oyun 2020'de Kazakistan, Kırgızistan ve Türkiye adına [UNESCO listesine](https://ich.unesco.org/en/RL/togyzqumalaq-toguz-korgool-mangala-gocurme-traditional-intelligence-and-strategy-game-01597) girdi. (A)
 
 ### Mani
