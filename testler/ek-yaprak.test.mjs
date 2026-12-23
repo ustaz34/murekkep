@@ -67,5 +67,5 @@ test('şair arka yüzden okunur', () => {
   const foto = fotoğrafla(kâğıdaDök(b.kâğıtlar[0], 300 / sabit('GÖZE')), { dönük: 3.1 });
   const v = Buffer.from(oku(foto, m, n));
   assert.equal(metne(v.subarray(0, 24)).replace(/\0.*/s, ''), 'şair');
-  assert.deepEqual(new Uint8Array(v.subarray(28)), beyin);
+  assert.ok(Buffer.compare(v.subarray(28), beyin) === 0, 'yapraktan çıkan, basılanla aynı değil');
 });
