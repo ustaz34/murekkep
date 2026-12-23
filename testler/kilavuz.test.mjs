@@ -17,7 +17,7 @@ function sistem(iş, ekMetin) {
   const var_ = sıra().sistem.map(({ yol }) => basename(yol));
   const ek = ['katip.kalem', 'okuma.kalem'].filter((d) => !var_.includes(d)).map((d) => join(KÖK, 'kaynak', d));
   const { metin } = sistemiDerle({ sessiz: true, ek, ekMetin });
-  return { metin: metin.replace(/^içindekiler\(0\)\n/m, '') + `döngü: Boş = Taban; ${iş}()\n` };
+  return { metin: metin.replace(/^(kapak|çevir|içindekiler)\(.*\)\n/gm, '') + `döngü: Boş = Taban; ${iş}()\n` };
 }
 
 // Dolaptaki "sınanan" dosyasını çalıştırır, çıkınca günlüğe "çıktı" yazar. Dosya derlenmezse
@@ -34,6 +34,9 @@ const kur = (program, dosyalar = {}) => new Başsız(SINAYAN, { saklanan: dolapY
 const günlük = (b) => metne(b.günlük);
 const sayfa = (b) => ekranBit(b.makine.bayt, b.adres).subarray(BAŞLIK * EN, ÇUBUK * EN);
 const mürekkep = (b) => sayfa(b).reduce((n, v) => n + v, 0);
+// assert.deepEqual, ayrı çıkan iki sayfanın farkını yazmaya kalkınca gigabaytlarca bellek yer.
+const eş = (a, b) => Buffer.compare(a, b) === 0;
+const aynıSayfa = (a, b, söz = 'sayfa beklenenden farklı') => assert.ok(eş(a, b), söz);
 
 // Programı, senaryodaki okurla birlikte çalıştırır; sayfanın son hâlini ve sesini döndürür.
 function koştur(ad, program, senaryo) {
@@ -88,7 +91,7 @@ test('kılavuzda çalışacak program var, hepsi çerçevesine sığıyor', () =
 
 for (const [ad, program] of PROGRAMLAR) test(`kılavuz: ${ad}`, () => {
   const { sayfa, sesli } = koştur(ad, program, OKUR[ad] ?? 'bekle 3');
-  if (SONUÇ[ad]) assert.deepEqual(sayfa, koştur(ad, SONUÇ[ad](program), 'bekle 3').sayfa, `${ad} beklenen sonucu vermedi`);
+  if (SONUÇ[ad]) aynıSayfa(sayfa, koştur(ad, SONUÇ[ad](program), 'bekle 3').sayfa, `${ad} beklenen sonucu vermedi`);
   if (/\bnota\(/.test(program)) assert.ok(sesli, `${ad} sessiz`);
 });
 
@@ -102,7 +105,7 @@ test('kılavuz: cep sözlüğünde yazan her şey gerçekten var', () => {
 test('kılavuz: Sayaç, kaldığı yerden sayar', () => {
   const b = kur(PROGRAMLAR.get('Sayaç'));
   b.senaryo('bekle 3; dokun 180 300; bekle 5; dokun 180 300; bekle 5');
-  assert.deepEqual(sayfa(b), koştur('', 'yaz "Bu programı 3 kez çalıştırdın."\n', 'bekle 3').sayfa);
+  aynıSayfa(sayfa(b), koştur('', 'yaz "Bu programı 3 kez çalıştırdın."\n', 'bekle 3').sayfa);
 });
 
 // ---------------------------------------------------------------------- örnekler
@@ -154,20 +157,20 @@ test('kılavuz baştan sona ve geri çevrilir, her bölüm tek sayfadır, kaldı
   for (;;) {
     çevir(b, 'sağ');
     const yeni = sayfa(b);
-    if (Buffer.compare(yeni, sayfalar.at(-1)) === 0) break;
+    if (eş(yeni, sayfalar.at(-1))) break;
     assert.ok(mürekkep(b) > 1000, `${sayfalar.length + 1}. sayfa boş`);
     sayfalar.push(yeni);
   }
   assert.equal(sayfalar.length, [...KILAVUZ.matchAll(/^= /gm)].length, 'bir bölüm sayfasından taşıyor');
   for (let s = sayfalar.length - 1; s--;) {
     çevir(b, 'sol');
-    assert.deepEqual(sayfa(b), sayfalar[s], `geri dönünce ${s + 1}. sayfa aynı değil`);
+    aynıSayfa(sayfa(b), sayfalar[s], `geri dönünce ${s + 1}. sayfa aynı değil`);
   }
   b.senaryo('dokun 170 440; bekle 190');                       // ilk sayfadaki listenin son satırları
-  const açılan = sayfalar.findIndex((s) => Buffer.compare(s, sayfa(b)) === 0);
+  const açılan = sayfalar.findIndex((s) => eş(s, sayfa(b)));
   assert.ok(açılan > sayfalar.length - 4, 'listeden bölüme gidilemedi');
   b.senaryo('dokun 40 10; bekle 190');                         // çık, yeniden aç
-  assert.deepEqual(sayfa(b), sayfalar[açılan], 'kaldığı sayfadan açılmadı');
+  aynıSayfa(sayfa(b), sayfalar[açılan], 'kaldığı sayfadan açılmadı');
 });
 
 test('kılavuzda çerçeveye dokununca program çalışır, kalemine dokununca Kâtip açılır', () => {
@@ -178,12 +181,12 @@ test('kılavuzda çerçeveye dokununca program çalışır, kalemine dokununca K
   const güneş = sayfa(b);
   assert.ok(güneş[orta] && güneş[orta - 85] && !güneş[orta - 95], 'güneş doğmadı');
   b.senaryo('dokun 180 300; bekle 190');
-  assert.deepEqual(sayfa(b), kitap, 'program bitince sayfaya dönülmedi');
+  aynıSayfa(sayfa(b), kitap, 'program bitince sayfaya dönülmedi');
   b.senaryo('dokun 326 130; bekle 5');
   assert.ok(metne(b.saklanan).includes(PROGRAMLAR.get('Güneş').trim()), 'program dolaba konmadı');
-  assert.notDeepEqual(sayfa(b), kitap);
+  assert.ok(!eş(sayfa(b), kitap), 'Kâtip açılmadı');
   b.senaryo('dokun 40 10; bekle 190');
-  assert.deepEqual(sayfa(b), kitap, 'Kâtip kapanınca sayfaya dönülmedi');
+  aynıSayfa(sayfa(b), kitap, 'Kâtip kapanınca sayfaya dönülmedi');
 });
 
 test('okur sistemin kaynağını bozsa da, kapatıp açınca kâğıttaki aslı uyanır', () => {
@@ -194,7 +197,7 @@ test('okur sistemin kaynağını bozsa da, kapatıp açınca kâğıttaki aslı 
     return ekranBit(b.makine.bayt, b.adres);
   });
   assert.ok(asıl.reduce((n, v) => n + v, 0) > 1000, 'içindekiler açılmadı');
-  assert.deepEqual(bozuk, asıl);
+  aynıSayfa(bozuk, asıl);
 });
 
 test('önsöz tek sayfadır', () => {
@@ -202,5 +205,5 @@ test('önsöz tek sayfadır', () => {
   b.senaryo('bekle 190');
   const ilk = sayfa(b);
   çevir(b, 'sağ');
-  assert.deepEqual(sayfa(b), ilk);
+  aynıSayfa(sayfa(b), ilk);
 });
