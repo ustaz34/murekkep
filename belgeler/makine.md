@@ -8,13 +8,13 @@ yapan her şey bir Mürekkep makinesidir.
 - **Bellek:** 2²³ bayt (8 MiB), adresler 0'dan başlar. Bütün adresler mod 2²³ alınır.
   Dört baytlık sözcükler küçük uçludur (en düşük bayt önce) ve hep 4'ün katı olan adrestedir;
   adresin son iki biti yok sayılır.
-- **Yazmaçlar:** 65.536 sözcüklük ayrı bir dizi ve bu dizide bir başlangıç, `f`. Komutlar
-  `r[0] … r[255]` ile dizinin `f + 0 … f + 255` öğelerini kullanır.
+- **Yazmaçlar:** 65.536 sözcüklük ayrı bir dizi ve bu dizide bir başlangıç, `f`. Aşağıda
+  `r[i]`, dizinin `f + i` numaralı öğesidir.
 - **Dönüş yığını:** `(pc, f)` çiftleri.
 - **pc:** sıradaki komutun adresi.
 
-Bütün sayılar 32 bittir, taşan bitler atılır; karşılaştırma, bölme ve `SAĞA` sayıları
-işaretli (ikiye tümler) sayar.
+Bütün sayılar 32 bittir, taşan bitler atılır; karşılaştırma, bölme, `KESİR` ve `SAĞA`
+sayıları işaretli (ikiye tümler) sayar.
 
 **Açılış.** Bellek ve yazmaçlar sıfırdır. Açılacak veri belleğe 0 adresinden başlayarak
 konur; `f = 0`, `pc = 0`, yığın boştur.
@@ -22,7 +22,7 @@ konur; `f = 0`, `pc = 0`, yığın boştur.
 ## Komut
 
 Her komut dört bayttır: `k a b c`. `k`nin düşük 5 biti komutun numarası, en yüksek biti
-**sayı işareti**dir. Komut okununca `pc` 4 artar, sonra komut yürütülür. Kısaltmalar:
+**sayı işareti**dir, ikisi boştur. Komut okununca `pc` 4 artar, sonra yürütülür. Kısaltmalar:
 
 - `x = r[b]`
 - `y = r[c]`; sayı işareti varsa `y = c`nin kendisi, işaretli bayt olarak (−128 … 127)
@@ -48,7 +48,7 @@ Her komut dört bayttır: `k a b c`. `k`nin düşük 5 biti komutun numarası, e
 | 15 | EŞİT | `r[a] = 1`, `x = y` ise; değilse 0 |
 | 16 | KÜÇÜK | `r[a] = 1`, `x < y` ise; değilse 0 |
 | 17 | ENÇOK | `r[a] = 1`, `x ≤ y` ise; değilse 0 |
-| 18 | OKU | `r[a] =` `x + y` adresindeki bayt |
+| 18 | OKU | `r[a] =` `x + y` adresindeki bayt (0 … 255) |
 | 19 | YAZ | `x + y` adresine `r[a]`nın düşük baytı |
 | 20 | OKU4 | `r[a] =` `x + 4y` adresindeki sözcük |
 | 21 | YAZ4 | `x + 4y` adresine `r[a]` |
@@ -63,20 +63,21 @@ Her komut dört bayttır: `k a b c`. `k`nin düşük 5 biti komutun numarası, e
 | 30 | KOPYALA | `r[b]` adresinden `r[a]` adresine `r[c]` bayt; bölgeler çakışsa da doğru |
 | 31 | DOLDUR | `r[a]` adresinden başlayan `r[c]` bayta `r[b]`nin düşük baytı |
 
-`KOPYALA` ve `DOLDUR`da uzunluk 0 ya da eksiyse hiçbir şey olmaz; belleğin sonunu aşan kısım
-yapılmaz. (Bu iki komutta sayı işareti kullanılmaz.)
+`KOPYALA`, `DOLDUR` ve aygıtlarda uzunluk 0 ya da eksiyse hiçbir şey olmaz; belleğin sonunu
+aşan kısım yapılmaz. (Bu komutlarda sayı işareti kullanılmaz.)
 
 Çağıran, çağırdığı işin değerlerini `r[a], r[a+1], …` yazmaçlarına koyar; iş bunları
 `r[0], r[1], …` olarak görür ve yanıtını `r[0]`a bırakır, yani çağıranın `r[a]`sına.
 
 **Kesme.** Kullanıcı DUR tuşuna basarsa (neden 1) ya da yığın 4096 çifti veya `f` 65.024'i
 aşarsa (neden 2): 4 adresindeki sözcük 0 ise makine durur; değilse yığın boşalır, `f = 0`,
-`r[0] =` neden, `pc = 4 ·` o sözcük.
+`r[0] =` neden, `pc = 4 ·` (o sözcük mod 65536).
 
 ## Aygıtlar
 
 `AYGIT a b c`: `s₀ = r[b]`, `s₁ = r[b+1]`, `s₂ = r[b+2]` soruları, `r[a]` yanıtı taşır.
-Bilinmeyen aygıt 0 yanıtını verir. Yalnızca 1 ve 3 ile de her şey açılır.
+Bilinmeyen aygıtın, bilinmeyen sorunun ve aşağıda yanıtı yazmayan aygıtın yanıtı 0'dır.
+Yalnızca 1 ve 3 ile de her şey açılır.
 
 | c | aygıt | yaptığı |
 |---:|---|---|
@@ -88,7 +89,7 @@ Bilinmeyen aygıt 0 yanıtını verir. Yalnızca 1 ve 3 ile de her şey açılı
 | 5 | DAMLA | kâğıtta `(s₀, s₁)` noktasına çapı `s₂` olan mürekkep damlası (birim 1/100 mm; eksi çap kâğıt rengidir); `s₂ = 0`: `s₀ × s₁` boyundaki kâğıdı çıkar |
 | 6 | TARA | bir ek yaprak okut, verisini `s₀` adresine (en çok `s₁` bayt) koy; yanıt: uzunluk, vazgeçildiyse 0 |
 | 7 | SAKLA | `s₀` adresindeki `s₁` baytı kalıcı olarak sakla |
-| 8 | GETİR | saklananı `s₀` adresine (en çok `s₁` bayt) koy; yanıt: uzunluk |
+| 8 | GETİR | saklananı `s₀` adresine (en çok `s₁` bayt) koy; yanıt: konan bayt sayısı |
 | 9 | KLAVYE | `s₀ = 1`: ekran klavyesini aç, 0: kapa; yanıt: ekranda görünür kalan satır sayısı |
 | 10 | GÜNLÜK | `s₀` harfini yan çıktıya yaz |
 

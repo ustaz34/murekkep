@@ -133,6 +133,6 @@ const çizim = darbeler.map(çevir).join('');
 const buraya = ad => new URL(ad, import.meta.url);
 writeFileSync(buraya('./gravur.txt'), çizim);
 const eski = readFileSync(buraya('./gravur.mjs'), 'utf8');
-const yeni = eski.replace(/(\/\/<ÇİZİM\n)[^]*(\/\/ÇİZİM>)/, (_, a, b) => `${a}const ÇİZİM = ${JSON.stringify(çizim)};\n${b}`);
+const yeni = eski.replace(/(\/\/<ÇİZİM\n)[^]*(\/\/ÇİZİM>)/, (_, a, b) => `${a}export const ÇİZİM = ${JSON.stringify(çizim)};\n${b}`);
 if (yeni !== eski) writeFileSync(buraya('./gravur.mjs'), yeni);
 console.log(`${darbeler.length} şerit, ${darbeler.reduce((t, d) => t + d[1].length / 3, 0)} nokta, ${çizim.length} harf`);

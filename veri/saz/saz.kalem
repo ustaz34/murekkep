@@ -40,8 +40,8 @@ Hücreler = "0 0 00 0z0 012 02 021 0121 10"
 Süsler = "10z0 z010 1210 z01210 210z0 0z0"
 Zaman = [330, 280, 244, 224, 216, 222, 240, 280, 350]    # cümle ağır girer, akar, yayılır
 
-sabit ÖBEK = 32, TEL = 6, GERİ = 4096, BANT = 16384, RAST = 106, KOMALAR = 372
-sabit GÖVDE = 8192, YANKI = 4896, YANKI_YOLU = 16384, NOTA = 320, OLAY = 1500
+sabit ÖBEK = 36, TEL = 6, GERİ = 4096, BANT = 14400, RAST = 106, KOMALAR = 372
+sabit GÖVDE = 8208, YANKI = 4896, YANKI_YOLU = 14400, NOTA = 320, OLAY = 1500
 sabit T_BANT = 0, T_PERDE = 1, T_HEDEF = 2, T_KAYMA = 3, T_BOY = 4, T_H0 = 5, T_H1 = 6, T_H2 = 7
 sabit T_SÖN = 8, T_KALAN = 9, T_VUR = 10, T_EN = 11, T_GÜÇ = 12, T_PARLAK = 13, T_SÜZ = 14
 sabit T_OYNAK = 15, T_TİTREK = 16, T_EVRE = 17, T_ETKİ = 18, T_AYRI = 19, T_CAN = 20, TEL_BOYU = 84
@@ -108,69 +108,68 @@ iş tel_ayar(s, ince)
     s[T_H1] = (65536 - q - Boğuk) *. g
     s[T_H2] = (q + d + Boğuk >> 1) *. g
 
-# En sıcak döngü: telin i .. son arasındaki örneklerini üretir, karışıma katar.
+# En sıcak döngü: telin i .. son arasındaki örneklerini üretir, karışıma katar. Üçer üçer
+# açılmıştır, çünkü a b c üç örnekte bir başa döner. Dem telleri karışımla da titreşir (T_ETKİ).
 iş tel_yürüt(s, i, son, h0, h1, h2)
-    y = s[T_BANT] + Bant_yeri
-    o = y - s[T_BOY] * 4
+    y = s[T_BANT] + Bant_yeri; y1 = y + 4; y2 = y + 8
+    o = y - s[T_BOY] * 4; o1 = o + 4; o2 = o + 8
+    x = Karışım; x1 = x + 4; x2 = x + 8
     e = s[T_ETKİ]
-    x = Karışım
     b = o[i - 1]
     c = o[i - 2]
-    y1 = y + 4
-    o1 = o + 4
-    x1 = x + 4
-    döngü i = i .. son adım 2
-        k = x[i]
-        a = o[i]
-        z = a *. h0 + b *. h1 + c *. h2 + k *. e
-        y[i] = z
-        x[i] = k + z
-        k = x1[i]
-        c = o1[i]
-        z = c *. h0 + a *. h1 + b *. h2 + k *. e
-        y1[i] = z
-        x1[i] = k + z
-        b = c
-        c = a
+    z = 0
+    eğer e
+        döngü i = i .. son adım 3
+            k = x[i]; a = o[i]; z = a *. h0 + b *. h1 + c *. h2 + k *. e; y[i] = z; x[i] = k + z
+            k = x1[i]; c = o1[i]; z = c *. h0 + a *. h1 + b *. h2 + k *. e; y1[i] = z; x1[i] = k + z
+            k = x2[i]; b = o2[i]; z = b *. h0 + c *. h1 + a *. h2 + k *. e; y2[i] = z; x2[i] = k + z
+    yoksa
+        döngü i = i .. son adım 3
+            a = o[i]; z = a *. h0 + b *. h1 + c *. h2; y[i] = z; x[i] += z
+            c = o1[i]; z = c *. h0 + a *. h1 + b *. h2; y1[i] = z; x1[i] += z
+            b = o2[i]; z = b *. h0 + c *. h1 + a *. h2; y2[i] = z; x2[i] += z
+    s[T_CAN] += mutlak(z) - s[T_CAN] >> 3
 
 iş tel_öbek(s)
     eğer s[T_VUR] < GÖVDE                        # mızrabın vuruşunu tele kat
-        v = Gövde + s[T_VUR]
-        w = v - s[T_EN] * 4
-        o = s[T_BANT] + Bant_yeri - s[T_BOY] * 4
+        v = Gövde + s[T_VUR]; v1 = v + 4; v2 = v + 8
+        w = v - s[T_EN] * 4; w1 = w + 4; w2 = w + 8
+        o = s[T_BANT] + Bant_yeri - s[T_BOY] * 4; o1 = o + 4; o2 = o + 8
         p = s[T_PARLAK]
         g = s[T_GÜÇ]
         f = s[T_SÜZ]
-        döngü i = 0 .. ÖBEK
-            f += (v[i] - w[i] - f) *. p
-            o[i] += f *. g
+        döngü i = 0 .. ÖBEK adım 3
+            f += (v[i] - w[i] - f) *. p; o[i] += f *. g
+            f += (v1[i] - w1[i] - f) *. p; o1[i] += f *. g
+            f += (v2[i] - w2[i] - f) *. p; o2[i] += f *. g
         s[T_SÜZ] = f
         s[T_VUR] += ÖBEK * 4
+    yoksa eğer s[T_CAN] < 1024 ve değil s[T_ETKİ]: dön       # susmuş tel uyur
     i = 0
     döngü i < ÖBEK
         j = ÖBEK
         eğer s[T_PERDE] != s[T_HEDEF] veya s[T_OYNAK] veya s[T_TİTREK] + 128 >> 8
-            eğer i < 16: j = i + 16              # perde kayıyor ya da titriyor
+            eğer i < 18: j = i + 18              # perde kayıyor ya da titriyor
             h = s[T_KAYMA]
             s[T_PERDE] += arada(s[T_HEDEF] - s[T_PERDE], -h, h)
-            s[T_EVRE] += 18
+            s[T_EVRE] += 20
             s[T_TİTREK] += (s[T_OYNAK] << 7) - s[T_TİTREK] >> 7
             tel_ayar(s, s[T_PERDE] + (s[T_TİTREK] *. sin(s[T_EVRE]) >> 7) + s[T_AYRI])
         h0 = s[T_H0]
         h1 = s[T_H1]
         h2 = s[T_H2]
-        eğer s[T_SÖN]                            # mızrap değdi: eski ses bir tur kısılır
-            eğer s[T_SÖN] < j - i: j = i + s[T_SÖN]
-            s[T_SÖN] -= j - i
+        n = s[T_SÖN]
+        eğer n                                   # mızrap değdi: eski ses bir tur kısılır
+            eğer n < j - i: j = i + n
+            s[T_SÖN] = n - (j - i)
             k = s[T_KALAN]
             h0 = h0 *. k
             h1 = h1 *. k
             h2 = h2 *. k
         tel_yürüt(s, i, j, h0, h1, h2)
         i = j
-    s[T_CAN] = (s[T_BANT] + Bant_yeri)[ÖBEK - 1]
 
-# şiddet 0 .. 255; oynak: sesin kıvrımı (eksiyse önce pese iner); gecik 32 örneğin katıdır.
+# şiddet 0 .. 255; oynak: sesin kıvrımı (eksiyse önce pese iner); gecik ÖBEK'in katıdır.
 iş tel_çek(t, ince, şiddet, oynak, gecik)
     s = Teller + t * TEL_BOYU
     s[T_KALAN] = 0.1
@@ -181,7 +180,7 @@ iş tel_çek(t, ince, şiddet, oynak, gecik)
     s[T_TİTREK] = 0
     s[T_EVRE] = 0
     tel_ayar(s, ince + s[T_AYRI])
-    s[T_SÖN] = s[T_BOY] + 3 & -2
+    s[T_SÖN] = (s[T_BOY] + 4) / 3 * 3
     s[T_VUR] = -gecik * 4
     s[T_SÜZ] = 0
     s[T_EN] = Dar + (s[T_BOY] * Oran >> 8) + rastgele(3) + 1
@@ -195,55 +194,50 @@ iş tel_kaydır(t, ince, hız)
 
 # ---------------------------------------------------------------- yankı ve çıkış
 
+# Tavana yaklaşan sesi yumuşakça büker: hiçbir örnek ±32767'yi aşamaz.
 iş kırp(x)
-    eğer x > 20000: x = arada(x - 20000, 0, 25534); dön 20000 + x - x * x / 51068
-    eğer x < -20000: x = arada(-20000 - x, 0, 25534); dön x * x / 51068 - 20000 - x
+    eğer x > 16383: x = arada(x - 16384, 0, 32766); dön 16384 + x - (x * x >> 16)
+    eğer x < -16384: x = arada(-16384 - x, 0, 32766); dön (x * x >> 16) - 16384 - x
     dön x
 
-# Küçük bir kubbe: yarım hızda dönen tek halka. Bant hep geriye yürür.
+# Küçük bir kubbe: yarım hızda dönen tek halka. Bant hep geriye yürür; bir yere yazılan örnek
+# n adım sonra n ilerideki yerden okunur.
 iş yankıla(t)
-    eğer Yankı_yeri < 64
-        kopyala(Yankı + YANKI_YOLU, Yankı + Yankı_yeri, YANKI)
+    eğer değil Yankı_yeri
+        kopyala(Yankı + YANKI_YOLU, Yankı, YANKI)
         Yankı_yeri = YANKI_YOLU
+    Yankı_yeri -= ÖBEK * 2
     y = Yankı + Yankı_yeri
+    y41 = y + 164; y42 = y + 168; y115 = y + 460; y116 = y + 464; y223 = y + 892; y224 = y + 896
+    y297 = y + 1188; y333 = y + 1332; y337 = y + 1348; y537 = y + 2148; y538 = y + 2152
+    y821 = y + 3284; y822 = y + 3288; y895 = y + 3580; y935 = y + 3740; y1223 = y + 4892
     l = Yankı_loş
     ö = Yankı_önce
     q = Çıkış_tabanı
     g = Kubbe
-    döngü x = Karışım .. Karışım + ÖBEK * 4 adım 8
-        y -= 4
+    x = Karışım
+    g1 = 0.6; g2 = 0.71; g3 = 0.72; g4 = 0.53; g5 = 0.67
+    orta = 16384
+    döngü i = ÖBEK / 2 - 1 .. -1 adım -1
         x0 = x[0]
         x1 = x[1]
+        x += 8
         v = x0 + x1 >> 1
-        q += v - q >> 8                          # 7 Hz'in altı duyulmaz
+        q += v - q >> 8                          # 7 Hz'in altı duyulmaz, yalnızca yer kaplar
         v = v - q >> 3
-        d = y[41]
-        v -= d *. 0.6
-        y[0] = v
-        v = d + v *. 0.6
-        d = y[115]
-        v -= d *. 0.71
-        y[42] = v
-        v = d + v *. 0.71 + y[1223] *. 0.67
-        d = y[223]
-        v -= d *. 0.72
-        y[116] = v
-        y[224] = d + v *. 0.72
-        l += (y[537] - l) *. 0.6
-        d = y[821]
-        v = l - d *. 0.53
-        y[538] = v
-        y[822] = d + v *. 0.53
-        v = (y[333] - y[895] + y[297] + y[935] - y[337]) *. g
-        a = x0 - q + (ö + v >> 1) >> 10
-        b = x1 - q + v >> 10
-        eğer a > 20000 veya a < -20000: a = kırp(a)
-        eğer b > 20000 veya b < -20000: b = kırp(b)
-        t[0] = a
-        t[1] = b
+        d = y41[i]; v -= d *. g1; y[i] = v; v = d + v *. g1
+        d = y115[i]; v -= d *. g2; y42[i] = v; v = d + v *. g2 + y1223[i] *. g5
+        d = y223[i]; v -= d *. g3; y116[i] = v; y224[i] = d + v *. g3
+        l += (y537[i] - l) *. g1
+        d = y821[i]; v = l - d *. g4; y538[i] = v; y822[i] = d + v *. g4
+        v = (y333[i] - y895[i] + y297[i] + y935[i] - y337[i]) *. g
+        x0 = x0 - q + (ö + v >> 1) >> 10
+        x1 = x1 - q + v >> 10
+        eğer (x0 + orta | x1 + orta) >>> 15: x0 = kırp(x0); x1 = kırp(x1)
+        t[0] = x0
+        t[1] = x1
         t += 8
         ö = v
-    Yankı_yeri = y - Yankı
     Yankı_loş = l
     Yankı_önce = ö
     Çıkış_tabanı = q
@@ -411,7 +405,7 @@ iş kalış_ekle(ince, süre, ş, oynak, komşu)
         olay_ekle(DEM, 0, ş >> 1, a)
         olay_ekle(TİTRE, 0, oynak, a * 2)
         olay_ekle(DEM, 1, ş >> 1, 0)
-        olay_ekle(TİTRE, 0, oynak * 3 >> 1, arada(süre - a * 4, a, 700))
+        olay_ekle(TİTRE, 0, oynak * 3 >> 1, arada(süre - a * 4, a, 620))
     yoksa eğer r == 1                            # hızlanıp yavaşlayan mızrap
         olay_ekle(DEM, 0, ş >> 1, 0)
         a = a * 7 >> 3
@@ -419,7 +413,7 @@ iş kalış_ekle(ince, süre, ş, oynak, komşu)
         döngü kalan > a * 2
             olay_ekle(ÇEK, ince, ş + rastgele(16), a)
             kalan -= a
-            eğer kalan * 5 > süre * 2: a = arada(a * 7 >> 3, 60, 400) yoksa: a = a * 9 >> 3
+            eğer kalan * 5 > süre * 2: a = arada(a * 7 >> 3, 54, 360) yoksa: a = a * 9 >> 3
             ş = arada(ş - 4, 70, 239)
         olay_ekle(ÇEK, ince, ş + 10, a * 2)
         olay_ekle(TİTRE, 0, oynak, a)
@@ -476,18 +470,18 @@ iş icra_et(son, hız, güç)
         eğer u > 4 ve değil rastgele(3): olay_ekle(DEM, rastgele(2), ş * 5 >> 3, 0)
         eğer b & KALIŞ veya i == son - 1: kalış_ekle(ince, süre, ş, oynak, üst); geç
         kıvrım = 0                               # ötekiler bükülür, en çok da dönülen perde
-        eğer değil duru ve süre > 60
+        eğer değil duru ve süre > 54
             k = 450
             eğer yön > 0: k = 200 yoksa eğer önce < d: k = 800
             kıvrım = -((k + rastgele(k)) * Kıvrak >> 8) << 8
         r = rastgele(7)
-        eğer r == 0 ve (u > 4 veya süre > 90 ve önce > d)
-            olay_ekle(ÇEK, üst, ş, 26)           # çarpma: üst komşudan bağla
-            olay_ekle(BAĞ, ince, 90, süre - 26)
+        eğer r == 0 ve (u > 4 veya süre > 80 ve önce > d)
+            olay_ekle(ÇEK, üst, ş, 23)           # çarpma: üst komşudan bağla
+            olay_ekle(BAĞ, ince, 90, süre - 23)
         yoksa eğer u < 5: olay_ekle(ÇEK, ince, ş | kıvrım, süre)
         yoksa eğer r == 1 ve önce < d            # alttan kaydır
-            olay_ekle(ÇEK, perdesi(i, d - 1, 1) + ince >> 1, ş, 12)
-            olay_ekle(BAĞ, ince, 16, süre - 12)
+            olay_ekle(ÇEK, perdesi(i, d - 1, 1) + ince >> 1, ş, 11)
+            olay_ekle(BAĞ, ince, 18, süre - 11)
         yoksa                                    # uzun ses: ikinci yarısında bir daha, dem ya da titret
             olay_ekle(ÇEK, ince, ş | kıvrım, süre >> 1)
             eğer r < 4: olay_ekle(ÇEK, ince, ş - 25 | kıvrım, süre >> 1)
@@ -510,7 +504,7 @@ iş cümle_kur()
     hız = 262
     güç = 140
     eğer c == 'a'
-        döngü k = 0 .. 3: olay_ekle(DEM, k, 100 + k * 15, 420 - k * 60)
+        döngü k = 0 .. 3: olay_ekle(DEM, k, 100 + k * 15, 370 - k * 50)
         m = nağme_seç(atlat(Makam, '/', 5), 0)
         hız = 290
     yoksa eğer c == 'c': m = nağme_seç(atlat(Makam, '/', 6), 1)
@@ -528,14 +522,14 @@ iş cümle_kur()
         k = n >> 1
         döngü i = n >> 2 .. n * 3 >> 2: eğer Nota_u[i] > Nota_u[k]: k = i
         icra_et(k + 1, hız, güç - 15)
-        olay_ekle(DEM, 1, 80, 60 + rastgele(160))
+        olay_ekle(DEM, 1, 80, 50 + rastgele(140))
     icra_et(n, hız, güç)
     eğer değil soluk: dön
     r = rastgele(4)                              # demleri tara, soluk al
-    n = 260
-    eğer c == 'r': olay_ekle(TİTRE, 0, 20, 300); r = 0; n = 3500 yoksa: n += rastgele(460)
-    eğer r < 3: olay_ekle(DEM, 0, 100, r * 60 + 26)
-    eğer r < 2: olay_ekle(DEM, 1, 90, r * 60 + 26)
+    n = 230
+    eğer c == 'r': olay_ekle(TİTRE, 0, 20, 270); r = 0; n = 3100 yoksa: n += rastgele(410)
+    eğer r < 3: olay_ekle(DEM, 0, 100, r * 54 + 23)
+    eğer r < 2: olay_ekle(DEM, 1, 90, r * 54 + 23)
     eğer r != 1: olay_ekle(DEM, 2, 85, 0)
     olay_ekle(TİTRE, 0, 0, n)
 
@@ -585,10 +579,10 @@ iş saz_kur(makam, tohum, çalgı)
     Kubbe = 0.5
     Tohum = tohum * 7919 + 1206 | 1
     döngü i = 0 .. 9: rastgele(2)
-    Birim = 92 + rastgele(24)
+    Birim = 82 + rastgele(22)
     Süs = nağme_seç(Süsler, 15)
     Plan = Planlar[(y{4} - '0') * 2 + rastgele(2)]
-    Taksim = 1; Tavır = 0; Olay_sayısı = 0; Olay_yeri = 0; Bekleme = 30; Artık_n = 0
+    Taksim = 1; Tavır = 0; Olay_sayısı = 0; Olay_yeri = 0; Bekleme = 27; Artık_n = 0
 
 # t'den başlayarak n örnek yazar.
 iş saz_doldur(t, n)

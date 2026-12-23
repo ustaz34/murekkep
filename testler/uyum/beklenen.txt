@@ -191,7 +191,7 @@ dokuma_564              4000  doldu     4000  e1b53fdf  28d002b4      1284  4183
 dokuma_568              4000  doldu     4000  d537b8e7  f31a9834      1204  653
 dokuma_571              4000  doldu     4000  3d5c5dd4  ec733a20      1356  283
 dokuma_574              4000  doldu     4000  b8604ede  932b4a6b      1028  1666
-dokuma_581              4000  durdu     2666  13e292af  5652203a      1040  137
+dokuma_581              4000  durdu     2666  13e292af  5652203a      1040  0
 dokuma_587              4000  doldu     4000  0ee89806  8b4300ec      1148  801
 dokuma_589              4000  doldu     4000  308d3055  4ed958c8       540  1487
 dokuma_599              4000  doldu     4000  636fe087  00ad27cd       308  986
@@ -249,7 +249,7 @@ dokuma_784              4000  doldu     4000  e93a2de6  49d59c62       184  3424
 dokuma_786              4000  doldu     4000  719a9f7c  daa2177e       900  247
 dokuma_787              4000  doldu     4000  a4719b94  cf30c3b0       444  2762
 dokuma_788              4000  doldu     4000  0569dd06  8b57e654       652  249
-dokuma_789              4000  durdu     3868  b4b00ca8  7d30c4e0       716  133
+dokuma_789              4000  durdu     3868  b4b00ca8  7d30c4e0       716  0
 dokuma_791              4000  doldu     4000  08d204e1  4cda8cb5       260  280
 dokuma_796              4000  doldu     4000  41a3035e  cdd2b043       732  25
 dokuma_798              4000  doldu     4000  064b71ef  47f4bbd3       396  633
