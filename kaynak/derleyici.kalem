@@ -768,16 +768,21 @@ iş döngü_deyimi()
     yerel_at(n)
     dön bitti
 
+# Tanımlanan adın simgesi. Alttaki sistemin aynı türden bir adı, bu programda daha anılmadıysa,
+# yeni bir simgeyle gölgelenir: sistemin kendisi eskisini kullanmayı sürdürür.
+iş yeni_ad(s, tür)
+    t = s[S_TÜR]
+    eğer değil t veya t == BEKLİYOR ve tür == İŞTİR: dön s
+    eğer s >= Katman veya t != tür veya s[S_ALT] == Katman: ad_hatası("zaten var", s)
+    dön yeni_simge(s + S_AD)
+
 iş iş_tanımı()
     sonraki()
     s = K_ad
     eğer K_tür != AD: hata("burada işin adı bekleniyordu"); dön 0
     eğer büyük_mü(s): hata("işlerin adı küçük harfle başlar")
     eğer D_derin: hata("işler yalnızca en dış girintide tanımlanır")
-    t = s[S_TÜR]
-    eğer t ve t != BEKLİYOR
-        eğer s >= Katman veya t != İŞTİR veya s[S_ALT] == Katman: ad_hatası("zaten var", s)
-        s = yeni_simge(s + S_AD)
+    s = yeni_ad(s, İŞTİR)
     sonraki()
     im('(')
     n = D_n                      # en dıştaki yereller işin içinden görünmez
@@ -809,7 +814,7 @@ iş sabit_tanımı()
         sonraki()
         s = K_ad
         eğer K_tür != AD veya değil büyük_mü(s): hata("sabitlerin adı büyük harfle başlar"); dön
-        eğer s[S_TÜR]: ad_hatası("zaten var", s)
+        s = yeni_ad(s, SABİTTİR)
         sonraki()
         im('=')
         D_y = D_n
