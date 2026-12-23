@@ -6,8 +6,8 @@
 //
 // Bu dosya yalnızca 32 bitlik tamsayı işlemleri kullanır: toplama, çıkarma, Math.imul ile
 // çarpma (taşma sarar), kaydırmalar, karşılaştırmalar, bir de tamsayı bölme ve kalan.
-// Tek özel işlem carpkes(x, y) = (x·y) >> 16'dır (64 bitlik ara değerle); Mürekkep
-// makinesinde bunun tek bir komutu vardır. Kayan noktalı sayı hiç yoktur. Bu yüzden aynı
+// Tek özel işlem kesir(x, y) = ⌊x·y / 65536⌋'dır (64 bitlik ara değerle); Mürekkep
+// makinesinde bunun tek bir komutu vardır (KESİR). Kayan noktalı sayı hiç yoktur. Bu yüzden aynı
 // tohumla her makinede (tarayıcıda, Node'da, Mürekkep'in kendisinde) bit bit aynı şiir çıkar.
 //
 // Sayı biçimi 16.16 sabit noktadır: 65536 = 1,0.
@@ -26,8 +26,8 @@
 
 // ============================================================ 1. tamsayı araçları
 
-// (x·y) >> 16, 64 bitlik ara değerle; aşağı yuvarlar. Makinedeki çarpkes komutunun eşi.
-export function carpkes(x, y) {
+// ⌊x·y / 65536⌋, 64 bitlik ara değerle. Makinedeki KESİR komutunun eşi (bkz. belgeler/makine.md).
+export function kesir(x, y) {
   const xl = x & 0xffff, xh = x >> 16, yl = y & 0xffff, yh = y >> 16;
   return (Math.imul(Math.imul(xh, yh), 65536) + Math.imul(xh, yl) + Math.imul(xl, yh) +
           ((xl * yl) >>> 16)) | 0;   // xl·yl < 2^32: kayan noktada da kesin
@@ -153,18 +153,18 @@ export function adim(m, h, g, logit) {
     // yineleme: Σ w·h (|toplam| < 2^31: 62 · 7 · 65536)
     let t = 0;
     for (let j = 0; j < H; j++, wh++) t += Math.imul(Wh[wh], h[j]);
-    Y[i] = carpkes(t | 0, m.Sh[i]);
+    Y[i] = kesir(t | 0, m.Sh[i]);
   }
   for (let k = 0; k < H; k++) {
     const r = sig16(m, E[k] + Y[k]);
     const z = sig16(m, E[H + k] + Y[H + k]);
-    const n = tanh16(m, E[2 * H + k] + carpkes(r, Y[2 * H + k]));
-    h[k] = n + carpkes(z, h[k] - n);
+    const n = tanh16(m, E[2 * H + k] + kesir(r, Y[2 * H + k]));
+    h[k] = n + kesir(z, h[k] - n);
   }
   for (let c = 0, wo = 0; c < V; c++) {
     let t = 0;
     for (let j = 0; j < H; j++, wo++) t += Math.imul(Wo[wo], h[j]);
-    logit[c] = carpkes(t | 0, m.So[c]) + m.Bo[c];
+    logit[c] = kesir(t | 0, m.So[c]) + m.Bo[c];
   }
   // işlem sayısı: her çarp-topla 2, her kapı ~14, her çıktı 3 işlem sayılır
   m.islem += G * (2 * H + 8) + H * 3 * 14 + V * (2 * H + 3);
@@ -182,7 +182,7 @@ export function ornekle(m, logit, izin, sicaklik, r) {
   const K = (LOG2E * 100 / sicaklik) | 0;
   const w = new Int32Array(V);
   let top = 0;
-  for (let c = 0; c < V; c++) if (izin[c]) { w[c] = us2(m, carpkes(logit[c] - en, K)); top += w[c]; }
+  for (let c = 0; c < V; c++) if (izin[c]) { w[c] = us2(m, kesir(logit[c] - en, K)); top += w[c]; }
   if (top <= 0) return -1;
   let u = rastgele(r) % top;
   for (let c = 0; c < V; c++) { u -= w[c]; if (u < 0) return c; }
@@ -194,8 +194,8 @@ export function logOlasilik(m, logit, c) {
   let en = -0x7fffffff;
   for (let i = 0; i < V; i++) if (logit[i] > en) en = logit[i];
   let top = 0;
-  for (let i = 0; i < V; i++) top += us2(m, carpkes(logit[i] - en, LOG2E));
-  return carpkes(logit[c] - en, LOG2E) - log2_16(m, top);
+  for (let i = 0; i < V; i++) top += us2(m, kesir(logit[i] - en, LOG2E));
+  return kesir(logit[c] - en, LOG2E) - log2_16(m, top);
 }
 
 // ============================================================ 4. harfler, heceler, kafiye

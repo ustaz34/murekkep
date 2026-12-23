@@ -80,7 +80,8 @@ iş araçlar()
         i = 0
         döngü katlar[i] != Kat: i += 1
         Kat = katlar[i + 1 & 7]
-    eğer seçenek("\O", 280, 36, 0): seçilen = 1           # geri al
+    TAMPONLAR{0} = 152; TAMPONLAR{1} = 0
+    eğer seçenek(TAMPONLAR, 280, 36, 0): seçilen = 1       # geri al
     eğer seçenek("\H", 318, 36, 0): seçilen = 2           # yeni kâğıt
     döngü i = 1 .. 6
         x = i * 26 - 18

@@ -134,7 +134,7 @@ iş uç_seç(boy)
     iz = büyüğü((boy * 2 + 7) / 14, 2)
     k = büyüğü((iz + 2) / 5, 1) * UÇ_KOS >> 6
     w = ((iz << 14) - (k * (UÇ_SİN + (UÇ_KOS * YATIKLIK >> 6)) >> 8) << 8) / (UÇ_KOS - (UÇ_SİN * YATIKLIK >> 6))
-    k = büyüğü(((w * UÇ_KOS >> 22) + 2) / 5, 1) * UÇ_KOS >> 6
+    k = büyüğü(((w * UÇ_KOS >> 21) + 5) / 10, 1) * UÇ_KOS >> 6
     Uç_x = w * UÇ_KOS >> 15; Uç_y = -(w * UÇ_SİN >> 15)   # ucun yarım eni
     Uç_ix = k * UÇ_SİN >> 15; Uç_iy = k * UÇ_KOS >> 15    # yarım kalınlığı
 

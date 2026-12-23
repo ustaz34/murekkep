@@ -1,53 +1,65 @@
 # Ebru: suyun üstünde mürekkep. Dokun, damla düşsün; çek, su karışsın.
 #
-# Bir damla, suda köşeleri olan bir çokgendir. Yeni düşen damla ötekilere yer
-# açtırır: merkezden d uzaktaki köşe, alan değişmesin diye karekök(d² + r²)
-# uzağa gider. İğne ise köşeleri, yakınlığı kadar peşinden sürükler.
+# Damla çok köşeli bir çokgendir. Yeni damla ötekileri öteler: d uzaktaki
+# köşe, alanlar değişmesin diye karekök(d² + r²) uzağa gider. Parmak ise
+# köşeleri, yakınlıkları kadar peşinden sürükler.
 
-sabit KÖŞE = 72, DAMLA = 48
-Damlalar = yer(DAMLA * KÖŞE * 8)     # köşeler (x, y), 1/16 nokta
-Çizilen = yer(KÖŞE * 8)
-Damla_sayısı = 0
+sabit KÖŞE = 512                     # bir damlanın baytları: 64 köşe, x ve y
+Su = yer(64 * KÖŞE)                  # birim 1/16 nokta
+Son = Su
 
 iş damlat(x, y, r)
-    döngü p = Damlalar .. Damlalar + Damla_sayısı * KÖŞE * 8 adım 8
-        dx = p[0] - x
-        dy = p[1] - y
-        d = dx * dx + dy * dy
-        k = karekök(kesir_böl(d + r * r, d) << 6)   # 1/2048
-        p[0] = x + (dx * k >> 11)
-        p[1] = y + (dy * k >> 11)
-    p = Damlalar + Damla_sayısı * KÖŞE * 8
-    döngü i = 0 .. KÖŞE
-        a = i * 4096 / KÖŞE
-        p[i * 2] = x + r *. kos(a)
-        p[i * 2 + 1] = y + r *. sin(a)
-    Damla_sayısı += 1
+    döngü p = Su .. Son adım 8
+        u = p[0] - x; v = p[1] - y
+        d = u * u + v * v + (r * r >> 8) + 1
+        k = karekök(kesir_böl(d + r * r, d) << 6)
+        p[0] = x + (u * k >> 11); p[1] = y + (v * k >> 11)
+    döngü a = 0 .. 4096 adım 64
+        Son[0] = x + r *. kos(a); Son[1] = y + r *. sin(a)
+        Son += 8
 
-iş sürükle(x, y, dx, dy)
-    döngü p = Damlalar .. Damlalar + Damla_sayısı * KÖŞE * 8 adım 8
-        u = p[0] - x
-        v = p[1] - y
-        k = 0x6000000 / (0x18000 + u * u + v * v)
-        p[0] += dx * k >> 10
-        p[1] += dy * k >> 10
-
-iş ebruyu_çiz()
-    ton(0); kutu(0, 22, EN, 490)
-    döngü i = 0 .. Damla_sayısı
-        p = Damlalar + i * KÖŞE * 8
-        döngü j = 0 .. KÖŞE * 2: Çizilen[j] = p[j] >> 4
-        ton([64, 0, 20, 64, 8, 40, 0][i % 7])
-        çokgen(Çizilen, KÖŞE)
-    ton(64)
+# Çokgenin içi: kenarların geçtiği noktalar ARKA'da çevrilir; bir noktanın
+# solunda tek sayıda kenar varsa nokta içeridedir.
+iş boyala(p)
+    a = p + KÖŞE - 8
+    üst = BOY; alt = 22
+    döngü b = p .. p + KÖŞE adım 8
+        i = küçüğü(a[1], b[1]) + 15 >> 4
+        j = büyüğü(a[1], b[1]) + 15 >> 4
+        üst = küçüğü(üst, i); alt = büyüğü(alt, j)
+        döngü y = büyüğü(i, 22) .. küçüğü(j, BOY)
+            x = arada(a[0] + ((y << 4) - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) >> 4, 0, EN)
+            (ARKA + y * ENİNE)[x >> 5] ^= 1 << (x & 31)
+        a = b
+    döngü y = büyüğü(üst, 22) .. küçüğü(alt, BOY)
+        q = ARKA + y * ENİNE
+        c = 0
+        döngü s = EKRAN + y * ENİNE .. EKRAN + y * ENİNE + 48 adım 4
+            w = q[0]
+            eğer w | c
+                q[0] = 0
+                w ^= w << 1; w ^= w << 2; w ^= w << 4; w ^= w << 8; w ^= w << 16 ^ c
+                c = w >> 31
+                s[0] ^= (s[0] ^ Desen[y & 7]) & w
+            q += 4
 
 sayfa("ebru")
-döngü i = 0 .. 24: damlat(rastgele(EN) * 16, 300 + rastgele(BOY - 40) * 16, 300 + rastgele(500))
-ebruyu_çiz()
+doldur(ARKA, 0, EKRAN_BOYU)
 x = 0; y = 0
 döngü kare()
-    eğer Dokundu ve Damla_sayısı < DAMLA: damlat(Px * 16, Py * 16, 600); ebruyu_çiz()
-    yoksa eğer Tutuyor ve (Px != x veya Py != y)
-        sürükle(x * 16, y * 16, (Px - x) * 16, (Py - y) * 16)
-        ebruyu_çiz()
-    x = Px; y = Py
+    eğer Dokundu: x = Px; y = Py; damlat(x << 4, y << 4, 500)
+    yoksa eğer Tutuyor
+        döngü p = Su .. Son adım 8
+            u = p[0] - (x << 4); v = p[1] - (y << 4)
+            k = 0x6000000 / (0x18000 + u * u + v * v)
+            p[0] += (Px - x) * k >> 6
+            p[1] += (Py - y) * k >> 6
+        x = Px; y = Py
+    yoksa eğer Son < Su + 40 * KÖŞE
+        damlat(rastgele(EN << 4), rastgele(BOY << 4), 300 + rastgele(700))
+    ton(0); kutu(0, 22, EN, 490)
+    i = 0
+    döngü p = Su .. Son adım KÖŞE
+        ton([64, 64, 40, 0, 16, 0][i / 7])
+        boyala(p)
+        i += 1

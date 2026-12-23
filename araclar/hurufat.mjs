@@ -53,9 +53,10 @@ let çıktı = `# Hurufat: elle çizilmiş iki yazı yüzü. Bu dosyayı araclar
 for (const [ad, dosya] of [['Defter', 'defter.txt'], ['Daktilo', 'daktilo.txt']]) {
   const harfler = oku(join(dizin, dosya));
   for (const [ilk, son] of BÖLÜMLER) {
+    let bitiş = son;
+    while (bitiş >= ilk && !harfler.has(bitiş)) bitiş--;
     let s = '';
-    for (let k = ilk; k <= son; k++) s += harfYaz(harfler.get(k));
-    s = s.replace(/0+$/, (m) => harfler.get(son) ? m : '');
+    for (let k = ilk; k <= bitiş; k++) s += harfYaz(harfler.get(k));
     çıktı += `hurufat_aç(${ad}, ${ilk}, "${s}")\n`;
   }
 }

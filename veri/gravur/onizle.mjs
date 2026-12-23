@@ -43,7 +43,7 @@ const kes = ({ en, gri }, x0, y0, g, b) => {
 
 // ---- resmin kendisi; kat = 2: iki kat büyük, kenarları yumuşatılmış
 function resim(ölçek, kat = 1, çizim = ÇİZİM) {
-  const en = EN * ölçek * kat >> 8, boy = BOY * ölçek * kat >> 8, t = new Uint8Array(en * boy);
+  const en = Math.round(EN * ölçek / 256) * kat, boy = Math.round(BOY * ölçek / 256) * kat, t = new Uint8Array(en * boy);
   gravür(t, en, boy, ölçek * kat, çizim);
   const W = en / kat | 0, H = boy / kat | 0, gri = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -66,7 +66,7 @@ function kâğıt(ppm) {
       alan[p] = çap > 0 ? 1 - (1 - alan[p]) * (1 - a) : alan[p] * (1 - a);
     }
   };
-  let s = 1206;                                                          // örnek veri
+  let s = 703927;                                                        // örnek veri (yaprağın maskesinden başka bir dizi)
   const veri = Uint8Array.from({ length: kapasite().yuk * 3 }, () => (s = Math.imul(s, 1103515245) + 12345 & 0x7fffffff) >> 16);
   const sol = (21000 - EN * 28) / 2, üst = (29700 - BOY * 28) / 2;
   yaprakla(veri).forEach((yaprak, no) => {
