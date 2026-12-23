@@ -152,9 +152,9 @@ iş arka_yüzü_bas(veri, uzun)
     ekran = yer(EKRAN_BOYU)
     kopyala(ekran, EKRAN, EKRAN_BOYU)
     Dizgi = yer(8192); Bölüm_adı = yer(64)
-    m = dosya("tarif")[D_METİN]
-    döngü s = 0 .. kitabı_diz(m, 0, 0) + 1
-        kitabı_diz(m, s, 0)
+    Kitap = "tarif"
+    döngü s = 0 .. kitabı_diz(0, 0) + 1
+        kitabı_diz(s, 0)
         resmi_bas(ARKA + KİTAP_ÜSTÜ * ENİNE, EN, KİTAP_BOYU, 550 + s / 3 * SÜTUN_ENİ, SÜTUN_BAŞI + s % 3 * 8208, 19)
     hat_bas("Elinde yalnız bu kâğıt kaldıysa", 38, 850, 700, 19)
     kopyala(EKRAN, ekran, EKRAN_BOYU)

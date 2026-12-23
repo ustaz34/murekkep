@@ -1,20 +1,26 @@
 # Şair — mürekkepten bir beyin
 
-Şair, **bir ek yaprağa sığan bir sinir ağıdır**: 12 724 baytlık `sair.bin` dosyası. Kâğıda
-basıldığında yaklaşık 100 000 nokta eder; her dört nokta bir sinapstır (ağırlık), yani ağın
-23 374 bağlantısının her biri kâğıtta gözle görülebilir. Mürekkep makinesinde yalnızca tamsayı
-işlemleriyle çalışır ve mani, koşma, semai, ilahi yazar: hecesi sayılmış, kafiyesi uymuş,
-sözcüklerinin neredeyse hepsi gerçek Türkçe sözcük olan dörtlükler.
+Şair, **bir ek yaprağa sığan bir sinir ağıdır**: 12 724 baytlık `sair.bin` dosyası, yani
+yaklaşık 100 000 bit. Kâğıtta her bit bir gözedir (damla ya da boşluk), her dört göze bir
+sinaps: ağın 23 374 bağlantısının her biri yaprağın üstünde büyüteçle görülebilir. Mürekkep
+makinesinde yalnızca tamsayı işlemleriyle çalışır ve mani, koşma, semai, ilahi yazar: hecesi
+sayılmış, kafiyesi uymuş, sözcüklerinin %96'sı gerçek Türkçe sözcük olan dörtlükler.
 
 ```
-$ node sair.mjs --tohum 3
-(örnek şiir: bkz. ornekler.md)
+$ node sair.mjs --tohum 1
+Ellerim de ben oldum
+Yar gurbette vuruldum
+Evlerimi besine
+Evleri kuyu oydum
 ```
 
-Şair'i kimse şiir kurallarıyla donatmadı; hece ölçüsü, kafiye, durak, ünlü ve ünsüz düzeni dışında
-ona öğretilen tek şey 2 387 halk şiiridir (Karacaoğlan'dan Yunus Emre'ye, Afyon manilerinden
-Rumeli türkülerine). Ağın kâğıda sığması için her ağırlığı dört bite, yani −7 ile 7 arasında bir
-tamsayıya indirildi; bu sıkıştırma eğitimin içinde yapıldı, sonradan değil.
+(Tohum 1, seçilmemiş. Otuz seçilmemiş mani daha: [ornekler.md](ornekler.md).)
+
+Ağa hiçbir şiir kuralı öğretilmedi; o yalnızca 2 387 halk şiiri okudu (Karacaoğlan'dan Yunus
+Emre'ye, Afyon manilerinden Rumeli türkülerine). Hece ölçüsü, kafiye ve durak, ağın üstünde
+çalışan küçük yazıcının kurallarıdır. Ağın kâğıda sığması için her ağırlık dört bite, yani −7 ile
+7 arasında bir tamsayıya indirildi; bu sıkıştırma eğitimin içinde yapıldı, sonradan değil: ağ,
+kâğıda basılacak tamsayılarla düşünmeyi öğrendi.
 
 ## Dosyalar
 
@@ -94,11 +100,87 @@ JavaScript'le bit bit aynı sonuç verdiğini sınar.
 
 ## Ölçümler
 
-Bütün sayılar `node olc.mjs`, `python3 ngram.py` ve `python3 egit.py` ile yeniden üretilebilir.
+Ağın, n-gram'ın ve şiirlerin sayıları `node olc.mjs`, `python3 ngram.py` ve `python3 egit.py`
+ile yeniden üretilebilir (harf / parça karşılaştırması ayrı bir deneme betiğiyle yapıldı).
 Sınama kümesi: derlemin şiir adına göre ayrılmış %8'i, eğitimde aynen geçen dizeyi taşıyan kıtalar
 çıkarılmış hâliyle (402 kıta, 36 302 harf). Ağ bu kıtaları hiç görmedi.
 
-TODO_OLCUMLER
+### Dil modeli: sınama kıtalarında bit/harf
+
+Düşük daha iyidir. Bir harfi tahmin etmenin bedeli; 32 harfi eşit olasılıkla tahmin etmek 5 bit
+eder.
+
+| Model | Boyut | bit/harf |
+|---|---:|---:|
+| **Şair** (`sair.bin`, tamsayı çıkarım, `olc.mjs`) | **12 724 bayt** | **2,378** |
+| Şair + yan bilginin bedeli¹ | 12 724 bayt | 2,448 |
+| aynı mimari, yan bilgisiz (4 bit, H = 68, 30 devir)² | ~12 300 bayt | 2,502 |
+| harf n-gram (Kneser–Ney), bütçeye sığan en iyisi³ | 12 738 bayt | 2,947 |
+| harf n-gram, 4 harflik bağlam, budamasız | 336 KB | 2,370 |
+| harf n-gram, 5 harflik bağlam, budamasız | 939 KB | 2,327 |
+
+¹ Ağ her adımda kalan hece sayısını, dizenin yerini ve şiirin türünü bilir; n-gram bilmez. Bu
+bilgiyi eğitimdeki sıklıklarla kodlamanın bedeli 0,071 bit/harf'tir (`ngram.py` hesaplar). Adil
+karşılaştırma için ağın sayısına eklenmiştir. ² `deney` betiğiyle, son derlemle. ³ `ngram.py`:
+bağlam uzunluğuna göre budama eşikleri aranır; saklama maliyeti n-gram lehine cömert hesaplanır
+(girdi başına 11 bit, olasılıklar nicemlenmeden).
+
+Yani aynı bayt bütçesinde ağ, n-gram'dan harf başına yarım bit daha iyidir; ağın 12,7 KB'ta
+ulaştığı yere n-gram ancak ~340 KB ile ulaşır.
+
+**Ağırlık biti ve gizli birim sayısı** (eşit bütçe ~12,3 KB, yan bilgisiz, 20 devir, derlemin
+bir önceki sürümüyle):
+
+| Ağırlık | H | Bağlantı | bit/harf |
+|---|---:|---:|---:|
+| 1 bit (±1): bir nokta bir sinaps | 150 | 86 700 | 2,756 |
+| üçlü (−1, 0, 1) | 116 | 55 216 | 2,624 |
+| 2 bit | 102 | 44 268 | 2,593 |
+| 3 bit | 82 | 30 668 | 2,530 |
+| **4 bit** | 68 | 22 576 | **2,527** |
+
+Yan bilgiyle, son derlemle, 30 devir, dosya ≤ 12 800 bayt: 4 bit H = 62 → 2,424; 3 bit H = 74 →
+2,480; girdi ağırlıkları 2 bit, öbürleri 4 bit, H = 70 → 15. devirde 2,586 (4 bitin 2,464'üne
+karşı; durduruldu). Karşılaştırma için kayan noktalı (32 bit) H = 64 ağ, 98 KB ile, 20 devirde
+2,375'e iner; aynı boydaki 4 bitlik ağ 2,455'e. Sıkıştırmanın bedeli ~0,08 bit/harf'tir, buna
+karşılık ağ 8 kat küçülür. **Seçilen: 4 bit, H = 62, 120 devir.**
+
+**Harf mi hece parçası mı** (eşit bütçe ~12 KB, yan bilgisiz, 30 devir): harfler (V = 32,
+H = 68) 2,502; harfler + en sık 32 parça (BPE, V = 64, H = 54) 2,486; + 96 parça (V = 128,
+H = 36) 2,516. 32 parça 0,016 bit kazandırıyor ama büyük sözlük çıktı katmanını şişirir ve hece
+sayma, kafiye zorlama, ses kuralları harf düzeyinde çok daha yalın kalır. **Seçilen: harfler.**
+
+### Şiirler (200 mani, tohum 1–200, öntanımlı ayarlar)
+
+| Ölçü | Sonuç |
+|---|---:|
+| 7 heceli dize | %100 (kuralla) |
+| aaba kafiyeli mani | %100 (kuralla) |
+| 4 + 3 duraklı dize (derlemde %57) | %77,6 |
+| gerçek sözcük: derlemde ya da hunspell-tr'nin çekimli biçimlerinde (4,9 milyon biçim) | %96,1 |
+| gerçek sözcük: yalnızca derlemin dağarcığında | %87,5 |
+| derlemden aynen alınmış dize | %0 |
+| derlemle 3 sözcüklük ortak dizi taşıyan dize | %0,5 |
+| derlemle ortak en uzun sözcük dizisi | 3 sözcük ("yar olur mu") |
+| derlemle ortak en uzun harf dizisi | 17 harf (" gidelim sevdiğim") |
+
+Yani Şair ezberden yazmıyor: dizelerinin hiçbiri derlemde yok, ortak parçaları da kalıp sözlerden
+(yar olur mu, gidelim sevdiğim) öteye geçmiyor.
+
+### Hız ve boyut
+
+| | |
+|---|---:|
+| `sair.bin` | 12 724 bayt: ağırlıklar 11 687, ölçekler 404, eğilimler 218, çizelgeler 390, başlık 25 |
+| bir harf (ağın bir adımı) | ~60 000 basit işlem⁴ |
+| bir mani (4 dize × 12 aday) | ~65 milyon basit işlem; Node'da ~0,1 sn |
+| yazılan harf başına (adaylarla birlikte) | ~590 000 basit işlem |
+
+⁴ Her yükleme, çarpma, toplama, kaydırma, karşılaştırma ve çizelge okuması bir sayılır; döngü
+denetimi sayılmaz (`adim` içinde sayılır, `olc.mjs` raporlar). Mürekkep makinesinde döngü
+denetimiyle birlikte harf başına ~100 000 komut tahmin edilir; saniyede 60–100 milyon komutla
+bir mani 1–2 saniye sürer. Daha hızlı isteyen `aday` sayısını düşürebilir (6 aday: yarı süre,
+gerçek sözcük oranı ~2 puan düşük).
 
 ## sair.bin biçimi (sürüm 1)
 
@@ -126,7 +208,27 @@ n = tanh(Wi_n x + b_n + r ⊙ (Wh_n h))      h' = n + z ⊙ (h − n)
 
 ## Bilinen zayıflıklar
 
-TODO_ZAYIF
+- **Anlam zayıf.** Ağ 62 gizli birimlik; sözcükleri, ekleri ve kalıp sözleri iyi bilir, iki üç
+  sözcükten uzun bir söz dizimini pek tutamaz, anlamı hiç bilmez. Dizeler çoğu zaman halk
+  şiirinin sesini taşıyan ama bir şey anlatmayan parçalardır ("Evlerimi besine").
+- **Sözcüklerin %4'ü uydurma** (güzellerdenler, dettinden). Uydurmalar çoğunlukla gerçek bir
+  kökün üstüne yanlış ek dizisidir.
+- **Dağarcık dar ve tekrarlı.** En sık sözcükler (ben, beni, yar, gel, eline, elinden, gönül)
+  çok geçer; sıcaklığı düşürmek uydurmaları azaltır ama tekrarı artırır.
+- **Kafiyeler çoğu zaman ek kafiyesidir** (-ler, -den, -ine). Halk şiirinde de yaygındır ama
+  zayıftır; zengin kafiyeye küçük bir pay verilir.
+- **Mahlas sonradan eklenir.** Ağ dizeyi tersinden kurduğu için "Mürekkep der ki" en son yazılır;
+  ağ onu önceden bilmez, ek yeri kimi zaman aksar.
+- **Ölçümün sınırları.** Sınama kümesi şiir adına göre ayrıldı ve eğitimdeki bir dizeyi aynen
+  taşıyan kıtalar atıldı; yine de aynı türkünün başka adla kaydedilmiş çeşitlemeleri kalmış
+  olabilir, bit/harf biraz iyimser olabilir. Model seçimi (bit sayısı, H) ayrı bir doğrulama
+  kümesiyle değil bu sınama kümesiyle yapıldı. "Gerçek sözcük" ölçüsü sözlüğe bağlıdır: hunspell
+  bazı uydurma ek dizilerini de kabul eder, derlemde olmayan bazı gerçek ağız biçimlerini reddeder.
+- **Derlem.** Anonim türkülerin Vikikaynak'taki yazımı ağız özellikleri taşır; ölçünlü yazıma
+  yaklaştırma eksiktir (gız → kız yapılır, "gidiyom" kalır). Kamu malı olmayan bir dizenin
+  süzgeçlerden kaçmış olma olasılığı sıfır değildir (bkz. KAYNAKLAR.md).
+- **Çizelgeler.** tanh, 2ˣ ve log₂ çizelgeleri dosyada 390 bayt tutar; makine bunları açılışta
+  kendisi de hesaplayabilirdi.
 
 ## Yeniden kurmak
 

@@ -1,7 +1,5 @@
 # İçindekiler: Defter'in ilk sayfası. Bölümleri gösterir, seçileni açar.
 
-iş ince_nokta(x0, x1, y): döngü x = x0 + 3 & -4 .. x1 adım 4: nokta(x, y)
-
 # "gün" 1 Ocak 1970'ten beri geçen gün sayısıdır.
 iş tarih_yaz(gün)
     g = gün + 306 + 719162           # 1 Mart 0'dan beri; yıl marttan başlarsa artık gün sona düşer

@@ -262,7 +262,7 @@ def yırtık_sahnesi(b, tohum, en, **ek):
 def telefon_sahnesi(b, tohum, en, ekran=None, **ek):
     """Kâğıdın yanında, ondan açılmış bilgisayarı çalıştıran telefon."""
     ı = _güneş(124, 43, 0.40)
-    s = Sahne(en, dict(dikey=False, eğim=33, yön=268, dönme=-9, hedef=(44, -6, 0), uzaklık=760, odak_yeri=(0.60, 0.58)), ı, "koyu_keten", 12, tohum)
+    s = Sahne(en, dict(dikey=False, eğim=33, yön=268, dönme=-10, hedef=(52, -10, 0), uzaklık=655, odak_yeri=(0.62, 0.56)), ı, "koyu_keten", 12, tohum)
     d, k, y = _baskı(b, tohum), _kağıt(b, tohum), YüzeyAyarı(bükülme=5, bükülme_yönü=88, dalga=0.35, dalga_boyu=150, oynaklık=0.45,
                                                            kıvrımlar=[(135, 34, 20, 40)])
     s.kâğıt_ekle(d, k, y)
@@ -273,7 +273,7 @@ def telefon_sahnesi(b, tohum, en, ekran=None, **ek):
             raise SystemExit(f"ekran görüntüsü okunamadı: {ekran}")
         resim = resim[..., ::-1]
     r = üreteç(tohum, "vitrin", "telefon")
-    s.nesneler = [telefon_nesnesi((166, -52), -11, resim)]
+    s.nesneler = [telefon_nesnesi((158, -34), -13, resim)]
     s.engeller = [pencere_gölgesi(ı, (45, -10), dönme=24, cam=(370, 410)), dal_gölgesi(ı, r, (-120, 85), yön=248)]
     return s.çek(_isp())
 

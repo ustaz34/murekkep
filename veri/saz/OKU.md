@@ -88,13 +88,14 @@ inerken pes çalar; makamın tadı da çoğu kez oradadır. Burada icra ölçüm
 | Nihavend | 0 9 13 22 31 35 44 53 | çıkarken acem yerine eviç (48) |
 | Kürdî | 9 13 22 31 40 44 53 62 | kürdî 13,5 |
 | Segâh | 17 22 31 39 48 53 65 70 | yeden 12,5, inerken dügâh (9); inerken acem ve muhayyer |
-| Saba | 9 17 22 27 39 44 53 58 | segâh 16, inerken 15; sabâ 29; dik hisar 40 |
+| Saba | 9 17 22 27 39 44 53 58 | segâh 16, inerken 15; sabâ 29; dik hisar 40, yani hüseynî |
 | Hüzzam | 17 22 31 36 48 53 62 70 | hisar 37,5, inerken 37; eviç 48,5; inerken sünbüle (66) |
 | Hicazkâr | 0 5 17 22 31 36 48 53 | inerken 5,5 ve 16,5; hisar 36,5; eviç 47,5, inerken 47 |
 
 ### On makam
 
-**Rast.** Rastta açılır, nevâya yürür, karara ırakla döner. Segâhı ötekilerinkinden diktir.
+**Rast.** Rastta açılır, nevâya yürür, karara ırakla döner. Segâhı
+uşşaktakinden diktir; iki makamı ayıran ilk şey budur.
 
 **Uşşak.** Dügâhtan ağır ağır çıkar. Kimliği ikinci perdesindedir: kitap dügâhla segâhın arasına 8
 koma koyar, Niyazi Sayın'ın üç taksiminde bu aralık 4 ile 6 koma arasında ölçülmüştür. Burada
@@ -143,9 +144,9 @@ Makamın bilgisi, taksimcinin dağarcığı gibi, kısa nağmelerde durur. Bir n
 Rastın karar nağmelerinden biri, `4.(4543)0.z.0:`, şöyle okunur: nevâda uzun dur; nevâ hüseynî nevâ
 çargâh motifini birer basamak indirerek rasta kadar in; rast, ırak, rast ve kal.
 
-Her makamın on üç, on dört kendi nağmesi vardır (açılış, makama özgü, meyan, karar). `D`, `G`, `T`, `Q` ile
-yazılmış on dokuz nağme ise bütün makamlarda ortaktır, her birinde o makamın durağına ve güçlüsüne
-oturur.
+Her makamın on üç, on dört kendi nağmesi vardır (açılış, makama özgü, meyan, karar). `D`, `G`, `T`,
+`Q` ile yazılmış on dokuz nağme ise bütün makamlarda ortaktır; her birinde o makamın durağına ve
+güçlüsüne oturur.
 
 ## Bir taksim nasıl kurulur
 
@@ -271,7 +272,59 @@ metin açılış, makama özgü, meyan ve karar nağmeleridir.
 
 `node veri/saz/sina.mjs` hepsini yeniden ölçer; plaklarla karşılaştırmalar bir kez yapılmıştır.
 
-@ÖLÇÜMLER@
+Makinede:
+
+| | |
+|---|---|
+| iki motorun ayrılığı | on makamın baştan sona on taksiminde (748 saniye) 0 farklı örnek |
+| örnek başına komut | ortalama 128; öbeklerin yirmide on dokuzunda en çok 150, en pahalısında 172 |
+| saniyede | 2,8 milyon komut; 60 karelik bir ekranda karenin yüzde dördü |
+| `saz_kur` | en çok 1,13 milyon komut |
+| yer | 8,5 KB makine kodu, 4 KB tablo, 167 KB çalışma belleği |
+| kaynak | 26 455 harf; sıkışınca 8,1 KB, açıklamaları atılınca 6,3 KB |
+
+Seste:
+
+| | |
+|---|---|
+| akort | kaba çargâhtan tiz hüseynîye bütün komalarda sapma en çok 0,09 sent |
+| taksimlerin süresi | 61 – 89 saniye |
+| düzey | tepe en çok 31 924, güç −18,4 … −19,7 dB, doğru akım en çok 1,6; yumuşakça bükülen örnekler yüzde biri geçmez |
+| tel | 110 Hz'lik tanbur telinde sönme süresi (60 dB) temel seste 6,5, on altıncı titreşimde 3,4 saniye |
+| tayfın ağırlık merkezi | tanbur 926 Hz, ud 735 Hz |
+| gövde | yayımlanmış yankılanım eğrilerinden sapma 0,9 dB; uzun süreli tayfta tanbur 2,7, ud 3,5 dB |
+
+Müzikte, dört eski ud plağıyla (78 devir) yan yana:
+
+| | burada | plaklarda |
+|---|---|---|
+| saniyede vuruş | 4,6 – 4,9 | 4,2 – 7,1 |
+| iki vuruşun arası, ortanca | 149 ms | 134 – 186 ms |
+| komşu iki vuruşun gürlük farkı, ortanca | ud 2,3 – 3,2 dB, tanbur 1,8 – 2,3 dB | 2,5 – 3,2 dB |
+| perdenin kıvrımı | ud 6 komaya kadar | 5 – 13 komaya kadar |
+
+En tiz ses çıkıcı ve inici-çıkıcı makamlarda taksimin ortasında (%45–53), inici hicazkârda başında
+(%8) duyulur. Sınanan altmış taksimin altmışı da yedene değip durakta biter.
+
+Ezginin perdelerde geçirdiği süre (yüzde):
+
+| makam | en çok durulan perdeler |
+|---|---|
+| Rast | rast 23, nevâ 21, dügâh 13, segâh 13, çargâh 8, gerdâniye 8 |
+| Uşşak | dügâh 26, nevâ 24, segâh 14, çargâh 11, rast 8 |
+| Hüseynî | hüseynî 27, dügâh 18, çargâh 13, nevâ 13, acem 8, muhayyer 8 |
+| Hicaz | nevâ 28, dügâh 21, hicaz 17, kürdî 9, hüseynî 8, muhayyer 7 |
+| Nihavend | nevâ 26, rast 22, çargâh 12, hisar 10, gerdâniye 9, kürdî 7 |
+| Kürdî | dügâh 26, nevâ 23, çargâh 21, hüseynî 7, kürdî 6, muhayyer 6 |
+| Segâh | nevâ 32, segâh 29, çargâh 8, dik hisar 7 |
+| Saba | çargâh 39, dügâh 16, segâh 13, sabâ 11 |
+| Hüzzam | nevâ 34, segâh 24, hisar 10, gerdâniye 10, çargâh 7 |
+| Hicazkâr | nevâ 26, rast 20, gerdâniye 19, çargâh 10, hisar 7 |
+
+`sina.mjs`'nin bir de kulağı vardır: taksimi, notalarını bilmeden, yalnızca sesinden dinler ve
+hangi perdelerde durulduğunu çıkarır. Örneğin uşşakta 9,0 15,0 21,9 31,0 (dügâh, segâh, çargâh,
+nevâ), sabada 9,0 15,0 22,0 29,0 40,0 duyar. Duyduğu her perde, o makamın bir perdesine bir
+komadan yakın olmak zorundadır; on makamın onunda da öyledir.
 
 ## Eksikler
 

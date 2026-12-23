@@ -34,6 +34,7 @@ KOD = {c: i for i, c in enumerate(ALFABE)}
 UNLU = set("aeıioöuü")
 V = 32
 OBEKLER = (32, 13, 5, 3)          # girdi öbekleri: harf, kalan hece, dize yeri, tür
+YAN_BILGI = True                  # False: ağa yalnızca harf girer (karşılaştırma deneyleri için)
 TUR = {"turku": 0, "asik": 1, "tekke": 2}
 
 
@@ -84,6 +85,7 @@ def kodla(tur, kita):
     m = len(x)
     X = np.array([x, [32 + q for q in kal[:m]], [45 + q for q in yer[:m]], [50 + TUR[tur]] * m],
                  dtype=np.int32).T
+    if not YAN_BILGI: X = X[:, :1].copy()
     return X, np.array(y, dtype=np.int64)
 
 
@@ -93,7 +95,8 @@ def hazirla(siirler):
 
 def yigin(L):
     T = max(len(e[1]) for e in L); B = len(L)
-    x = np.zeros((T, B, 4), dtype=np.int32); x[:, :] = (0, 32, 45, 50)
+    F = 4 if YAN_BILGI else 1
+    x = np.zeros((T, B, F), dtype=np.int32); x[:, :] = (0, 32, 45, 50)[:F]
     y = np.full((T, B), -100, dtype=np.int64)
     for b, (xx, yy) in enumerate(L):
         x[:len(yy), b] = xx; y[:len(yy), b] = yy
@@ -116,14 +119,14 @@ def cekirdek():
     if _C is not None: return _C or None
     _C = False
     kaynak = os.path.join(BURASI, "hizli_gru.c")
-    try:
-        d = tempfile.mkdtemp(prefix="sair_")
+    with tempfile.TemporaryDirectory(prefix="sair_") as d:   # yüklendikten sonra silinir
         so = os.path.join(d, "hizli_gru.so")
-        subprocess.run(["gcc", "-O3", "-march=native", "-ffast-math", "-shared", "-fPIC", "-o", so,
-                        kaynak, "-lmvec", "-lm"], check=True, capture_output=True)
-        _C = ctypes.CDLL(so)
-    except Exception as e:
-        print("hizli_gru.c derlenemedi, PyTorch GRU'su kullanılacak:", e)
+        try:
+            subprocess.run(["gcc", "-O3", "-march=native", "-ffast-math", "-shared", "-fPIC", "-o", so,
+                            kaynak, "-lmvec", "-lm"], check=True, capture_output=True)
+            _C = ctypes.CDLL(so)
+        except Exception as e:
+            print("hizli_gru.c derlenemedi, PyTorch GRU'su kullanılacak:", e)
     return _C or None
 
 
@@ -340,8 +343,18 @@ def ana():
     a.add_argument("--is", dest="is_", type=int, default=1, help="iş parçacığı")
     a.add_argument("--ara", type=int, default=10, help="kaç devirde bir ölçülsün")
     a.add_argument("--kayit", default="", help="eğitilmiş ağın PyTorch kaydı (isteğe bağlı)")
+    a.add_argument("--butce", type=int, default=0,
+                   help="verilirse H, sair.bin bu kadar bayta sığacak en büyük çift sayı seçilir")
+    a.add_argument("--yan-bilgi", type=int, default=1,
+                   help="0: ağa kalan hece, yer ve tür verilmez (karşılaştırma için; sair.mjs bu ağı açamaz)")
     A = a.parse_args()
     if A.bit_girdi is None: A.bit_girdi = A.bit
+    global OBEKLER, YAN_BILGI
+    if not A.yan_bilgi: OBEKLER = (32,); YAN_BILGI = False
+    if A.butce:
+        ek = 4 + 1 + 3 + len(OBEKLER) + 9 + 4 + 2 * (129 + 33 + 33)       # başlık ve çizelgeler
+        A.H = max(h for h in range(8, 256, 2)
+                  if Sair(h, A.bit, A.bit_girdi, torch.Generator()).bayt() + ek <= A.butce)
     torch.set_num_threads(A.is_); torch.manual_seed(A.tohum)
     rs = random.Random(A.tohum); ur = torch.Generator().manual_seed(A.tohum)
 
