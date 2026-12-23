@@ -9,13 +9,15 @@ işletim sistemi, yazı tipleri, sazı, uçuş oyunu, şairi, kılavuzu ve hepsi
 fotoğrafını çekince noktalar belleğe dönüşüyor, bellek uyanıyor, kendi kaynağını derliyor ve
 karşına bir defter açılıyor. Kâğıdın arka yüzünde, bu bilgisayarı sıfırdan kurmaya yeten tarifi var.
 
-> **Yapım sürüyor.** Parçalar tek tek çalışıyor; şimdi hepsi tek kâğıda sığdırılıyor. Basılacak kâğıt
-> ve tarayıcıda denenecek sayfa, o iş bitince buraya gelecek. Yukarıdaki resim bir fotoğraf değil,
-> bilgisayarla hesaplanmış bir benzetimdir.
+> **Yapım sürüyor.** [Önizlemeyi dene](https://ustaz34.github.io/murekkep/): bilgisayar tarayıcıda
+> açılır, basılacak kâğıdı da orada. Sazende ile Hezarfen daha kâğıda girmedi. Yukarıdaki resim bir
+> fotoğraf değil, bilgisayarla hesaplanmış bir benzetimdir; kâğıt henüz gerçek bir yazıcı ve telefonla
+> denenmedi.
 
 *This sheet of paper is a computer: a tiny 32-instruction machine, its own Turkish programming
 language, compiler, operating system and apps, printed as dots on one A4 page. Photograph it and it
-boots. Work in progress; English documents are in [`belgeler/en/`](belgeler/en).*
+boots. Work in progress: [try the preview](https://ustaz34.github.io/murekkep/?dil=en). English
+documents are in [`belgeler/en/`](belgeler/en).*
 
 ## Depoda gezinti
 

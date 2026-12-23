@@ -2,6 +2,8 @@
 # seçilmelidir (Settings → Pages → Source).
 name: Site
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +19,10 @@ jobs:
       name: github-pages
       url: ${{ steps.yayim.outputs.page_url }}
     steps:
+      # Yapım sürerken sitede, parçaların birlikte denendiği dal durur.
       - uses: actions/checkout@v7
+        with:
+          ref: onizleme
       - uses: actions/setup-node@v7
         with:
           node-version: 22
