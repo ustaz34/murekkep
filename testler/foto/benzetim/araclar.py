@@ -71,8 +71,9 @@ def karaisim_rengi(kelvin):
     z = 1.217 * g(437.0, 11.8, 36.0) + 0.681 * g(459.0, 26.0, 13.8)
     planck = λ ** -5 / (np.exp(1.4388e7 / (λ * kelvin)) - 1)
     XYZ = np.array([(planck * e).sum() for e in (x, y, z)])
+    XYZ /= XYZ[1]
     M = np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]])
-    rgb = np.maximum(M @ XYZ, 1e-9)
+    rgb = np.maximum(M @ XYZ, 1e-3)
     return (rgb / rgb[1]).astype(F)
 
 

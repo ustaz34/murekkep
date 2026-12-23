@@ -92,9 +92,11 @@ const SONUÇLAR = 0xCC000 + 8192;                     // TAMPONLAR'ın oyunun ya
 
 // Oyunu açar; parmakla ve tuşla oynatır. Okurun sırası gelince Bekliyor 1 olur. Sınama uzamasın
 // diye bir kare kareMs sayılır; bir karenin komut sayısı bundan etkilenmez.
+let sistem;                                          // bir kez derlenir
 function oyunuAç(kareMs) {
-  const d = sistemiDerle({ sessiz: true, ek: [YOL], uygulama: 'mangala' }), b = new Başsız(d, { kareMs });
-  const genel = (ad) => b.makine.sözcük[d.derleyici.simgeler.get(ad).değer];
+  sistem ??= sistemiDerle({ sessiz: true, ek: [YOL], uygulama: 'mangala' });
+  const b = new Başsız(sistem, { kareMs });
+  const genel = (ad) => b.makine.sözcük[sistem.derleyici.simgeler.get(ad).değer];
   const oku = (ad, n) => [...b.makine.bayt.subarray(genel(ad), genel(ad) + n)];
   b.kareYürüt();
   b.komutlar.length = 0;                             // sistemin açılışı bütçeye girmez
@@ -140,7 +142,7 @@ test('parmakla, okla oynanır; son hamle geri alınır; kurallar okunur', () => 
   assert.deepEqual(o.duran(), sayfadaki(orta));
   o.düğme('Geri al'); o.düğme('Geri al'); o.bekle(); // başlangıçtan öteye gidilmez
   assert.deepEqual(o.tahta(), baş);
-  o.düğme('Kurallar'); o.kare(3);
+  o.düğme('Kurallar'); o.kare(25);                   // önce şekil oyulur
   assert.equal(o.genel('Bekliyor'), 0);
   o.tuş('giriş'); o.bekle();
   o.tuş('giriş'); o.kare(5);                         // sayfa kapanınca seçili düğme kalmaz
@@ -150,6 +152,9 @@ test('parmakla, okla oynanır; son hamle geri alınır; kurallar okunur', () => 
   assert.equal(o.genel('Rakip'), 3);
   assert.notDeepEqual(o.tahta(), baş);
   assert.deepEqual(o.duran(), sayfadaki(o.tahta()));
+  o.düğme('Geri al'); o.bekle();                     // yanlışlıkla başlanan oyundan eskisine dönülür
+  assert.equal(o.genel('Rakip'), 1);
+  assert.deepEqual(o.tahta(), baş);
   const en = Math.max(...o.b.komutlar);
   assert.ok(en < 1.2e6, `bir karede ${en} komut`);
 });
@@ -237,27 +242,34 @@ iş sınama()
   assert.ok(kalfa > 0 && çırak > 1.5 * kalfa, `yitirilen taş: kalfa ${kalfa}, çırak ${çırak}`);
 });
 
-test('kalfa çırağı yener', () => {                   // her açılış iki kez, yer değiştirerek oynanır
-  const OYUN = 200, b = new Başsız(sistemiDerle({ sessiz: true, ek: [YOL], uygulama: 'sınama', ekMetin: `
-iş sınama()
-    sonuç = ${SONUÇLAR}
-    döngü n = 0 .. ${OYUN}
-        yan = (n & 1) * 8                                 # kalfanın yanı
+test('usta kalfayı, kalfa çırağı yener', () => {     // her açılış iki kez, yer değiştirerek oynanır
+  const b = new Başsız(sistemiDerle({ sessiz: true, ek: [YOL], uygulama: 'sınama', ekMetin: `
+# "iyi" ile bir altındaki oynar; iyinin puanı döner: galibiyet 2, beraberlik 1
+iş karşılaş(iyi, oyun)
+    puan = 0
+    döngü n = 0 .. oyun
+        yan = (n & 1) * 8                                 # iyinin yanı
         eğer değil yan
             yeni_oyun()
-            döngü k = 0 .. 4: hamle_yap(Tahta, 1 + rastgele(6), Tahta + 32); kopyala(Tahta, Tahta + 32, 16)
-            kopyala(Hamleler, Tahta, 16)
-        kopyala(Tahta, Hamleler, 16)
+            döngü k = 0 .. 4: hamle_yap(Tahta, 1 + rastgele(6), İlk_tahta); kopyala(Tahta, İlk_tahta, 16)
+        kopyala(Tahta, İlk_tahta, 16)
         döngü değil boşaldı(Tahta)
-            Rakip = 1 + (Tahta{0} == yan)
-            hamle_düşün()
-            hamle_yap(Tahta, Aday, Tahta + 32)
-            kopyala(Tahta, Tahta + 32, 16)
-        sonuç{n + 1} = Tahta{Tahta{0} ^ yan ^ 7}
-    sonuç{0} = 1
+            Rakip = iyi - (Tahta{0} != yan); Aday = 0
+            döngü değil Aday: hamle_düşün()
+            hamle_yap(Tahta, Aday, Tahta + 64)
+            kopyala(Tahta, Tahta + 64, 16)
+        f = Tahta{Tahta{0} ^ yan ^ 7} - 24
+        puan += 1 + (f > 0) - (f < 0)
+    dön puan
+iş sınama()
+    İlk_tahta = yer(32); Seçilen = 0; Kapandı = 0
+    kare()
+    (${SONUÇLAR})[1] = karşılaş(2, 200)
+    (${SONUÇLAR})[2] = karşılaş(3, 32)                    # usta yalnız bir kare boyunca düşünür
+    (${SONUÇLAR})[0] = 1
     döngü kare(): geç
-` })), bellek = b.makine.bayt.subarray(SONUÇLAR, SONUÇLAR + OYUN + 1);
-  while (!bellek[0]) b.kareYürüt();
-  const puan = bellek.slice(1).reduce((x, taş) => x + (taş > 24 ? 1 : taş === 24 ? 0.5 : 0), 0) / OYUN;
-  assert.ok(puan > 0.65, `kalfa çırağa karşı ${puan}`);
+` }), { kareMs: 1300 }), sonuç = b.makine.sözcük.subarray(SONUÇLAR / 4);
+  while (!sonuç[0]) b.kareYürüt();
+  assert.ok(sonuç[1] > 400 * 0.65, `kalfa çırağa karşı ${sonuç[1]} / 400`);
+  assert.ok(sonuç[2] > 64 * 0.6, `usta kalfaya karşı ${sonuç[2]} / 64`);
 });
