@@ -1,3 +1,5 @@
+<p align="right"><a href="en/machine.md">English</a></p>
+
 # Mürekkep makinesi (sürüm 1)
 
 Bu belge makinenin eksiksiz tarifidir. Burada yazandan başka kural yoktur; burada yazanı

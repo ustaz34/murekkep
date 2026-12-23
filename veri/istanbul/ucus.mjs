@@ -6,7 +6,7 @@
 // (hız kaybı) ayrıca yazılmadı: denklemlerden kendiliğinden çıkar. Kulenin tepesinden Doğancılar'a
 // 3,3 km'dir; 1:14 süzülen kanatla dümdüz gidilirse varılmaz. Lodos arkadan iter, ocakların
 // üstünde ve lodosa bakan yamaçlarda hava yükselir; martılar yerini gösterir.
-import { mf, bol, seç, mutlak, sn, ks, karma, zemin, kara, S, H, SICAKLAR, SICAKLIK } from './motor.mjs';
+import { mf, bol, seç, mutlak, sn, ks, zemin, kara, S, H, SICAKLAR, SICAKLIK } from './motor.mjs';
 
 export const VARIŞ = [3234, -749], MEYDAN_YARIÇAPI = 78;
 export const U = {
@@ -73,10 +73,8 @@ export function adım(d) {                                // d saniye (16.16, en
   U.hâl = seç(b, seç(uzaklık() < MEYDAN_YARIÇAPI, MEYDANDA, KARADA), SUDA);
 }
 export function uzaklık() {                              // Doğancılar'a kuş uçuşu (m)
-  const x = mutlak(VARIŞ[0] - (U.x >> 16)), y = mutlak(VARIŞ[1] - (U.y >> 16));
-  let a = seç(x > y, x, y), b = seç(x > y, y, x);
-  a += bol(b * b, a * 2 + 1);                            // |(a, b)| yaklaşığı: b < a için hata < %2
-  return a - bol(bol(b * b, a + 1) * b, a * 8 + 1);
+  const x = VARIŞ[0] - (U.x >> 16), y = VARIŞ[1] - (U.y >> 16);
+  return Math.floor(Math.sqrt(x * x + y * y));           // makinede: sistemin karekök işi
 }
 // İnişin puanı (0..1000). Meydanda: 600 + ortaya yakınlık (234), yumuşaklık (100), düzgünlük (66).
 // Karada: yakınlığa göre en çok 400. Suda: 0.
@@ -87,9 +85,8 @@ export function puan() {
   return 600 + (MEYDAN_YARIÇAPI - d) * 3 + seç(a > 0, a, 0) + seç(b > 0, b, 0);
 }
 export function kamerayaKoy(d) {                         // motorun kamerasını ve kanatları uçuşa göre kur
-  const e = bol(U.dik << 8, U.hız >> 8);                 // uçuş yolunun eğimi
   S.x = U.x; S.y = U.y; S.z = U.z + 340000; S.yön = U.yön >> 8 & 65535; S.yat = U.yat * 3 >> 3;
-  S.eğim += mf((e >> 1) - S.eğim, d * 2);
+  S.eğim += mf(bol(U.dik << 7, U.hız >> 8) - S.eğim, d * 2); // bakış, yolun eğiminin yarısı kadar eğilir
   H.yat = U.yat - S.yat;
   if (U.hâl === KORKULUKTA) return;
   H.burun += mf(U.burun - H.burun, d * 2);

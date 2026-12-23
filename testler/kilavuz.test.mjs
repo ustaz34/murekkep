@@ -92,6 +92,13 @@ for (const [ad, program] of PROGRAMLAR) test(`kılavuz: ${ad}`, () => {
   if (/\bnota\(/.test(program)) assert.ok(sesli, `${ad} sessiz`);
 });
 
+test('kılavuz: cep sözlüğünde yazan her şey gerçekten var', () => {
+  const satırlar = KILAVUZ.split('= Cep Sözlüğü')[1].split('\n').filter((s) => s.startsWith('    ')).map((s) => s.slice(4, 30));
+  assert.ok(satırlar.length > 12);
+  const program = satırlar.map((s) => (s.startsWith('yaz') ? '' : 'yaz ') + s.replace(/\b(x0|y0|x1|y1|x|y|en|boy|r|n|a)\b/g, '99').replace('söz', '"a"').trimEnd() + ',');
+  koştur('sözlük', program.join('\n') + '\n', 'bekle 3');
+});
+
 test('kılavuz: Sayaç, kaldığı yerden sayar', () => {
   const b = kur(PROGRAMLAR.get('Sayaç'));
   b.senaryo('bekle 3; dokun 180 300; bekle 5; dokun 180 300; bekle 5');
@@ -102,7 +109,7 @@ test('kılavuz: Sayaç, kaldığı yerden sayar', () => {
 
 const ÖRNEK = {
   merhaba: 'yaz Ayşe; tuş giriş; bekle 200; bas 180 250; sürükle 100 200 20; kaldır; bekle 20',
-  yılan: 'bekle 30; tuş aşağı; bekle 30; tuş sağ; bekle 30; bas 60 400; bekle 40; kaldır',
+  yılan: 'bekle 170; tuş aşağı; bekle 30; tuş sağ; bekle 30; bas 60 400; bekle 40; kaldır',
   ağaç: 'bekle 90; dokun 100 480; bekle 40',
   kilim: 'bekle 90; dokun 180 200; bekle 90',
   ebru: 'bas 180 200; bekle 20; kaldır; bas 100 300; bekle 20; sürükle 260 260 20; kaldır; bekle 5',
@@ -116,6 +123,7 @@ const örnekler = sıra().dolap.filter(({ yol }) => yol.includes('ornekler'));
 for (const { yol, ad } of örnekler) test(`örnek: ${ad}`, () => {
   const program = kaynağıOku(yol);
   assert.match(program, /^# [^:\n]+: [^.]+\./, 'Örnekler sayfası adı ve açıklamayı ilk cümleden okur');
+  for (const satır of program.split('\n')) assert.ok([...satır].length <= 58, `Kâtip'in sayfasına sığmıyor: ${satır}`);
   koştur(ad, program, ÖRNEK[ad] ?? 'bekle 90');
 });
 

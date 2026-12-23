@@ -64,6 +64,9 @@ iş baskıyı_göster(y)
         ton(arada((p[x] - 1600) / 90, 0, 64))
         nokta(Serili_x + x, Serili_y + y)
     ton(64)
+iş baskının_hepsini_göster()
+    döngü y = 0 .. 297: baskıyı_göster(y)
+    kare()
 
 # Ekrandaki gibi bir resmin g × b noktasını "ara" aralıklarla (x, y)'den başlayarak basar.
 iş resmi_bas(resim, g, b, x, y, ara)
@@ -149,19 +152,24 @@ iş sütuna_yaz(m, y)
 # Arka yüz: bu bilgisayarı hiçbir şeyi olmayan birinin yeniden kurabilmesi için gereken her şey.
 # Kalan yere de, okur onu bu bilgisayara tanıtmışsa, şair oturur.
 iş arka_yüzü_bas(veri, uzun)
+    hat_bas("Elinde yalnız bu kâğıt kaldıysa", 38, 850, 700, 19)
     ekran = yer(EKRAN_BOYU)
-    kopyala(ekran, EKRAN, EKRAN_BOYU)
     Dizgi = yer(8192); Bölüm_adı = yer(64)
     Kitap = "tarif"
-    döngü s = 0 .. kitabı_diz(0, 0) + 1
-        kitabı_diz(s, 0)
+    Bölünmez = KİTAP_BOYU * 3
+    s = 0; son = 0
+    döngü s <= son
+        kopyala(ekran, EKRAN, EKRAN_BOYU)
+        son = kitabı_diz(s, 0)
+        kopyala(EKRAN, ekran, EKRAN_BOYU)
         resmi_bas(ARKA + KİTAP_ÜSTÜ * ENİNE, EN, KİTAP_BOYU, 550 + s / 3 * SÜTUN_ENİ, SÜTUN_BAŞI + s % 3 * 8208, 19)
-    hat_bas("Elinde yalnız bu kâğıt kaldıysa", 38, 850, 700, 19)
-    kopyala(EKRAN, ekran, EKRAN_BOYU)
+        baskının_hepsini_göster()
+        s += 1
+    Bölünmez = KİTAP_BOYU
     yaprağı_hazırla(veri, uzun, 0, 0, 3, 1)
     işaretleri_gez(büyük_bas)
     gözeleri_gez(büyük_göze)
-    sütuna_yaz("*Bir yaprağın sol üst köşesi, yedi kat büyük.*", 13060)
+    sütuna_yaz("*Öbür yüzün sol üst köşesi, 7,6 kat büyük: okuduğunla karşılaştır.*", 13060)
     şair = dosya("şair")
     eğer değil şair: dön
     sütuna_yaz("*Bu yaprak bir şair: Meddah'ın beyni. Bilgisayar açılınca ona göster.*", 14080)
@@ -180,7 +188,7 @@ iş kâğıdı_ser(x, y)
     ton(0); kutu(x, y, 210, 297)
     ton(64); çerçeve(x - 1, y - 1, 212, 299)
 iş kâğıdı_çıkar()
-    döngü y = 0 .. 297: baskıyı_göster(y)
+    baskının_hepsini_göster()
     aygıt(5, KÂĞIT_ENİ, KÂĞIT_BOYU, 0)
 
 # ---------------------------------------------------------------- ek yapraklar
@@ -266,40 +274,42 @@ iş yaprağı_oku()
 
 # ---------------------------------------------------------------- sayfa
 
-# Yapılan işi alttaki listeye ekler; "yaz"ın TAMPONLAR'a topladığı metni alır.
-iş adım_yaz()
-    tampondan()
+# Kâğıdın altına ne yapıldığını yazar.
+iş altına_yaz(m)
     yazı(Defter, 0)
-    ton(0); kutu(20, Adım_y, 330, 16); ton(64)
-    konum(40, Adım_y)
-    yaz_metin(TAMPONLAR)
+    ton(0); kutu(20, 350, 330, 16); ton(64)
+    konum(40, 350)
+    yaz_metin(m)
     kare()
 
 iş bilgisayarı_bas()
     sayfa("Matbaa")
     kâğıdı_ser(75, 36)
-    Adım_y = 350
-    tampona(TAMPONLAR); yaz "Derleyici kendini derliyor…",; adım_yaz()
+    altına_yaz("Derleyici kendini derliyor…")
     g = görüntüyü_kur()
     uzun = g[3]
     yaprak_kur(PUL_ENİ, PUL_BOYU, ONARIM)
     d = (uzun + Yük - 1) / Yük
     eğer d > 3
-        tampona(TAMPONLAR); yaz "Sığmadı: {uzun} bayt, yer {Yük * 3}.",; adım_yaz()
+        tampona(TAMPONLAR); yaz "Sığmadı: {uzun} bayt, yer {Yük * 3}.",; tampondan()
+        altına_yaz(TAMPONLAR)
         döngü kare(): geç
         dön
-    tampona(TAMPONLAR); yaz "Gravür kazınıyor…",; adım_yaz()
+    altına_yaz("Gravür kazınıyor…")
     en = Yaprak_eni * 2 + YAPRAK_ARASI
     boy = Yaprak_boyu * 2 + YAPRAK_ARASI
     resim = yer(en * boy)
     gravür(dosya("gravür")[D_METİN], resim, en, boy, en * 256 / 703)
+    altına_yaz("Ön yüz basılıyor…")
     üstlüğü_bas(600)
+    baskının_hepsini_göster()
     yaprakları_bas(g, uzun, 0, 3, resim)
     kâğıdı_çıkar()
     kopyala(ARKA, EKRAN, EKRAN_BOYU)                               # ön yüz biraz kayar, arka yüz üstüne gelir
     ton(0); kutu(74, 35, 216, 302); ton(64)
     damga(ARKA + 34 * ENİNE + 8, ENİNE, 34, 30, 226, 303)
     kâğıdı_ser(108, 44)
+    altına_yaz("Arka yüz basılıyor…")
     arka_yüzü_bas(g, uzun)
     kâğıdı_çıkar()
     aynısı = ÖZ[3] == uzun
@@ -307,7 +317,8 @@ iş bilgisayarı_bas()
     tampona(TAMPONLAR)
     eğer aynısı: yaz "Kâğıttakinin tıpkısı: {uzun} bayt, hepsi aynı.",
     yoksa: yaz "Senin sürümün: {uzun} bayt.",
-    adım_yaz()
+    tampondan()
+    altına_yaz(TAMPONLAR)
     döngü kare(): geç
 
 iş matbaa()

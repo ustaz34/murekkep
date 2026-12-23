@@ -1,18 +1,22 @@
-# Merhaba: adını sorar, saate göre selam verir. Harflere dokun, kaçışsınlar.
+# Merhaba: adını sorar, saate göre selam verir. Harflere
+# dokun, kaçışsınlar.
 
 Ad = yer(32)
-Harfler = yer(256)                       # her harfin yeri ve hızı: x, y, u, v
-Tek = yer(4)                             # tek harflik bir metin
+Harfler = yer(256)          # yerleri, hızları: x, y, u, v
+Tek = yer(4)                # tek harflik bir metin
 
-eğer değil sor("Adın ne?", Ad, 14): metin_kopyala(Ad, "yabancı")
+eğer değil sor("Adın ne?", Ad, 14)
+    metin_kopyala(Ad, "yabancı")
 saat = aygıt(2, 2) / 3600000
-selam = ["İyi geceler,", "Günaydın,", "İyi günler,", "İyi akşamlar,"][saat / 6]
+selam = ["İyi geceler,", "Günaydın,",
+    "İyi günler,", "İyi akşamlar,"][saat / 6]
 
 sayfa("merhaba")
-hat_yaz(Ad, 0, 0, 36, 0, 0)              # yazmadan enini ölçer
+hat_yaz(Ad, 0, 0, 36, 0, 0)     # yazmadan enini ölçer
 boy = küçüğü(36, 36 * 300 / Hat_eni)
 sol = EN - Hat_eni * boy / 36 >> 1
-döngü i = 0 .. 14: (Harfler + i * 16)[1] = 700 << 8      # sayfanın altından gelirler
+# harfler sayfanın altından gelir
+döngü i = 0 .. 14: (Harfler + i * 16)[1] = 700 << 8
 süre = 0
 döngü kare()
     süre += Geçen
@@ -20,11 +24,12 @@ döngü kare()
     hat_yaz(selam, sol, 190, 18, 0, süre)
     x = sol
     döngü i = 0 .. uzunluk(Ad)
+        # her harf yerine bir yayla bağlıdır
         h = Harfler + i * 16
         y = 290 + 8 *. sin(Zaman * 2 - i * 500)
-        h[2] += (x << 8) - h[0] >> 5     # yerine bir yayla bağlıdır
+        h[2] += (x << 8) - h[0] >> 5
         h[3] += (y << 8) - h[1] >> 5
-        eğer Tutuyor                     # yaklaşan parmak iter
+        eğer Tutuyor            # yaklaşan parmak iter
             u = h[0] / 256 + 10 - Px
             v = h[1] / 256 - 20 - Py
             h[2] += u * 60000 / (u * u + v * v + 200)

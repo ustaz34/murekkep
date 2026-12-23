@@ -38,12 +38,31 @@ function matbaayıKur() {
   }
 }
 
-// → [{ en, boy, damlalar: [[x, y, çap], …] }, …]
-export function bastır() {
-  const b = matbaayıKur();
-  for (let i = 0; i < 4; i++) b.kareYürüt();
-  // Düğmenin yeri aranır: basınca uzun bir iş başlar.
-  for (let y = 100; y < 480 && !b.damlalar.length && !b.kâğıtlar.length; y += 10) b.senaryo(`dokun 180 ${y}`);
+// Görüntüyü açar, kapağı geçer, içindekilerden Matbaa'ya girip düğmesine basar.
+function görüntüyüAç(görüntü) {
+  const bölümler = readFileSync(join(KÖK, 'kaynak/icindekiler.kalem'), 'utf8').matchAll(/^ {4}"(.+?)", ".*", (\S+?)[,\]]/gm);
+  const kaçıncı = [...bölümler].findIndex(([, ad, iş]) => ad === 'Matbaa' && iş !== 'boş_sayfa');
+  if (kaçıncı < 0) throw new Error('içindekilerde Matbaa yok');
+  const b = new Başsız(new Uint8Array(görüntü));
+  b.senaryo('bekle 130; tuş giriş; bekle 150');
+  for (let i = 0; i < kaçıncı; i++) b.senaryo('tuş aşağı');
+  b.senaryo('tuş giriş; bekle 60; tuş sekme; tuş giriş');
+  return b;
+}
+
+// Kâğıdı o görüntünün kendisine bastırır; Matbaa'sı olmayan bir görüntüde depodaki kaynaklardan
+// derlenen matbaaya. → [{ en, boy, damlalar: [[x, y, çap], …] }, …]
+export function bastır(görüntü) {
+  let b;
+  try {
+    b = görüntüyüAç(görüntü);
+  } catch (e) {
+    console.error(`görüntü kendini basamadı (${e.message}); matbaa kaynaktan derleniyor`);
+    b = matbaayıKur();
+    for (let i = 0; i < 4; i++) b.kareYürüt();
+    // Düğmenin yeri aranır: basınca uzun bir iş başlar.
+    for (let y = 100; y < 480 && !b.damlalar.length && !b.kâğıtlar.length; y += 10) b.senaryo(`dokun 180 ${y}`);
+  }
   for (let i = 0; i < 5000 && b.kâğıtlar.length < 2; i++) b.kareYürüt();
   if (b.kâğıtlar.length < 2) throw new Error('matbaa iki yüz basmadı');
   return b.kâğıtlar;

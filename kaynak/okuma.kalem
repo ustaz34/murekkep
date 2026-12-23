@@ -9,6 +9,7 @@
 
 sabit KİTAP_ÜSTÜ = 34, KİTAP_BOYU = 432
 sabit HİÇBİRİ = -1, PROGRAM = -2, KALEMİ = -3                      # okurun dokunduğu yer
+Bölünmez = KİTAP_BOYU        # tablolar şeridin hangi boyda parçalarında bölünmeden durur
 
 hurufat_aç(Defter, 160, "<00000")                                  # boş harf: paragraf başı
 
@@ -87,9 +88,9 @@ iş kitabı_diz(s, ara)
         yoksa
             b = Satırı * 12 + 8
             boy = b + 27 & -16
-            eğer dolu + boy > KİTAP_BOYU: g = sonraki * KİTAP_BOYU
+            eğer g % Bölünmez + boy > Bölünmez: g = sonraki * KİTAP_BOYU
             y = ü + g + (boy - b >> 1)
-            eğer g / KİTAP_BOYU == s
+            eğer y + b > KİTAP_ÜSTÜ ve y < KİTAP_ÜSTÜ + KİTAP_BOYU
                 eğer Dizgi{0} == '#'
                     eğer ara ve (üstünde(24, y, 312, b) veya Tuş ve y > Program_y)
                         Program_y = y
@@ -183,9 +184,9 @@ iş oku(ad)
     Program_y = 0
     x0 = 0
     s = 0
+    son = kitabı_diz(0, 0)
     d = dosya("ayraç")                                             # kaldığı yer: "4 kılavuz"
-    eğer d: eğer aynı(d[D_METİN] + d[D_BOY] - uzunluk(ad), ad): s = sayıya(d[D_METİN])
-    son = kitabı_diz(s, 0)
+    eğer d: eğer aynı(d[D_METİN] + d[D_BOY] - uzunluk(ad), ad): s = küçüğü(sayıya(d[D_METİN]), son); kitabı_diz(s, 0)
     döngü kare()
         eğer Başlık_x ve Yazılan < 2000
             hat_yaz(Bölüm_adı, Başlık_x, 86, 20, Yazılan, Yazılan + Geçen)

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Okuyucuyu yapar: her şeyi içinde taşıyan tek bir HTML dosyası ve çevresindeki birkaç küçük dosya.
 //
-//   node araclar/site.mjs [görüntü]            olağan görüntü: yapim/ham.img
+//   node araclar/site.mjs [görüntü]            olağanı yapim/murekkep.img, yoksa yapim/ham.img
 //       --adres https://…/                     sitenin adresi; olağanı kâğıttaki adrestir
 //       --depo  https://github.com/…           kaynak kodunun adresi
 //       --pdf   dosya.pdf                      yazdırılacak kâğıt; verilmezse makineye bastırılır
@@ -19,20 +19,23 @@ import { pdfYap } from '../okuyucu/pdf.js';
 import { bağla } from '../okuyucu/araclar/bagla.mjs';
 import { bastır, kâğıtBiçimi, damlalarıSıkıştır } from '../okuyucu/araclar/bas.mjs';
 import { hurufatOku, yazıTipi, SİMGE } from '../okuyucu/araclar/hurufat.mjs';
+import { sekmeSimgesi, uygulamaSimgesi } from '../okuyucu/araclar/resim.mjs';
 
 const seçenek = {}, düz = [];
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (a.startsWith('--')) seçenek[a.slice(2)] = process.argv[++i]; else düz.push(a);
 }
-const görüntüYolu = resolve(düz[0] ?? join(KÖK, 'yapim/ham.img')), çıktı = resolve(seçenek.cikti ?? join(KÖK, 'yapim/site'));
+const görüntüYolu = düz[0] ? resolve(düz[0]) : ['murekkep', 'ham'].map((a) => join(KÖK, `yapim/${a}.img`)).find(existsSync);
+if (!görüntüYolu) { console.error('Sayfaya gömülecek görüntü yok. Önce: node araclar/yap.mjs'); process.exit(1); }
+const görüntü = readFileSync(görüntüYolu), çıktı = resolve(seçenek.cikti ?? join(KÖK, 'yapim/site'));
 const kâğıttakiAdres = readFileSync(join(KÖK, 'kaynak/matbaa.kalem'), 'utf8').match(/^Adres = "(.+)"/m)?.[1];
 const adres = (seçenek.adres ?? `https://${kâğıttakiAdres}`).replace(/\/?$/, '/');
 const [, kullanıcı, ad] = adres.match(/^https:\/\/([^.]+)\.github\.io\/([^/]*)/) ?? [];
 const depo = seçenek.depo ?? (kullanıcı ? `https://github.com/${kullanıcı}/${ad || `${kullanıcı}.github.io`}` : adres);
 const oku = (a) => readFileSync(join(KÖK, 'okuyucu', a), 'utf8');
 mkdirSync(çıktı, { recursive: true });
-const boylar = [], yaz = (a, b) => { writeFileSync(join(çıktı, a), b); boylar.push(`${a} ${(Buffer.byteLength(b) / 1024).toFixed(0)} KB`); };
+const yazılan = new Map(), yaz = (ad, içerik) => { writeFileSync(join(çıktı, ad), içerik); yazılan.set(ad, Buffer.from(içerik)); };
 
 // ---------------------------------------------------------------- kâğıt
 
@@ -41,7 +44,7 @@ const biçim = kâğıtBiçimi(), ÜSTLÜK = join(KÖK, 'okuyucu/ustluk.txt');
 let üstlük = existsSync(ÜSTLÜK) ? readFileSync(ÜSTLÜK, 'utf8') : '', yüzler = null;
 if (!seçenek.pdf || !üstlük) {
   try {
-    yüzler = bastır();
+    yüzler = bastır(görüntü);
     üstlük = damlalarıSıkıştır(yüzler[0].damlalar.filter(([, y]) => y < biçim.üst - biçim.göze));
     writeFileSync(ÜSTLÜK, üstlük);
   } catch (e) { console.error(`uyarı: matbaa çalışmadı, saklanan üst yazı kullanılıyor: ${e.message}`); }
@@ -56,7 +59,7 @@ for (let k = 1; k < 256; k++) harfler.push(k < 32 ? [SİMGE + k, k] : [metne([k]
 const hurufat = [['Defter', {}], ['Defter', { eğik: true }], ['Defter', { kalın: true }], ['Daktilo', {}]].map(([a, b]) =>
   `@font-face { font-family: ${a}; font-weight: ${b.kalın ? 700 : 400}; font-style: ${b.eğik ? 'italic' : 'normal'}; src: url(data:font/woff;base64,${yazıTipi(a, yazılar[a], harfler, b).toString('base64')}) format('woff'); }`).join('\n');
 
-const görüntü = readFileSync(görüntüYolu), sıkı = görüntü.length > 200000;
+const sıkı = görüntü.length > 200000;
 const gömülü = JSON.stringify({
   görüntü: (sıkı ? deflateRawSync(görüntü, { level: 9 }) : görüntü).toString('base64'), sıkı,
   wasm: readFileSync(join(KÖK, 'okuyucu/makine.wasm')).toString('base64'),
@@ -76,14 +79,56 @@ const parça = {
   '/*{oku-isci}*/': bağla('okuyucu/oku-isci.js', KÖK),
   '/*{gömülü}*/': gömülü,
   '/*{betik}*/': betik,
-  '<!--{baş}-->': [
-    `<title>${söz('sayfa.ad')}</title>`,
-    `<meta name="description" content="${söz('sayfa.anlat')}">`,
-  ].join('\n'),
+  '<!--{baş}-->': `<meta http-equiv="Content-Security-Policy" content="{izinler}">
+<title>${söz('sayfa.ad')}</title>
+<meta name="description" content="${söz('sayfa.anlat')}">
+<meta name="theme-color" content="#f7f2e7">
+<link rel="canonical" href="${kaçış(adres)}">
+<link rel="icon" type="image/png" href="data:image/png;base64,${sekmeSimgesi().toString('base64')}">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mürekkep">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="${kaçış(adres)}">
+<meta property="og:title" content="${söz('sayfa.ad')}">
+<meta property="og:description" content="${söz('sayfa.anlat')}">
+<meta property="og:image" content="${kaçış(adres)}paylasim.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${söz('kapak.kâğıt')}">
+<meta name="twitter:card" content="summary_large_image">`,
 };
 for (const [yer, metin] of Object.entries(parça)) {
   if (!sayfa.includes(yer)) throw new Error(`index.html içinde ${yer} yok`);
   sayfa = sayfa.replace(yer, () => metin);
 }
+// Sayfanın neye izni olduğu: yalnız kendi içindeki betik ve biçem çalışır, hiçbir yere
+// bağlanamaz. blob: adresleri sayfanın kendi ürettikleridir (işçiler, fotoğraflar, PDF).
+const özet = (im) => `'sha256-${createHash('sha256').update(sayfa.match(new RegExp(`<${im}>([^]*?)</${im}>`))[1]).digest('base64')}'`;
+sayfa = sayfa.replace('{izinler}', () => [
+  "default-src 'none'", `script-src ${özet('script')} 'wasm-unsafe-eval' blob:`, "worker-src blob: 'self'", `style-src ${özet('style')}`,
+  "img-src 'self' data: blob:", 'font-src data:', 'frame-src blob:', 'object-src blob:', "manifest-src 'self'", "base-uri 'none'", "form-action 'none'",
+].join('; '));
 yaz('index.html', sayfa);
-console.log(`${çıktı}\n  ${boylar.join('\n  ')}\n  görüntü: ${görüntüYolu} (${görüntü.length} bayt)`);
+
+// ---------------------------------------------------------------- çevresi
+
+for (const n of [180, 192, 512]) yaz(`ikon-${n}.png`, uygulamaSimgesi(n));
+yaz('paylasim.png', readFileSync(join(KÖK, 'okuyucu/paylasim.png')));
+yaz('manifest.webmanifest', JSON.stringify({
+  name: 'Mürekkep', short_name: 'Mürekkep', description: TR['sayfa.anlat'], lang: 'tr', dir: 'ltr',
+  id: './', start_url: './', scope: './', display: 'standalone', background_color: '#f7f2e7', theme_color: '#f7f2e7',
+  icons: [192, 512].flatMap((n) => ['any', 'maskable'].map((purpose) => ({ src: `ikon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose }))),
+}, null, 1));
+// Çevrimdışı saklananlar: paylaşım resmi dışında hepsi. Sürüm, içeriklerinin özetidir.
+const saklanan = [...yazılan].filter(([ad]) => ad !== 'paylasim.png'), sürüm = createHash('sha256');
+for (const [ad, içerik] of saklanan) sürüm.update(ad).update(içerik);
+yaz('cevrimdisi.js', oku('cevrimdisi.js').replace('{sürüm}', sürüm.digest('hex').slice(0, 12))
+  .replace("'{dosyalar}'", saklanan.map(([ad]) => `'${ad === 'index.html' ? './' : ad}'`).join(', ')));
+yaz('.nojekyll', '');
+
+console.log(`${çıktı}  (görüntü: ${görüntüYolu}, ${görüntü.length} bayt)`);
+for (const [ad, içerik] of yazılan) console.log(`  ${ad.padEnd(22)} ${(içerik.length / 1024).toFixed(1).padStart(7)} KB`);

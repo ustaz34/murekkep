@@ -23,6 +23,7 @@ export class Matbaa {
     iş('paylaş', async () => { navigator.share({ files: [await this.#dosya()] }).catch(() => {}); });
     iş('at', () => pusula.close());
     pusula.addEventListener('close', () => { this.#boşalt(); kapanınca?.(); });
+    pusula.addEventListener('cancel', (e) => e.preventDefault());       // çıkan kâğıt yanlışlıkla atılmasın
     this.paylaş = bul('[data-iş="paylaş"]');
   }
 
@@ -53,7 +54,7 @@ export class Matbaa {
   // Kâğıdın küçük resmi: her damla, alanı kadar koyuluk bırakır.
   #önizle({ en, boy, damlalar: d }) {
     const t = document.createElement('canvas'), k = devicePixelRatio || 1, r = renkler();
-    const W = Math.round(Math.min(132, 188 * en / boy) * k), H = Math.round(W * boy / en), ölçek = W / en, a = new Float32Array(W * H);
+    const W = Math.round(Math.min(150, 212 * en / boy) * k), H = Math.round(W * boy / en), ölçek = W / en, a = new Float32Array(W * H);
     t.width = W;
     t.height = H;
     t.style.width = `${W / k}px`;

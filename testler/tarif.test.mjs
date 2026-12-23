@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { KÖK } from '../araclar/ortak.mjs';
+import { KÖK, sistemiDerle, Başsız } from '../araclar/ortak.mjs';
 import { KOMUTLAR } from '../js/makine.js';
 
 const oku = (yol) => readFileSync(join(KÖK, yol), 'utf8');
@@ -11,8 +11,30 @@ const tarif = oku('kaynak/tarif.txt'), matbaa = oku('kaynak/matbaa.kalem');
 const sabit = (ad) => +matbaa.match(new RegExp(`\\b${ad} = (\\d+)`))[1];
 
 test('tarifteki yaprak ölçüleri matbaanınkilerle aynı', () => {
-  assert.ok(tarif.includes(`m = ${sabit('PUL_ENİ')}, n = ${sabit('PUL_BOYU')},`));
+  assert.ok(tarif.includes(`m = ${sabit('PUL_ENİ')}, n = ${sabit('PUL_BOYU')} (`));
   assert.ok(tarif.includes(`bir göze ${(sabit('GÖZE') / 100).toFixed(2).replace('.', ',')} mm`));
+});
+
+test('tarifteki hazır sayılar doğru', () => {
+  const m = sabit('PUL_ENİ'), n = sabit('PUL_BOYU');
+  const N = (28 * m + 5) * (28 * n + 5) - 4 * 256 - ((m + 1) * (n + 1) - 4) * 25;
+  assert.ok(tarif.includes(`(N = ${String(N).replace(/(?=(\d{3})$)/, ' ')}, q = ${N / 512 | 0})`), `N = ${N}`);
+  assert.ok(tarif.includes(`tam kısmı olsun (${(N - 512) / 8 / 255 | 0})`));
+  const kat = 168 / sabit('GÖZE');
+  assert.ok(matbaa.includes('x * 168') && matbaa.includes(`${kat.toFixed(1).replace('.', ',')} kat büyük`), `${kat} kat`);
+});
+
+test('tarif arka yüzün iki sütununu aşmıyor', () => {
+  const b = new Başsız(sistemiDerle({
+    sessiz: true, uygulama: 'sınama', ek: ['katip', 'okuma'].map((a) => join(KÖK, `kaynak/${a}.kalem`)),
+    ekMetin: `iş sınama()
+    Dizgi = yer(8192); Bölüm_adı = yer(64)
+    Kitap = "tarif"; Bölünmez = KİTAP_BOYU * 3
+    aygıt(10, kitabı_diz(0, 0) + 1)
+    döngü kare(): geç`,
+  }));
+  b.senaryo('bekle 3');
+  assert.equal(b.günlük[0], 6, 'tarif kaç ekran sayfası tutuyor');
 });
 
 test('dört yaprak kâğıda sığıyor, kenarlarda pay kalıyor', () => {

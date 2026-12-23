@@ -218,11 +218,6 @@ export function oyma(des, kip) {
 }
 const CK = new Int32Array(25), SK = new Int32Array(25);  // 24'te bir turluk kosinüs, sinüs
 function seyreklik(r) { return seç(r < 6, 3, seç(r < 15, 2, 1)); } // küçük daire az köşeyle çizilir
-function yuvarlak(x, y, a, b, des, kip) {
-  const adım = seyreklik(a);
-  for (let i = 0; i < 24; i += adım) { PX[N] = x + (CK[i] * a + 32768 >> 16); PY[N++] = y - (SK[i] * b + 32768 >> 16); }
-  oyma(des, kip);
-}
 function kırık(kes) { for (let i = 1; i < N; i++) çizik(PX[i - 1], PY[i - 1], PX[i], PY[i], kes); N = 0; }
 function önden() {                                       // ekrandaki dönüş yönü: önü bize mi dönük?
   let a = 0;
@@ -359,6 +354,7 @@ function şekil(no, a, b, uzak) {                         // a, b: yatay ve dü�
 
 // ---------------------------------------------------------------- dönel gövdeler: kubbe, minare, kule
 function halka(r, z, h, i, j, adım) { for (; i <= j; i += adım) p2(mf(CK[i], r), z + mf(SK[i], h)); }
+function yuvarlak(x, y, r, des, kip) { kur(x, y, 65536, 0); halka(r << 16, 0, r << 16, 0, 23, seyreklik(r)); oyma(des, kip); }
 function kubbe(r, z, h, ton) {                           // r yarıçap, z taban, h yükseklik
   const k = boy(r), e = mf(r, Yas), y = r * Sağda, g = mf(r, Gx), adım = seyreklik(k);
   halka(r, z, h, 0, 12, adım);
@@ -460,33 +456,39 @@ function ev(yön, b) {                                    // yön: görüşe gö
 }
 
 // ================================================================ mühürler
-// Küçük evler, serviler ve ağaçlar yukarıdaki işlevlerle bir kez çizilip saklanır; oyunda
-// satır başına on küsur komutla basılır. Mühür: 32 satır x (maske, mürekkep).
-const MB = 32, MS = 64, MÜHÜR = 768, Mh = new Int32Array(MÜHÜR * MS), ME = new Int32Array(MÜHÜR * 3); // ME: taban sütunu, boy, sağdaki boşluk
+// Küçük evler, serviler, ağaçlar ve bulutlar yukarıdaki işlevlerle bir kez çizilip saklanır;
+// oyunda satır başına on küsur komutla basılır. Mühür: 32 satır x (maske, mürekkep). Maskeyi
+// bulmak için resim iki kez, beyaz ve siyah zemine çizilir: değişmeyen nokta nesnenindir.
+const MB = 32, MS = 64, MÜHÜR = 880, Mh = new Int32Array(MÜHÜR * MS), ME = new Int32Array(MÜHÜR * 3); // ME: taban sütunu, boy, sağdaki boşluk
 const BOYLAR = [3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22], Boyu = new Int32Array(24), BAKIŞ = [2600, 11000, 24000]; // 15 m'lik evin nokta boyları
 let Mn = 0;
 function bitki(tür, b) {                                 // tür 1 servi, 2 ağaç (çınar)
   if (tür === 1) şekil(SERVİ, 24000 + (b & 7) * 1500, 19000 + (b & 15) * 1100, boy(131072) < 2);
   else şekil(AĞAÇ, 28000 + (b & 3) * 5000, 23000 + (b & 3) * 4000, boy(131072) < 2);
 }
-function mühürle(tür, a, b, s, e) {                      // iki zemine çiz: değişmeyen nokta nesnenindir
-  const n = işaret(Mh, Mn * MS), k = işaret(ME, Mn * 3);
-  let y, m = 0, h = MB, sol = 0, g;
-  for (g = 0; g < 2; g++) {
-    for (y = 0; y < MB; y++) E[y * SATIR] = -g;
-    kur(16, 28, s, e);
-    if (tür) bitki(tür, b); else ev(a, b);
-    for (y = 0; y < MB; y++) {
-      if (g) { Mh[n + y * 2] = ~(Mh[n + y * 2 + 1] ^ E[y * SATIR]); m |= Mh[n + y * 2]; }
-      else Mh[n + y * 2 + 1] = E[y * SATIR];
-    }
+function kazı(no, e, g) {                                // ekranın e sözcüğünden başlayan 32 x 32 noktası; g: zemin
+  const n = işaret(Mh, no * MS), k = işaret(ME, no * 3);
+  let y, m = 0, h = MB, sol = 0, en = 32;
+  for (y = 0; y < MB; y++) {
+    if (g) { Mh[n + y * 2] = ~(Mh[n + y * 2 + 1] ^ E[e + y * SATIR]); m |= Mh[n + y * 2]; }
+    else Mh[n + y * 2 + 1] = E[e + y * SATIR];
   }
-  while (sol < 31 && !(m >> sol & 1)) sol++;
+  if (!g) return;
+  while (sol < 31 && !(m >> sol & 1)) sol++;             // sola yasla, üstteki boş satırları at
   for (y = 0; y < MB && !Mh[n + y * 2]; y++) h--;
   for (y = 0; y < MS; y++) Mh[n + y] >>>= sol;
-  m >>>= sol; g = 0;
-  while (m) { m >>>= 1; g++; }
-  ME[k] = 16 - sol; ME[k + 1] = h; ME[k + 2] = 32 - g; Mn++;
+  m >>>= sol;
+  while (m) { m >>>= 1; en--; }
+  ME[k] = 16 - sol; ME[k + 1] = h; ME[k + 2] = en;
+}
+function mühürle(tür, a, b, s, e) {
+  for (let g = 0; g < 2; g++) {
+    boyaSöz(E, işaret(E, 0), -g, MB * SATIR);
+    kur(16, 28, s, e);
+    if (tür) bitki(tür, b); else ev(a, b);
+    kazı(Mn, işaret(E, 0), g);
+  }
+  Mn++;
 }
 function mühürler() {
   let i, a, y;
@@ -633,39 +635,25 @@ export function dünyaKur() {
 export function sayılar() { return { nesne: Nn, yapı: Yn, mühür: Mn }; }
 
 // ================================================================ gök
-const BW = 7, BH = 72, BN = 6, Bulut = new Int32Array(BN * BW * BH * 2); // bulutlar: (maske, mürekkep)
+const BN = 6, BM = 752;                                  // bulut sayısı; ilk bulutun mührü: her bulut 7 x 3 mühürdür
 const BAZ = [62000, 5000, 17000, 29000, 38500, 51000], BYK = [150, 95, 165, 110, 175, 90]; // yönleri, yükseklikleri
-function bulutlar() {                                    // bulutları bir kez çizip sakla
-  for (let n = 0; n < BN; n++) for (let k = 0; k < 2; k++) { // iki zemin: maske için
-    let i, g, h;
-    for (i = 0; i < BH * SATIR; i++) E[i] = -k;
-    for (g = 0; g < 3; g++) for (i = 0; i < 9; i++) {    // dış çizgiler, içler, altların ufka koşut taraması
-      h = karma(n * 97 + i * 13 + 5);
-      const u = i * 2 - 8, e = 64 - u * u, x = 110 + u * (9 + (n & 1)) + (h & 7) - 3, r = 9 + (e * (12 + (h >> 4 & 15)) >> 6), y = 53 - (e * (4 + (h >> 8 & 15)) >> 6);
-      if (g < 2) { yuvarlak(x, y, r, r, 0, g * 4); continue; }
-      kur(x, y, 65536, 0);
-      halka(r - 2 << 16, 0, r - 2 << 16, 13 + (i & 1), 23, 1); oyma(3, 2);
-      if (i & 1) { halka(r - 8 << 16, 0, r - 8 << 16, 4, 9, 1); kırık(-1); }
+function bulutlar() {
+  let n, k, g, i, h;
+  for (n = 0; n < BN; n++) {
+    for (k = 0; k < 2; k++) {
+      boyaSöz(E, işaret(E, 0), -k, 96 * SATIR);
+      for (g = 0; g < 3; g++) for (i = 0; i < 9; i++) {  // dış çizgiler, içler, altların ufka koşut taraması
+        h = karma(n * 97 + i * 13 + 5);
+        const u = i * 2 - 8, e = 64 - u * u, x = 110 + u * (9 + (n & 1)) + (h & 7) - 3, r = 9 + (e * (12 + (h >> 4 & 15)) >> 6), y = 53 - (e * (4 + (h >> 8 & 15)) >> 6);
+        if (g < 2) { yuvarlak(x, y, r, 0, g * 4); continue; }
+        kur(x, y, 65536, 0);
+        halka(r - 2 << 16, 0, r - 2 << 16, 13 + (i & 1), 23, 1); oyma(3, 2);
+        if (i & 1) { halka(r - 8 << 16, 0, r - 8 << 16, 4, 9, 1); kırık(-1); }
+      }
+      boyaSöz(E, işaret(E, 62 * SATIR), -k, 34 * SATIR);
+      for (i = 0; i < 21; i++) kazı(Mn + i, işaret(E, bol(i, 7) * 32 * SATIR + i % 7), k);
     }
-    for (i = 62; i < BH; i++) boyaSöz(E, işaret(E, i * SATIR), -k, 7);
-    for (i = 0; i < BH * BW; i++) {
-      g = (n * BH * BW + i) * 2; h = E[bol(i, BW) * SATIR + i % BW];
-      if (k) Bulut[g] = ~(Bulut[g + 1] ^ h); else Bulut[g + 1] = h;
-    }
-  }
-}
-function bulut(n, x, y) {                                // geniş mühür: BW sözcük x BH satır
-  const b = x & 31, w = x >> 5, t = 32 - b;
-  let o = n * BH * BW * 2;
-  for (let r = 0; r < BH; r++, y++) {
-    if (y >>> 9) { o += BW * 2; continue; }
-    let i = y * SATIR + w, m = 0, p = 0;
-    for (let k = w; k <= w + BW; k++, i++) {
-      let g = 0, h = 0;
-      if (k < w + BW) { g = Bulut[o]; h = Bulut[o + 1]; o += 2; }
-      if (k >= 0 && k < SATIR) E[i] = b ? (E[i] & ~(g << b | m >>> t)) | h << b | p >>> t : (E[i] & ~g) | h;
-      m = g; p = h;
-    }
+    Mn += 21;
   }
 }
 function ufki(y, a, b) {                                 // ufka koşut çizgi; y: orta sütundaki satır (16.16)
@@ -694,19 +682,20 @@ function gök() {
   if (mutlak(a) < 9000) {                                // güneş
     Gün = 180 + bol(bol(sn(a) << 8, ks(a) >> 8) * S.odak >> 4, 4096);
     y = Ufuk + (Eğik * (Gün - 180) >> 16) - (S.odak * 70 >> 8);
-    yuvarlak(Gün, y, 62, 62, 0, 1);
+    yuvarlak(Gün, y, 62, 0, 1);
     for (k = 0; k < 48; k++) {
       h = karma(k) & 7;
       const u = ks(k * 1365), v = sn(k * 1365), r = seç(k & 1, 36 + h, seç(k & 2, 50 + h, 74 + h * 2));
       çizik(Gün + (u * 29 >> 16), y - (v * 29 >> 16), Gün + (u * r >> 16), y - (v * r >> 16), KESİK[k & 1]);
     }
-    yuvarlak(Gün, y, 24, 24, 0, 0); yuvarlak(Gün, y, 21, 21, 0, 0);
+    yuvarlak(Gün, y, 24, 0, 0); yuvarlak(Gün, y, 21, 0, 0);
   }
   for (k = 0; k < BN; k++) {                             // bulutlar yavaşça kayar
     a = BAZ[k] + (S.zaman >> 2) - S.yön << 16 >> 16;
     if (mutlak(a) > 13000) continue;
     x = yönden(a); y = BYK[k];
-    bulut(k, 70 + (x * Rk + y * Rs >> 16), Ufuk - 60 - (x * Rs + y * Rk >> 16));
+    g = 86 + (x * Rk + y * Rs >> 16); h = Ufuk - 32 - (x * Rs + y * Rk >> 16);
+    for (e = 0; e < 21; e++) bas(BM + k * 21 + e, g + e % 7 * 32, h + bol(e, 7) * 32);
   }
   ufki((Ufuk << 16) + 32768, 0, EN);
   g = 0;
@@ -955,7 +944,7 @@ function duman(x, y, q, b) {                             // baca dumanı lodosla
   const w = sn(6000 - S.yön);
   for (let g = 0; g < 8; g += 4) for (let i = 0; i < 6; i++) {
     const t = (S.zaman >> 2) + b + i * 43 & 255, r = mf(q, 22000 + t * 900) >> 16;
-    if (r > 0) yuvarlak(x + (mf(mf(q, w), t * 9000) >> 16), y - (mf(q, t * 5200 - t * t * 8) >> 16), r, r, 0, g);
+    if (r > 0) yuvarlak(x + (mf(mf(q, w), t * 9000) >> 16), y - (mf(q, t * 5200 - t * t * 8) >> 16), r, 0, g);
   }
 }
 function küçük(p) {                                      // ev, servi, ağaç, kayık
@@ -1120,9 +1109,10 @@ export function hezarfen() {
   if (!H.kip) return;
   h3(0, 0, 0); h3(0, 34000, 3000); N = 0;
   const o = bol(Ho << 16, 13), x = PX[1], y = PY[1];     // o: nokta / m
-  Ox = PX[0]; Oy = PY[0]; Rx = mf(o, Hk); Ry = -mf(o, Hs);
+  const u = PX[0], v = PY[0];
+  yuvarlak(x, y - 1, o * 5 >> 20, 0, 1);                 // başın ardı ak kalsın
+  Ox = u; Oy = v; Rx = mf(o, Hk); Ry = -mf(o, Hs);
   şekil(BEDEN, 2048, -26000 - Hb >> 5, 0);
-  yuvarlak(x, y - 1, o * 23 >> 22, o * 18 >> 22, 0, 1);
   Ox = x; Oy = y;
   şekil(BAŞ, 2048, -2400, 0);
 }
@@ -1133,4 +1123,4 @@ export function korkuluk(y) {                            // kule şerefesinin ko
 }
 
 // ---- sınama için içeriye kapılar
-export const iç = { cami, kule, kamera, ışık, ev, kur, döndür, yuvarlak, bulut, bas, şekil, bitki, oyma, PX, PY, yapı, YAP };
+export const iç = { cami, kule, kamera, ışık, ev, kur, döndür, yuvarlak, bas, şekil, bitki, oyma, PX, PY, yapı, YAP };

@@ -6,7 +6,8 @@ maske, Reed-Solomon ve eşlik yaprağı eksiksizdir. Bir okuyucu bu sayfadan ç�
 okuyabiliyorsa tarif iki kişi tarafından aynı biçimde anlaşılmış demektir.
 
     python ornek_sayfa.py ornek.json --tohum 1
-    python ornek_sayfa.py ornek.baski --veri kitap.bin --resim yok
+    python ornek_sayfa.py ornek.baski --veri kitap.bin --resim duz
+    python ornek_sayfa.py ekran.json --tek --m 6 --n 8 --onarim 48     # ekranda gösterilen boy
 """
 
 import argparse
@@ -22,7 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from benzetim import baski  # noqa: E402
 from benzetim.baski import PUL, VERİ, Yaprak  # noqa: E402
 
-ADIM = 28
+# Mürekkep'in A4 kâğıdındaki yaprağın boyu: göze aralığı (1/100 mm), pul sayıları, onarım baytı
+ADIM, M, N, P = 22, 15, 21, 56
 
 # ---------------------------------------------------------------- GF(256) ve Reed-Solomon
 
@@ -76,14 +78,14 @@ def maske(adet):
     return m
 
 
-def sığa(m, n, p=64):
+def sığa(m=M, n=N, p=P):
     """(veri gözesi sayısı, öbek sayısı, yaprağın taşıdığı bayt)"""
     N = int((Yaprak(0, 0, ADIM, m, n).türler() == VERİ).sum())
     B = ((N - 512) // 8) // 255
     return N, B, B * (255 - p)
 
 
-def yaprak_bitleri(parça, künye, m, n, p=64):
+def yaprak_bitleri(parça, künye, m=M, n=N, p=P):
     """k·B baytlık parça ve 16 baytlık künye -> (T, S) boyunda 0/1 göze dizisi."""
     y = Yaprak(0, 0, ADIM, m, n)
     tür = y.türler()
@@ -108,7 +110,7 @@ def yaprak_bitleri(parça, künye, m, n, p=64):
     return göze
 
 
-def yapraklara_böl(veri, D=3, E=1, m=12, n=16, p=64, tür=1):
+def yapraklara_böl(veri, D=3, E=1, m=M, n=N, p=P, tür=1):
     """Veriyi D yaprağa böler, E eşlik yaprağı ekler; her biri için göze dizisi döndürür."""
     _, B, k = sığa(m, n, p)
     if len(veri) > D * k:
@@ -192,19 +194,30 @@ RESİMLER = {
 }
 
 
-def a4(tohum=1, resim="damla", veri=None, m=12, n=16):
-    """Örnek A4 sayfayı kurar; (en, boy, damlalar, yapraklar) döndürür."""
-    en, boy = 21000, 29700
+def a4(tohum=1, resim="damla", veri=None, m=M, n=N, adım=ADIM, p=P, tek=False):
+    """Örnek sayfayı kurar; (en, boy, damlalar, yapraklar) döndürür.
+
+    Yapraklar Mürekkep'in kâğıdındaki yerlerinde durur: 2 x 2, aralarında 21 göze, altta 6 mm
+    boşluk. tek=True ise sayfada yalnızca bir yaprak vardır, kâğıt onun çevresine göre kesilir.
+    """
+    D, E = (1, 0) if tek else (3, 1)
     if veri is None:
-        veri = np.random.default_rng(tohum).integers(0, 256, 3 * sığa(m, n)[2] - 137, np.uint8).tobytes()
-    gözeler = yapraklara_böl(veri, 3, 1, m, n)
-    S, T = (28 * m + 5) * ADIM, (28 * n + 5) * ADIM
-    ara = 12 * ADIM
-    kx, ky = (en - 2 * S - ara) // 2, 1500
+        veri = np.random.default_rng(tohum).integers(0, 256, D * sığa(m, n, p)[2] - 137, np.uint8).tobytes()
+    gözeler = yapraklara_böl(veri, D, E, m, n, p)
+    S, T, ara = 28 * m + 5, 28 * n + 5, 21
+    if tek:
+        en, boy = (S + 16) * adım, (T + 16) * adım
+        kx, ky = 8 * adım, 8 * adım
+    else:
+        en, boy = 21000, 29700
+        kx = (en - (2 * S + ara) * adım) // 2
+        ky = boy - 600 - (2 * T + ara) * adım - adım // 2
+    if kx < 0 or ky < 0:
+        raise ValueError("yapraklar kâğıda sığmıyor")
     damlalar, yapraklar = [], []
     for i, g in enumerate(gözeler):
-        y = Yaprak(kx + (i % 2) * (S + ara), ky + (i // 2) * (T + ara), ADIM, m, n)
-        damlalar.append(damla_dök(g, y, RESİMLER[resim]))
+        y = Yaprak(kx + (i % 2) * (S + ara) * adım, ky + (i // 2) * (T + ara) * adım, adım, m, n)
+        damlalar.append(damla_dök(g, y, lambda X, Y: RESİMLER[resim](X * 21000 / en, Y * 29700 / boy)))
         yapraklar.append(y)
     return en, boy, np.concatenate(damlalar), yapraklar
 
@@ -215,11 +228,16 @@ def ana():
     a.add_argument("--tohum", type=int, default=1)
     a.add_argument("--resim", choices=sorted(RESİMLER), default="damla")
     a.add_argument("--veri", help="yapraklara yazılacak dosya (verilmezse rastgele)")
+    a.add_argument("--m", type=int, default=M, help=f"yaprağın enindeki pul aralığı ({M})")
+    a.add_argument("--n", type=int, default=N, help=f"yaprağın boyundaki pul aralığı ({N})")
+    a.add_argument("--goze", type=int, default=ADIM, help=f"göze aralığı, 1/100 mm ({ADIM})")
+    a.add_argument("--onarim", type=int, default=P, help=f"öbek başına onarım baytı ({P})")
+    a.add_argument("--tek", action="store_true", help="dört yerine tek yaprak, eşliksiz")
     s = a.parse_args()
     veri = Path(s.veri).read_bytes() if s.veri else None
-    en, boy, damlalar, yapraklar = a4(s.tohum, s.resim, veri)
+    en, boy, damlalar, yapraklar = a4(s.tohum, s.resim, veri, s.m, s.n, s.goze, s.onarim, s.tek)
     baski.kaydet(s.cikti, en, boy, damlalar, yapraklar if s.cikti.endswith(".json") else None)
-    print(f"{s.cikti}: {len(damlalar)} damla, {len(yapraklar)} yaprak")
+    print(f"{s.cikti}: {en / 100:g} x {boy / 100:g} mm, {len(yapraklar)} yaprak, {len(damlalar)} damla")
 
 
 if __name__ == "__main__":

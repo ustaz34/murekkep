@@ -119,7 +119,7 @@ def kur(en, boy, damlalar, bilgi=None, ad=""):
     damlalar = np.asarray(damlalar, np.int32).reshape(-1, 3)
     if bilgi:
         try:
-            yapraklar = [Yaprak(y["x0"], y["y0"], y.get("adim", 28), y["m"], y["n"]) for y in bilgi]
+            yapraklar = [Yaprak(y["x0"], y["y0"], y["adim"], y["m"], y["n"]) for y in bilgi]
         except (KeyError, TypeError):
             yapraklar = yaprakları_bul(damlalar)
     else:
