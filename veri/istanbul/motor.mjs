@@ -882,15 +882,17 @@ function gemi(n, yön) {                                  // bakış açısı ş
   const c = sn(yön - S.yön), k = boy(80 << 16), a = seç(c < 0, -30000, 30000) + mf(c, 101072);
   if (Ox > -k * 6 && Ox < EN + k * 6 && k > 1) şekil(n, seç(n > 1, a << 3, a), 131072, k < 18);
 }
-function insan(b) { şekil(İNSAN + (b & 1), 8000 + (b & 3) * 500, 9000 + (b & 7) * 200, boy(65536) < 3); }
+function insan(b) { şekil(İNSAN + (b & 1), 7000 + (b & 3) * 500, 7000 + (b & 7) * 200, boy(65536) < 3); }
 function meydan(x, y) {                                  // Doğancılar Meydanı: sancaklar, halka olmuş halk
-  let k;
-  for (k = 0; k < 4; k++) { const X = x + seç(k + 1 & 2, 74 << 16, -74 << 16), Y = y + seç(k & 2, -74 << 16, 74 << 16); köşe(X, Y, zemin(X >> 16, Y >> 16)); }
-  yüz(0, 0);
+  let k, r;
+  for (r = 74; r > 0; r -= 24) {                         // iniş yeri: iç içe daireler
+    for (k = 0; k < 24; k++) { const X = x - CK[k] * r, Y = y + SK[k] * r; köşe(X, Y, zemin(X >> 16, Y >> 16)); }
+    yüz(seç(r === 50, Yatay + 1, 0), 0);
+  }
   for (k = 0; k < 64; k++) {                             // uzaktan yakına
     const h = karma(k * 31 + 9), a = S.yön + (k >> 1) * seç(k & 1, 1024, -1024), q = 78 + (h >> 4 & 15), X = x + sn(a) * q, Y = y + ks(a) * q;
     if (!yerleş(X, Y, zemin(X >> 16, Y >> 16), EVLER)) continue;
-    if (k % 9 === 4) şekil(SANCAK, 26000 + (sn(S.zaman * 300 + k * 9000) >> 4), 45000, 0);
+    if (k % 9 === 4) şekil(SANCAK, 24000 + (sn(S.zaman * 300 + k * 9000) >> 4), 34000, boy(65536) < 3);
     else if (boy(65536) > 0) insan(h >> 8);
   }
 }

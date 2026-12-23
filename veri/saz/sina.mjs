@@ -1,93 +1,134 @@
-// Saz motorunu ölçer ve sınar; hiçbir şey kurmak gerekmez.
+// Saz motorunu sınar ve ölçer; hiçbir şey kurmak gerekmez.
 //
-//   node veri/saz/sina.mjs            hepsi (yarım dakika kadar)
-//   node veri/saz/sina.mjs --kısa     makinedeki karşılaştırma taksim başına 10 saniye
+//   node veri/saz/sina.mjs            hepsi (bir dakika kadar)
+//   node veri/saz/sina.mjs --kısa     her makamın yalnızca ilk on saniyesi
 //
-// 1  saz.kalem makinede derlenip çalıştırılır; verdiği ses saz.mjs'ninkiyle örnek örnek aynı mı?
-//    Örnek başına kaç makine komutu gidiyor?
-// 2  Teller akortlu mu? (pes yegâhtan tiz hüseynîye her koma)
-// 3  Taksimler: süre, tepe, güç, doğru akım, vuruş sıklığı, karar; perdelerde geçen süre
+// 1  saz.kalem'deki tablolar makamlar.mjs'dekilerle aynı mı? saz.kalem makinede çalışınca
+//    saz.mjs ile örnek örnek aynı sesi veriyor mu? Örnek başına kaç makine komutu gidiyor?
+// 2  Teller akortlu mu? (kaba çargâhtan tiz hüseynîye, her koma)
+// 3  Taksimler: süre, tepe, güç, doğru akım, vuruş sıklığı, seyrin en tiz anı, karar;
+//    hangi perdede ne kadar duruluyor?
 
 import { readFileSync } from 'node:fs';
 import { Makine, BÜTÇE, DURDU } from '../../js/makine.js';
 import { Derleyici } from '../../js/derleyici.js';
-import { sazKur, sazDoldur, telÇek, makamAdları, sınama } from './saz.mjs';
+import * as tablo from './makamlar.mjs';
+import {
+  sazKur, sazDoldur, telÇek, makamAdları, makamPerdesi, perdeAdı, sınama,
+} from './saz.mjs';
 
-const ÖRNEKLEME = 22050, kısa = process.argv.includes('--kısa');
-const adlar = makamAdları();
-let kötü = 0;
-const bak = (iyi, ileti) => { if (!iyi) { kötü++; console.log('  HATA: ' + ileti); } };
-const yüzdelik = (dizi, p) => [...dizi].sort((a, b) => a - b)[Math.min(dizi.length - 1, Math.floor(p * dizi.length))];
+const ÖRNEKLEME = 22050, KOMA = 256, kısa = process.argv.includes('--kısa');
+const ÇALGI = ['tanbur', 'ud'], adlar = makamAdları();
+const oku = (yol) => readFileSync(new URL('../../' + yol, import.meta.url), 'utf8');
+const ortalama = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const sırada = (a, p) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, p * a.length | 0)];
+
+let hata = 0;
+function bak(iyi, ileti) {
+  if (iyi) return;
+  hata++;
+  console.log('  HATA: ' + ileti);
+}
 
 // ---------------------------------------------------------------- 1  makinede
 
-function makinede(makam, tohum, çalgı, saniye) {
-  const N = 720, kök = new URL('../../', import.meta.url);
-  const dosya = (y) => `#: ${y}\n${readFileSync(new URL(y, kök), 'utf8')}\n`;
-  const metin = dosya('kaynak/cekirdek.kalem') + dosya('kaynak/sayilar.kalem') + dosya('veri/saz/saz.kalem') + `#: sınama
+// saz.kalem'in başındaki bütün metin ve sayılar, sırasıyla
+function kalemTabloları(metin) {
+  const baş = metin.slice(0, metin.indexOf('\nsabit ')).replace(/^#.*$/gm, '');
+  return baş.match(/"[^"]*"|-?\d+/g).map((x) => (x[0] === '"' ? x.slice(1, -1) : +x));
+}
+
+const DENEME = (makam, tohum, çalgı, n) => `#: deneme
 Tampon = yer(4096)
 saz_aç()
 saz_kur(${makam}, ${tohum}, ${çalgı})
 döngü
     aygıt(1, Tampon)
-    aygıt(10, saz_doldur(Tampon, ${N}))
+    aygıt(10, saz_doldur(Tampon, ${n}))
 `;
-  const d = new Derleyici(), giriş = d.derle(metin);
+
+function makinede(makam, tohum, çalgı, saniye) {
+  const N = 720;
+  const kaynak = ['kaynak/cekirdek.kalem', 'kaynak/sayilar.kalem', 'veri/saz/saz.kalem']
+    .map((yol) => `#: ${yol}\n${oku(yol)}\n`).join('');
+  const d = new Derleyici(), giriş = d.derle(kaynak + DENEME(makam, tohum, çalgı, N));
   if (d.Hata) throw new Error(`${d.Hata.dosya}:${d.Hata.satır}: ${d.Hata.ileti}`);
+
   let sürüyor = 1, tampon = 0, fark = 0, n = 0;
   const m = new Makine({ günlük: (x) => { sürüyor = x; }, ekran: (a) => { tampon = a; } });
   m.bayt.set(d.bellek.subarray(0, m.bayt.length));
   m.pc = giriş;
-  const bekle = () => { let s; while ((s = m.yürüt(1e7)) === BÜTÇE); if (s === DURDU) throw new Error('makine durdu'); };
+  const bekle = () => {
+    let son;
+    do son = m.yürüt(1e7); while (son === BÜTÇE);
+    if (son === DURDU) throw new Error('makine durdu');
+  };
   bekle();
-  const kurulum = m.sayaç, komut = [], h = new Int32Array(N);
+
+  const kurulum = m.sayaç, komut = [], burada = new Int32Array(N);
   sazKur(makam, tohum, çalgı);
   while (sürüyor && n < saniye * ÖRNEKLEME) {
     const baş = m.sayaç;
     m.yanıtla(0);
     bekle();
     komut.push((m.sayaç - baş) / N);
-    sazDoldur(h, N);
-    const k = m.sözcük.subarray(tampon >> 2, (tampon >> 2) + N);
-    for (let i = 0; i < N; i++) if (k[i] !== h[i]) fark++;
+    sazDoldur(burada, N);
+    const orada = m.sözcük.subarray(tampon >> 2, (tampon >> 2) + N);
+    for (let i = 0; i < N; i++) if (orada[i] !== burada[i]) fark++;
     n += N;
   }
   return { fark, n, kurulum, komut };
 }
 
-console.log('makinede (saz.kalem) ile burada (saz.mjs) çalınan sesler aynı mı?');
+console.log('saz.kalem ile saz.mjs aynı mı?');
+const orada = kalemTabloları(oku('veri/saz/saz.kalem')), burada = [
+  ...tablo.MAKAMLAR, ...tablo.NAĞMELER, ...tablo.PLANLAR, tablo.HÜCRELER, tablo.SÜSLER,
+  ...tablo.GÖVDELER, ...tablo.PERDELER,
+];
+const ayrı = burada.findIndex((x, i) => x !== orada[i]);
+bak(ayrı < 0 && orada.length === burada.length, `tablolar ayrı: ${burada[ayrı]} / ${orada[ayrı]}`);
+console.log(`  tablolar: ${burada.length} kayıt`);
+
 const komutlar = [];
-for (let i = 0; i < adlar.length; i++) {
-  const ç = i & 1, r = makinede(i, i + 1, ç, kısa ? 10 : 999);
+let kurulum = 0;
+adlar.forEach((ad, i) => {
+  const ç = i & 1, r = makinede(i, i + 1, ç, kısa ? 10 : 600);
   komutlar.push(...r.komut);
-  console.log(`  ${adlar[i].padEnd(9)} ${ç ? 'ud    ' : 'tanbur'}  ${(r.n / ÖRNEKLEME).toFixed(1).padStart(5)} saniye, ${r.fark} farklı örnek`);
-  bak(!r.fark, `${adlar[i]}: iki motor ayrıldı`);
-}
-const ort = komutlar.reduce((a, b) => a + b) / komutlar.length;
-console.log(`  örnek başına komut: ortalama ${ort.toFixed(0)}, yirmide on dokuzu ${yüzdelik(komutlar, 0.95).toFixed(0)} altında, `
-  + `en çok ${yüzdelik(komutlar, 1).toFixed(0)}; saniyede ${(ort * ÖRNEKLEME / 1e6).toFixed(1)} milyon`);
-bak(ort < 150, 'bütçe aşıldı');
+  kurulum = Math.max(kurulum, r.kurulum);
+  const süre = (r.n / ÖRNEKLEME).toFixed(1);
+  console.log(`  ${ad.padEnd(9)} ${ÇALGI[ç].padEnd(6)}  ${süre} saniye, ${r.fark} farklı örnek`);
+  bak(!r.fark, `${ad}: iki motor ayrıldı`);
+});
+const ort = ortalama(komutlar);
+console.log(`  kurulum: en çok ${(kurulum / 1e6).toFixed(2)} milyon komut`);
+console.log(`  örnek başına: ortalama ${ort.toFixed(0)}, yirmide on dokuzunda en çok `
+  + `${sırada(komutlar, 0.95).toFixed(0)}, hepsinde en çok ${sırada(komutlar, 1).toFixed(0)}; `
+  + `saniyede ${(ort * ÖRNEKLEME / 1e6).toFixed(1)} milyon`);
+bak(ort < 150, 'örnek başına 150 komut aşıldı');
 
 // ---------------------------------------------------------------- 2  akort
 
-// Frekansı, iki pencere arasındaki evre farkından ölçer (temel ve ilk harmonikler, güce göre).
+// Bir titreşimin beklenen frekanstan sapması (sent): iki pencere arasında evresi ne kadar
+// kaydı? İlk altı titreşimin güce göre ağırlıklı ortalaması.
 function sapma(x, f0) {
   const W = 8192, D = 4096;
   let top = 0, ağırlık = 0;
   for (let k = 1; k <= 6; k++) {
-    const f = f0 * k, evre = [0, 0];
+    const w = 2 * Math.PI * f0 * k / ÖRNEKLEME, evre = [0, 0];
     let güç = 0;
     for (const p of [0, 1]) {
       let re = 0, im = 0;
       for (let i = 0; i < W; i++) {
-        const a = 2 * Math.PI * f * (i + p * D) / ÖRNEKLEME, w = (0.5 - 0.5 * Math.cos(2 * Math.PI * i / W)) * x[3000 + i + p * D];
-        re += w * Math.cos(a); im -= w * Math.sin(a);
+        const y = x[3000 + i + p * D] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / W));
+        re += y * Math.cos(w * (i + p * D));
+        im -= y * Math.sin(w * (i + p * D));
       }
-      evre[p] = Math.atan2(im, re); güç = re * re + im * im;
+      evre[p] = Math.atan2(im, re);
+      güç = re * re + im * im;
     }
     let d = evre[1] - evre[0];
     d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
-    top += 1200 * Math.log2(1 + d * ÖRNEKLEME / (2 * Math.PI * D * f)) * güç;
+    top += 1200 * Math.log2(1 + d / (D * w)) * güç;
     ağırlık += güç;
   }
   return top / ağırlık;
@@ -96,55 +137,75 @@ function sapma(x, f0) {
 console.log('teller akortlu mu?');
 for (const ç of [0, 1]) {
   let enBüyük = 0;
-  for (let k = -31; k <= 93; k++) {
-    sazKur(0, 1, ç); sınama.yalın();
-    telÇek(5, sınama.RAST + k << 8, 180, 0, 0);
+  for (let k = -31; k <= 93; k += kısa ? 7 : 1) {
+    sazKur(0, 1, ç);
+    sınama.yalın();
+    telÇek(5, (sınama.RAST + k) * KOMA, 180, 0, 0);
     const x = new Int32Array(16384);
     sazDoldur(x, x.length);
     enBüyük = Math.max(enBüyük, Math.abs(sapma(x, 146.8324 * 2 ** (k / 53))));
   }
-  console.log(`  ${ç ? 'ud    ' : 'tanbur'}  125 perdede en büyük sapma ${enBüyük.toFixed(3)} sent`);
+  console.log(`  ${ÇALGI[ç].padEnd(6)}  en büyük sapma ${enBüyük.toFixed(2)} sent`);
   bak(enBüyük < 3, 'akort bozuk');
 }
 
 // ---------------------------------------------------------------- 3  taksimler
 
-const TOHUM = 6, DERECE = 'wxyz0123456789AB', aralar = [];
-console.log(`taksimler (her makamdan ${TOHUM}, tanbur ve ud)`);
-console.log('  makam      süre (sn)   tepe    güç      doğru akım  vuruş/sn  perdelerde geçen süre (%)');
-for (let i = 0; i < adlar.length; i++) {
-  const süreler = [], hızlar = [], perde = new Float64Array(16);
-  let tepe = 0, güç = 0, akım = 0, toplam = 0;
-  for (let t = 1; t <= TOHUM; t++) {
-    sazKur(i, t, t & 1);
-    const h = new Int32Array(sınama.ÖBEK), ezgi = [], vuruş = [], [Ç, İ, G] = sınama.diziler();
-    let n = 0, sürüyor = 1;
+const TOHUM = kısa ? 2 : 6, aralar = [], dökümler = [];
+console.log(`taksimler (her makamdan ${TOHUM}, sırayla ud ve tanbur)`);
+console.log('  makam     süre (sn)   tepe    güç (dB)  kayma  vuruş/sn  en tiz anı  yedenli karar');
+adlar.forEach((ad, m) => {
+  const süreler = [], sıklık = [], enTiz = [], perde = new Float64Array(16);
+  let tepe = 0, güç = 0, kayma = 0, toplam = 0, yedenli = 0;
+  for (let tohum = 1; tohum <= TOHUM; tohum++) {
+    sazKur(m, tohum, tohum & 1);
+    const ses = new Int32Array(sınama.ÖBEK), ezgi = [], vuruş = [], durak = makamPerdesi(0);
+    let n = 0, yeden = 0;
     sınama.izle((ne, ince, ş, süre) => {
       if (ne === 1 || ne === 3 && süre > 9) vuruş.push(n / ÖRNEKLEME);
-      if (ne === 1 || ne === 2) ezgi.push([n, ince]);
+      if (ne > 2) return;
+      ezgi.push([n, ince]);
+      if (sınama.bölüm() === 114 && durak - ince > 2 * KOMA && durak - ince < 11 * KOMA) yeden = 1;
     });
-    while (sürüyor) {
-      sürüyor = sazDoldur(h, h.length);
-      for (const x of h) { tepe = Math.max(tepe, Math.abs(x)); güç += x * x; akım += x; }
-      n += h.length;
+    for (let sürüyor = 1; sürüyor; n += ses.length) {
+      sürüyor = sazDoldur(ses, ses.length);
+      for (const x of ses) { tepe = Math.max(tepe, Math.abs(x)); güç += x * x; kayma += x; }
     }
     sınama.izle(null);
+
     toplam += n;
+    yedenli += yeden;
     süreler.push(n / ÖRNEKLEME);
-    hızlar.push(vuruş.length / vuruş.at(-1));
+    sıklık.push(vuruş.length / vuruş.at(-1));
+    enTiz.push(100 * ezgi.reduce((a, b) => (b[1] > a[1] ? b : a))[0] / n);
     for (let k = 1; k < vuruş.length; k++) aralar.push(1000 * (vuruş[k] - vuruş[k - 1]));
-    ezgi.forEach(([b, ince], k) => {
-      const d = DERECE.split('').findIndex((_, j) => [Ç, İ, G].some((a) => Math.abs(sınama.B[a + j] - ince) < 130));
-      if (d >= 0) perde[d] += (ezgi[k + 1]?.[0] ?? n) - b;
+    const diziler = sınama.diziler();
+    ezgi.forEach(([baş, ince], k) => {                // hangi derecede ne kadar durdu?
+      for (let d = 0; d < 16; d++) {
+        if (!diziler.some((a) => Math.abs(sınama.B[a + d] - ince) < KOMA / 2)) continue;
+        perde[d] += (ezgi[k + 1]?.[0] ?? n) - baş;
+        return;
+      }
     });
-    bak(Math.abs(ezgi.at(-1)[1] - sınama.B[Ç + 4]) < 2, `${adlar[i]} ${t}: durakta bitmedi`);
+    bak(Math.abs(ezgi.at(-1)[1] - durak) < 2, `${ad} ${tohum}: durakta bitmedi`);
   }
-  const p = perde.map((x) => 100 * x / perde.reduce((a, b) => a + b));
-  const çubuk = [...p].map((x, j) => x >= 0.5 ? `${DERECE[j]}:${x.toFixed(0)}` : '').filter(Boolean).join(' ');
-  const dBFS = 20 * Math.log10(Math.sqrt(güç / toplam) / 32768);
-  console.log(`  ${adlar[i].padEnd(9)}  ${Math.min(...süreler).toFixed(0)}–${Math.max(...süreler).toFixed(0)}       ${tepe}  ${dBFS.toFixed(1)} dB  ${(akım / toplam).toFixed(2).padStart(6)}      ${(hızlar.reduce((a, b) => a + b) / TOHUM).toFixed(2)}      ${çubuk}`);
-  bak(tepe <= 32767 && Math.abs(akım / toplam) < 5, `${adlar[i]}: ses tavana değdi ya da kaydı`);
-}
-console.log(`  vuruşlar arası süre: yüzde 5'i ${yüzdelik(aralar, 0.05).toFixed(0)}, ortancası ${yüzdelik(aralar, 0.5).toFixed(0)}, yüzde 95'i ${yüzdelik(aralar, 0.95).toFixed(0)} ms altında`);
-console.log(kötü ? `${kötü} hata` : 'hepsi tamam');
-process.exit(kötü ? 1 : 0);
+  const satır = [
+    [ad.padEnd(8), 0], [`${Math.min(...süreler).toFixed(0)}–${Math.max(...süreler).toFixed(0)}`, 11],
+    [tepe, 7], [(20 * Math.log10(Math.sqrt(güç / toplam) / 32768)).toFixed(1), 12],
+    [(kayma / toplam).toFixed(1), 7], [ortalama(sıklık).toFixed(2), 10],
+    [`%${ortalama(enTiz).toFixed(0)}`, 12], [`${yedenli}/${TOHUM}`, 15],
+  ];
+  console.log('  ' + satır.map(([x, en]) => `${x}`.padStart(en)).join(''));
+  bak(tepe <= 32767 && Math.abs(kayma / toplam) < 5, `${ad}: ses tavana değdi ya da kaydı`);
+  const hepsi = perde.reduce((a, b) => a + b);
+  dökümler.push(`  ${ad.padEnd(9)}  ` + [...perde]
+    .map((x, d) => [100 * x / hepsi, perdeAdı(makamPerdesi(d - 4))])
+    .filter(([x]) => x >= 1).map(([x, a]) => `${a} ${x.toFixed(0)}`).join(', '));
+});
+const dilim = [5, 25, 50, 75, 95].map((p) => `%${p} ${sırada(aralar, p / 100).toFixed(0)}`);
+console.log(`  vuruşlar arası (ms): ${dilim.join(', ')}`);
+console.log('perdelerde geçen süre (yüzde)');
+console.log(dökümler.join('\n'));
+
+console.log(hata ? `${hata} hata` : 'hepsi tamam');
+process.exit(hata ? 1 : 0);

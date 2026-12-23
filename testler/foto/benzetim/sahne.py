@@ -13,7 +13,7 @@ import numpy as np
 
 from . import algilayici, hasar, isik, kagit, yazici, zemin
 from .algilayici import ISPAyarı
-from .araclar import F, disk_çekirdek, karaisim_rengi, örnekle, üreteç
+from .araclar import F, disk_çekirdek, karaisim_rengi, örnekle, üreteç, ızgara_aç
 from .isik import IşıkAyarı, Kabartı, aydınlat, telefon_karaltısı
 from .kagit import ADIM
 from .kahin import ölç
@@ -128,10 +128,7 @@ class Işınlama:
 
     def aç(self, h, y0, y1, w, K):
         """Kaba haritanın [y0, y1) çıktı satırlarına düşen bölümü, K x K ince örnekle."""
-        s = self.adım * K
-        M = np.array([[1 / s, 0, 0.5 / s + 3 - 0.5], [0, 1 / s, (y0 * K + 0.5) / s + 3 - 0.5]])
-        return cv2.warpAffine(h, M, (w * K, (y1 - y0) * K), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
-                              borderMode=cv2.BORDER_REPLICATE)
+        return ızgara_aç(h, self.adım * K, 3, y0 * K, y1 * K, w * K)
 
     def oku(self, h, px, py):
         return örnekle(h, np.asarray(px) / self.adım + 3 - 0.5, np.asarray(py) / self.adım + 3 - 0.5)
@@ -394,7 +391,7 @@ def _işle_şeritler(ayar, kamera, telefon, ışın, doku, kğt, yüzey, E, Sk, 
                         -masa[..., 0] * np.sin(za) + masa[..., 1] * np.cos(za)], -1).astype(F)
     σ0 = telefon.σ_mercek * (1 + 0.8 * ayar.mercek_kiri)
     # mürekkep haritasının ön süzgeci (alt örnek aralığının yarısı) mercek bulanıklığından düşülür
-    σ_ince = float(np.sqrt(max((σ0 * K) ** 2 - 0.25, 0.09)))
+    σ_ince = float(np.sqrt(max((σ0 * K) ** 2 - 1 / 6, 0.09)))
     pad = int(np.ceil(4 * σ0)) + 1
     çıktı = np.empty((h, w, 3), F)
     boy = 256

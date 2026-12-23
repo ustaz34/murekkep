@@ -10,10 +10,11 @@ import { Klavye } from './klavye.js';
 import { Eğim } from './egim.js';
 import { tercih } from './saklama.js';
 
-const ARAÇ_BOYU = 44;           // araç çubuğunun boyu (CSS pikseli)
+const ARAÇ_BOYU = 44, ARAÇ_ENİ = 104;    // araçların altta tuttuğu boy, yanda tuttuğu en (CSS pikseli)
+const TAŞMA = 1.02;                       // ekranın bu kadarı kenardan taşabilir: kenarları zaten boştur
 
 export class MakineSayfası {
-  // dış: { wasm, ses, dolap, damla, tara, durunca }
+  // dış: { wasm, ses, dolap, damla, tara, durunca, diğer }
   constructor(kap, dış) {
     const bul = (s) => kap.querySelector(s);
     this.kap = kap;
@@ -44,7 +45,7 @@ export class MakineSayfası {
     this.#parmağıDinle(ver);
     this.#araçlarıKur(bul);
     this.negatif(tercih.al('negatif') === '1');
-    window.addEventListener('resize', () => this.yerleştir());
+    window.addEventListener('resize', () => { this.yerleştir(); });
     window.addEventListener('keydown', (e) => {
       // Tuş takımı olan bir aygıtta ekran klavyesine gerek yoktur.
       if (this.açık && e.isTrusted && this.dokunmatik && e.key.length === 1) { this.dokunmatik = false; this.tuşlar.odaklan(); this.klavyeyi(false); }
@@ -56,8 +57,10 @@ export class MakineSayfası {
   göster() {
     this.kap.hidden = false;
     this.yerleştir();
-    if (!this.dokunmatik) this.tuşlar.odaklan();
+    this.odaklan();
   }
+
+  odaklan() { if (!this.dokunmatik && this.açık) this.tuşlar.odaklan(); }
 
   gizle() {
     this.bilgisayar.duraklat();
@@ -72,24 +75,24 @@ export class MakineSayfası {
 
   // ---------------------------------------------------------------- yerleşim
 
-  // Ekranın pencerede duracağı yer: { k, sol, üst, en, boy } — k aygıt pikseli, ötekiler CSS
-  // pikseli. Ekran telefonda üste, büyük ekranda ortaya yaslanır.
+  // Ekranın pencerede duracağı yer: { k, d, sol, üst, en, boy, yanda } — k aygıt noktası, ötekiler
+  // CSS pikseli. Araçlar ekranın altında ya da sağ kenar boşluğunda durur; hangisinde ekran
+  // daha büyük çıkıyorsa o. Telefonda ekran üste yaslanır: altı klavyenindir.
   yerleşim() {
     const d = devicePixelRatio || 1, g = this.#güvenliAlan();
     const W = innerWidth - g.sol - g.sağ, H = innerHeight - g.üst - g.alt;
-    const kat = (boy) => Math.floor(Math.min(W * d / EKRAN_ENİ, boy * d / EKRAN_BOYU) + 1e-3);
-    // Araç çubuğuna yer ayırmak ekranı küçültecekse çubuk artan yere razı olur.
-    let k = kat(H - ARAÇ_BOYU), araç = ARAÇ_BOYU;
-    if (kat(H) > k) { k = kat(H); araç = Math.floor(H - k * EKRAN_BOYU / d); }
-    k = Math.max(1, k);
-    const en = k * EKRAN_ENİ / d, boy = k * EKRAN_BOYU / d, artan = H - boy - araç;
-    const geniş = W - en > 64;
-    this.kap.classList.toggle('geniş', geniş);
+    const kat = (en, boy) => Math.max(1, Math.floor(Math.min(en * d / EKRAN_ENİ, boy * TAŞMA * d / EKRAN_BOYU) + 1e-3));
+    const altta = kat(W, H - ARAÇ_BOYU), yanda = kat(W - 2 * ARAÇ_ENİ, H);
+    const y = yanda > altta || (yanda === altta && W > H), k = Math.max(altta, yanda);
+    const en = k * EKRAN_ENİ / d, boy = k * EKRAN_BOYU / d, artan = H - boy, geniş = y || W - en > 48;
     const yuvarla = (v) => Math.round(v * d) / d;
     return {
-      k, d, en, boy, araç,
+      k, d, en, boy, yanda: y, geniş,
       sol: yuvarla(g.sol + (W - en) / 2),
-      üst: yuvarla(g.üst + (geniş ? Math.max(0, artan / 2) : Math.min(8, Math.max(0, artan)))),
+      üst: yuvarla(g.üst + (y ? artan / 2 : geniş ? (artan - ARAÇ_BOYU) / 2 : Math.max(0, Math.min(8, artan - ARAÇ_BOYU)))),
+      araçBoyu: Math.max(28, Math.min(ARAÇ_BOYU, artan)),
+      // Tam ekranda ekran daha büyük görünecekse, okura söylenir.
+      büyür: !document.fullscreenElement && kat(screen.width - 2 * ARAÇ_ENİ, screen.height) > k,
     };
   }
 
@@ -101,12 +104,14 @@ export class MakineSayfası {
 
   yerleştir() {
     if (this.kap.hidden) return;
-    const y = this.y = this.yerleşim();
-    Object.assign(this.kâğıt.style, { left: `${y.sol}px`, top: `${y.üst}px`, width: `${y.en}px`, height: `${y.boy}px` });
-    const s = this.araçlar.style;
-    s.height = `${Math.max(y.araç, 28)}px`;
-    if (this.kap.classList.contains('geniş')) { s.top = `${y.üst + y.boy}px`; s.bottom = ''; } else { s.top = ''; s.bottom = '0'; }
-    document.documentElement.style.setProperty('--nokta', `${1 / y.d}px`);
+    const y = this.y = this.yerleşim(), px = (v) => `${v}px`;
+    this.kap.classList.toggle('geniş', y.geniş);
+    this.kap.classList.toggle('yanda', y.yanda);
+    Object.assign(this.kâğıt.style, { left: px(y.sol), top: px(y.üst), width: px(y.en), height: px(y.boy) });
+    Object.assign(this.araçlar.style, y.yanda
+      ? { left: px(y.sol + y.en), top: px(Math.max(0, y.üst)), height: '' }
+      : { left: '', top: px(y.geniş ? y.üst + y.boy : innerHeight - this.#güvenliAlan().alt - y.araçBoyu), height: px(y.araçBoyu) });
+    this.kap.querySelector('[data-araç="tam"]').classList.toggle('öner', y.büyür);
   }
 
   // KLAVYE aygıtı: klavyeyi açar ya da kapar, ekranda görünür kalan satır sayısını döndürür.
@@ -163,7 +168,7 @@ export class MakineSayfası {
     const araç = (ad, varMı, iş) => {
       const d = bul(`[data-araç="${ad}"]`);
       d.hidden = !varMı;
-      d.addEventListener('click', async () => { ses.başlat(); await iş(d); if (!this.dokunmatik) this.tuşlar.odaklan(); });
+      d.addEventListener('click', async () => { ses.başlat(); await iş(d); if (ad !== 'diğer') this.odaklan(); });
       return d;
     };
     const açKapa = (d, açık) => d.setAttribute('aria-pressed', açık);
@@ -192,8 +197,9 @@ export class MakineSayfası {
         navigator.keyboard?.lock?.(['Escape']).catch(() => {});
       }
     });
-    document.addEventListener('fullscreenchange', () => açKapa(tam, !!document.fullscreenElement));
+    document.addEventListener('fullscreenchange', () => { açKapa(tam, !!document.fullscreenElement); this.yerleştir(); });
     açKapa(tam, false);
+    araç('diğer', true, () => this.dış.diğer());
   }
 
   negatif(evet) {

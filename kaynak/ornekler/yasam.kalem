@@ -21,8 +21,8 @@ iş nesil()
         q += 8
     q = Üçlü
     döngü p = Dünya .. Dünya + EKRAN_BOYU adım 4
-        a = q[-24]; b = q[0]; c = q[24] # üç satırın birleri
-        d = q[-23]; e = q[1]; f = q[25] # üç satırın ikileri
+        a = q[-24]; b = q[0]; c = q[24] # üç satır: birler
+        d = q[-23]; e = q[1]; f = q[25] # üç satır: ikiler
         g = a & b | (a ^ b) & c         # birlerden elde
         a ^= b ^ c
         b = d ^ e; c = f ^ g; d &= e; f &= g

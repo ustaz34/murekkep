@@ -143,13 +143,17 @@ function duseyBak(I, w, x, y, { c, w0, w1, k0, k1, h, nc, nb, nk }) {
   const o = kutu(y - c, y + c) * nc;
   const a = kutu(y - w1, y - w0) * nb;
   const b = kutu(y + w0, y + w1) * nb;
-  if (a * 0.96 <= o || b * 0.96 <= o) return 0;
+  if (a * 0.96 <= o || b * 0.96 <= o) return -1;
   const d = kutu(y - k1, y - k0) * nk;
   const e = kutu(y + k0, y + k1) * nk;
   return (Math.min(a, b) - Math.max(o, d, e)) / ((a + b) * 0.5 - o);
 }
 
-function gozAdaylari(katlar, enAltKat, enCok = 300) {
+// Okunabilir yaprakların gözleri iki kesitte de 0,4'ün, halka sınavında 2,5'in altına düşmez.
+const KESIT_ESIGI = 0.3;
+const HALKA_ESIGI = 1.8;
+
+function gozAdaylari(katlar, enAltKat, enCok = 120) {
   const adaylar = [];
   for (let l = enAltKat; l < katlar.length; l++) {
     const kat = katlar[l];
@@ -174,7 +178,7 @@ function gozAdaylari(katlar, enAltKat, enCok = 300) {
     const puan = new Float32Array(en);
     const olcek = new Uint8Array(en);
     for (let y = 8; y < boy - 8; y += 2) {
-      puan.fill(0.15);
+      puan.fill(KESIT_ESIGI);
       olcek.fill(255);
       for (const [h, D] of kusaklar) {
         if (y < h || y + h >= boy) continue;
@@ -188,22 +192,31 @@ function gozAdaylari(katlar, enAltKat, enCok = 300) {
       }
       for (let x = 8; x < en - 8; x++) {
         if (olcek[x] === 255 || puan[x] < puan[x - 1] || puan[x] <= puan[x + 1]) continue;
-        // Satırlar ikişer atlandığından düşey kesite komşu satırlarda da bakılır.
-        let enIyi = 0.15;
+        // Düşey ölçek yatayınkinden en çok iki basamak ayrılır (eğik bakış). Satırlar ikişer
+        // atlandığından umut veren yerde komşu satırlara da bakılır.
+        const sx = olcek[x];
+        let enIyi = -0.5; // bir satır kaymış kesit küçük gözde eksiye düşebilir
         let sy = -1;
         let ey = y;
-        for (let s = ilk; s < KESITLER.length; s++) {
+        const son = Math.min(KESITLER.length - 1, sx + 2);
+        for (let s = Math.max(ilk, sx - 2); s <= son; s++) {
           const k = KESITLER[s];
           if (y - 1 < k.k1 || y + 1 + k.k1 >= boy) break;
-          for (let t = -1; t <= 1; t++) {
+          const r = duseyBak(I, w, x, y, k);
+          if (r > enIyi) { enIyi = r; sy = s; }
+        }
+        if (sy < 0) continue;
+        for (let s = Math.max(ilk, sy - 1); s <= Math.min(son, sy + 1); s++) {
+          const k = KESITLER[s];
+          if (y - 1 < k.k1 || y + 1 + k.k1 >= boy) break;
+          for (let t = -1; t <= 1; t += 2) {
             const r = duseyBak(I, w, x, y + t, k);
             if (r > enIyi) { enIyi = r; sy = s; ey = y + t; }
           }
         }
-        if (sy < 0) continue;
-        const sx = olcek[x];
+        if (enIyi < KESIT_ESIGI) continue;
         const p = halkaPuani(kat, x, ey, sx, sy);
-        if (p > 1.1) {
+        if (p > HALKA_ESIGI) {
           const k = 2 ** l;
           adaylar.push({ x: (x + 0.5) * k - 0.5, y: (ey + 0.5) * k - 0.5, u: Math.sqrt(KESITLER[sx].u * KESITLER[sy].u) * k, puan: p });
         }
@@ -338,7 +351,10 @@ function gozUydur(katlar, aday) {
   return sonuc;
 }
 
-function gozleriBul(katlar, enAltKat) {
+function gozleriBul(katlar) {
+  // Taramanın başladığı kat: küçük resimde özgün boy, çok büyük fotoğrafta dörtte bir
+  const alan = katlar[0].en * katlar[0].boy;
+  const enAltKat = alan < 1.3e6 ? 0 : alan > 40e6 ? 2 : 1;
   const gozler = [];
   for (const aday of gozAdaylari(katlar, enAltKat)) {
     const g = gozUydur(katlar, aday);
@@ -1819,7 +1835,7 @@ function koseleriBul(kafes, bakisim) {
 export function yapraklariBul(gri, en, boy, secenek = {}) {
   const { hizli = false, biten = null, izle } = secenek;
   const katlar = piramitKur(gri, en, boy);
-  const gozler = gozleriBul(katlar, en * boy > 20e6 ? 2 : 1);
+  const gozler = gozleriBul(katlar);
   izle?.('gozler', gozler);
   const bellek = new Map();
   // Önce bütün gözleri doğrulanan taslaklar denenir.
@@ -2052,4 +2068,4 @@ function birlestir({ D, E, B, k, uzunluk, crc, yapraklar }) {
 }
 
 /** Yalnız sınamalar için. */
-export const _ic = { piramitKur, gozAdaylari, gozUydur, gozleriBul, taslaklariBul, koseleriSina, kafesKur, kafesOku, choleskyCoz, izgara, TAP };
+export const _ic = { piramitKur, gozAdaylari, gozUydur, gozleriBul, taslaklariBul, koseleriSina, kafesKur, kafesOku, choleskyCoz, izgara, TAP, yatayTara, duseyBak, halkaPuani, KESITLER };

@@ -141,6 +141,11 @@ input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height
 .araçlar .bağ { background-image: none; }
 .araçlar .bağ:hover { background-image: linear-gradient(currentColor, currentColor); }
 .araçlar [data-araç="ses"][aria-pressed="false"], .araçlar [data-araç="eğim"][aria-pressed="false"] { background-image: linear-gradient(currentColor, currentColor); background-position: left center; }
+/* Geniş ekranda araçlar, sayfanın kenarına düşülmüş notlar gibidir. */
+.yanda .araçlar { right: auto; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 0; padding-left: 28px; }
+.araçlar .öner { font-style: normal; font-weight: 700; }
+#makine { transition: opacity .35s; }
+#makine.geliyor { opacity: 0; }
 
 /* Klavye: hurufat kasası */
 .klavye { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom); background: var(--kâğıt); border-top: var(--nokta) solid; transform: translateY(101%); visibility: hidden; transition: transform .16s ease-out, visibility 0s .16s; }
@@ -163,6 +168,8 @@ dialog::backdrop { background: var(--ton50) 0 0 / var(--desen); }
 #diğer > * { position: relative; display: block; width: 100%; text-align: left; padding: 11px 0; }
 
 /* Geçiş canlandırmasının tuvali */
-#geçiş { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+#geçiş { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+#geçiş canvas { position: absolute; left: 0; top: 0; }
+#geçiş .levha { transform-origin: 0 0; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
