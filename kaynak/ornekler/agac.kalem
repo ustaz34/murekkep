@@ -1,0 +1,40 @@
+# Ağaç: bir tohumdan büyür, rüzgârda sallanır, mevsimleri yaşar.
+# Dokun, yeni bir tohum ek; parmağını hızla geçir, rüzgâr çıksın.
+#
+# Dalların yeri hiçbir yerde saklı değildir. Her karede aynı Tohum'dan aynı
+# ağaç yeniden çizilir; değişen yalnızca rüzgâr ve zamandır.
+
+sabit KAT = 9
+Köşeler = yer(32)
+
+# (x, y)'den a yönüne uzanan dal; uzunluklar 1/16 nokta.
+iş dal(x, y, a, boy, kat)
+    a += Rüzgâr * (kat + 2) / 8 + (kos(Zaman + x) >> 13) * kat / 4
+    b = boy * arada(Yaş - kat * 200, 0, 512) >> 9
+    u = x + b *. kos(a); v = y - b *. sin(a)
+    k = b >> 4
+    eğer k < 24: çizgi(x >> 4, y >> 4, u >> 4, v >> 4)
+    yoksa
+        p = Köşeler; i = k *. sin(a); j = k *. kos(a)
+        p[0] = x - i >> 4; p[1] = y - j >> 4; p[2] = x + i >> 4; p[3] = y + j >> 4
+        i = i * 5 / 8; j = j * 5 / 8
+        p[4] = u + i >> 4; p[5] = v + j >> 4; p[6] = u - i >> 4; p[7] = v - j >> 4
+        çokgen(p, 4)
+    eğer kat == KAT: dön
+    döngü i = 0 .. 2 + (rastgele(4) == 0)
+        s = 250 + rastgele(250)
+        eğer i & 1: s = -s
+        dal(u, v, a + s, boy * (65 + rastgele(20)) / 100, kat + 1)
+
+sayfa("ağaç")
+ekilen = Tohum
+Yaş = 0
+döngü kare()
+    eğer Dokundu: ekilen = Tohum; Yaş = 0
+    Yaş += Geçen
+    Rüzgâr = sin(Zaman) + sin(Zaman * 3 / 7) >> 11
+    ton(0); kutu(0, 22, EN, 490); ton(64)
+    son = Tohum
+    Tohum = ekilen
+    dal(180 * 16, 480 * 16, 1024, 1500, 0)
+    Tohum = son + 1

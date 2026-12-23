@@ -19,11 +19,13 @@ export function yaprakKöşeleri(biçim, no) {
   return dikdörtgen(S, T).map(([a, b]) => ({ x: (sol + (x + a - 0.5) * göze) / KÂĞIT_ENİ, y: (üst + (y + b - 0.5) * göze) / KÂĞIT_BOYU }));
 }
 
-// Mürekkepli gözelerin kâğıttaki yerleri, [x, y, …] 0 … 1. gözeler(i): i. göze mürekkepli mi?
-export function gözeNoktaları(biçim, x0, y0, en, boy, mürekkepli) {
-  const n = [];
-  for (let y = 0, i = 0; y < boy; y++) for (let x = 0; x < en; x++, i++) {
-    if (mürekkepli(i)) n.push((biçim.sol + (x0 + x) * biçim.göze) / KÂĞIT_ENİ, (biçim.üst + (y0 + y) * biçim.göze) / KÂĞIT_BOYU);
+// Mürekkepli gözelerin kâğıttaki yerleri ve damla çapları: [x, y, çap, …], kâğıdın enine ve
+// boyuna oranla. çap(x, y): o gözedeki damlanın göze cinsinden çapı, boşsa 0.
+export function gözeNoktaları(biçim, x0, y0, en, boy, çap) {
+  const n = [], g = biçim.göze / KÂĞIT_ENİ;
+  for (let y = 0; y < boy; y++) for (let x = 0; x < en; x++) {
+    const ç = çap(x, y);
+    if (ç) n.push((biçim.sol + (x0 + x) * biçim.göze) / KÂĞIT_ENİ, (biçim.üst + (y0 + y) * biçim.göze) / KÂĞIT_BOYU, ç * g);
   }
   return n;
 }
@@ -73,13 +75,16 @@ function dönüştür(sahne, levhalar, noktalar, yer, ekran) {
 
   const hedef = [];
   for (let y = 0; y < 512; y++) for (let x = 0; x < 360; x++) if (ekran[y * 48 + (x >> 3)] >> (x & 7) & 1) hedef.push(x << 16 | y);
-  const N = noktalar.length / 2, seçilen = Math.min(N, EN_ÇOK_NOKTA), adım = N / seçilen;
-  const xi = new Float32Array(seçilen), yi = new Float32Array(seçilen);
+  const N = noktalar.length / 3, seçilen = Math.min(N, EN_ÇOK_NOKTA), adım = N / seçilen;
+  const xi = new Float32Array(seçilen), yi = new Float32Array(seçilen), bi = new Uint8Array(seçilen);
   const üst = (H - W * KÂĞIT_BOYU / KÂĞIT_ENİ) / 2;
   for (let i = 0; i < seçilen; i++) {
     const j = Math.min(N - 1, Math.floor((i + rasgele(i)) * adım));
-    xi[i] = noktalar[2 * j] * W;
-    yi[i] = noktalar[2 * j + 1] * W * KÂĞIT_BOYU / KÂĞIT_ENİ + üst;
+    xi[i] = noktalar[3 * j] * W;
+    yi[i] = noktalar[3 * j + 1] * W * KÂĞIT_BOYU / KÂĞIT_ENİ + üst;
+    // Seçilenler seçilmeyenlerin mürekkebini de taşır: resim ilk karede aynı koyuluktadır.
+    const kenar = noktalar[3 * j + 2] * W * Math.sqrt(adım * Math.PI / 4);
+    bi[i] = Math.max(1, Math.floor(kenar + rasgele(i + 5)));
   }
   // Hedef sayısı kadar nokta rastgele seçilip hedeflerle eşlenir; hedef çoksa noktalar bölünür.
   const n = hedef.length, sıra = Uint32Array.from({ length: n }, (_, i) => Math.floor((i + rasgele(i + 77)) * seçilen / n) % Math.max(1, seçilen));
@@ -91,20 +96,19 @@ function dönüştür(sahne, levhalar, noktalar, yer, ekran) {
   for (let i = 0; i < seçilen; i++) if (!yolcu[i]) kalan.push(i);
 
   const resim = ç.createImageData(W, H), p = new Uint32Array(resim.data.buffer), siyah = r.mürekkep.abgr;
+  const koy = (x, y, b) => {
+    for (let yy = Math.max(0, y), ys = Math.min(H, y + b), xs = Math.min(W, x + b); yy < ys; yy++) for (let xx = Math.max(0, x), q = yy * W + xx; xx < xs; xx++) p[q++] = siyah;
+  };
   const kare = (t) => {
     p.fill(r.kâğıt.abgr);
-    for (const i of kalan) {
-      if (t > 0.06 + 0.5 * rasgele(i * 3 + 1) ** 1.3) continue;
-      p[Math.min(H - 1, Math.max(0, yi[i] | 0)) * W + Math.min(W - 1, Math.max(0, xi[i] | 0))] = siyah;
-    }
+    for (const i of kalan) if (t < 0.06 + 0.56 * rasgele(i * 3 + 1)) koy(xi[i] | 0, yi[i] | 0, bi[i]);
     for (let j = 0; j < n; j++) {
       const i = sıra[j], h = varış[j], hx = (h >> 16) * k, hy = (h & 65535) * k;
       const gecik = 0.1 + 0.22 * (yi[i] / H) + 0.14 * rasgele(j), u = Math.max(0, Math.min(1, (t - gecik) / 0.54)), v = yumuşak(u);
       // Yolun ortasında hafif bir savrulma: noktalar düz çizgide değil, üflenmiş gibi gider.
       const s = Math.sin(Math.PI * v) * k * 5, a = rasgele(j + 13) * 6.283;
       const x = Math.round(xi[i] + (hx - xi[i]) * v + s * Math.cos(a)), y = Math.round(yi[i] + (hy - yi[i]) * v + s * Math.sin(a));
-      const b = u >= 1 ? k : Math.max(1, Math.round(1 + (k - 1) * v));
-      for (let yy = Math.max(0, y), ys = Math.min(H, y + b); yy < ys; yy++) for (let xx = Math.max(0, x), xs = Math.min(W, x + b); xx < xs; xx++) p[yy * W + xx] = siyah;
+      koy(x, y, u >= 1 ? k : Math.round(bi[i] + (k - bi[i]) * v));
     }
     ç.putImageData(resim, 0, 0);
   };

@@ -1,29 +1,42 @@
 # Mangala: iki oyuncu, on iki kuyu, kırk sekiz taş.
 #
-# Tahta 16 bayttır ve hep sırası gelenin gözünden durur: 0 .. 5 onun kuyuları, 6 hazinesi;
-# 8 .. 13 karşısındakinin kuyuları, 14 onun hazinesi. 7 ile 15 o yarının kimin olduğunu söyler:
-# soldaki oyuncuda 0, sağdakinde 1. Sayfadaki yerler ise hep soldakine göredir: sıradakinin
-# i kuyusu, sayfada i ^ Tahta{7} << 3 yeridir. Sayfada 7 numaralı yer avuçtur.
+# Tahta 16 bayttır ve hep sırası gelenin gözünden durur: 0 .. 5 onun kuyuları, 6 hazinesi, 7 yanı
+# (solda oturan 0, sağda oturan 1); 8 .. 15 karşısındakinin aynı şeyleri. Sayfadaki yerler ise hep
+# soldakine göredir: i kuyusu, sayfanın i ^ Tahta{7} << 3 yeridir. Sayfanın 7. yeri avuçtur.
+
+Tahta = yer(1024)            # ardında, aramanın düşündüğü tahtalar
+Anılan = yer(65536)          # her konumda bulunmuş en iyi hamle
+Hamleler = yer(16384)        # geri almak için eski tahtalar
+Duran = yer(16)              # sayfadaki her yerde kaç taş duruyor
+İz = yer(16)                 # son hamlede orası: 1 yol, 2 başlangıç, 3 bitiş
+Çakıllar = yer(6144)         # çakılların resimleri
+Rekorlar = yer(8)            # çırağa, kalfaya, ustaya karşı en iyi sonuç
+Rakip = 1                    # 1 çırak, 2 kalfa, 3 usta, 4 arkadaş
+Başlayan = 1
+
+# Taş: x, y, yükseklik (noktanın on altıda biri), durduğu yer, oradaki sırası, biçimi.
+# Dizilim onları uzaktakinden yakındakine dizer. Oyundan önce hepsi hazinelerdedir.
+Dizilim = yer(192)
+döngü i = 0 .. 48
+    t = yer(24)
+    t[3] = 6 + (i & 1) * 8; t[4] = i >> 1; t[5] = i * 5 & 7
+    Dizilim[i] = t
+Duran{6} = 24; Duran{14} = 24
 
 # ---------------------------------------------------------------- kurallar
 
-# Bir taştan sonrakinin bırakılacağı yer; rakibin hazinesi atlanır. (Sondaki 0 metnin bitişidir.)
-sabit SONRAKİ_KUYU = "\A\B\C\D\E\F\H\H\I\J\K\L\M"
-
 iş boşaldı(yarı): dön değil (yarı[0] | yarı[1] & 0xffff)
+
+# Rakibin hazinesini atlayarak, bir sonraki taşın bırakılacağı yer
+iş sonraki_kuyu(i): dön (i + 1 + (i == 6)) % 14
 
 # p tahtasında i kuyusunu oynar, sonucu q'ya yazar. Son taş hazineye düştüyse sıra geçmez, 1
 # döner; geçtiyse tahta öbür oyuncunun gözünden yazılır.
-iş oyna(p, i, q)
+iş hamle_yap(p, i, q)
     kopyala(q, p, 16)
     n = q{i}
     q{i} = n > 1                             # ilk taş, alındığı kuyuya geri konur
-    n -= n > 1
-    s = SONRAKİ_KUYU
-    döngü n
-        i = s{i}
-        q{i} += 1
-        n -= 1
+    döngü k = n > 1 .. n: i = sonraki_kuyu(i); q{i} += 1
     n = q{i}
     karşı = q + 13 - i
     eğer i > 7                               # rakibin kuyusunu çift yaptı
@@ -36,9 +49,8 @@ iş oyna(p, i, q)
             q{6} += j{8}; q{14} += j{0}
             j{0} = 0; j{8} = 0
     eğer i == 6: dön 1
-    a = q[0]; b = q[1]
-    q[0] = q[2]; q[1] = q[3]
-    q[2] = a; q[3] = b
+    kopyala(q + 16, q, 8)
+    kopyala(q, q + 8, 16)
     dön 0
 
 # ---------------------------------------------------------------- bilgisayar oyuncu
@@ -46,6 +58,8 @@ iş oyna(p, i, q)
 # Kuyuların değeri: altı kuyunun her biri için, içinde 0, 1, … 11 taş varken. Birimi taşın
 # sekizde biri, 'P' sıfırdır. Yüz bin konumun derin aramayla bulunan sonucundan hesaplandı.
 sabit KUYU_DEĞERLERİ = "VSLCaKM`DKPPRGA<NLdNPW][KA<ARZMQV^]MDA@KYCOUXVVaBFLWQWOSQQ[VCMWPRQPQOZVK"
+Değerler = yer(384)
+döngü i = 0 .. 384: Değerler{i} = KUYU_DEĞERLERİ{(i >> 6) * 12 + küçüğü(i & 63, 11)}
 
 iş değer_biç(p)
     v = p{6} - p{14} << 3
@@ -62,8 +76,8 @@ iş ileriye_bak(p, derin, alfa, beta)
     eğer değil derin veya boşaldı(p): dön değer_biç(p)
     Soluk -= 1
     eğer Soluk < 0                           # soluk al: bir kare göster
-        Soluk = 2800
-        tur()
+        Soluk = 2200
+        kareyi_çiz()
         Yeter = Kapandı veya Seçilen >= 0 veya Zaman > Süre_sonu
     m = 0x2545F491
     anı = Anılan + ((((p[0] * m ^ p[1]) * m ^ p[2]) * m ^ p[3]) * m >>> 16)
@@ -73,23 +87,23 @@ iş ileriye_bak(p, derin, alfa, beta)
         eğer k == 6: i = ilk
         eğer p{i} ve (k == 6 veya k != ilk)
             v = 0
-            eğer oyna(p, i, p + 16): v = ileriye_bak(p + 16, derin - 1, alfa, beta)
+            eğer hamle_yap(p, i, p + 16): v = ileriye_bak(p + 16, derin - 1, alfa, beta)
             yoksa: v = -ileriye_bak(p + 16, derin - 1, -beta, -alfa)
             eğer Yeter: dön 0
             eğer v > alfa
                 alfa = v
                 anı{0} = i
-                eğer p == Tahta: Aranan = i
+                eğer p == Tahta: Aday = i
                 eğer alfa >= beta: dön alfa
     dön alfa
 
 # Çırak bir hamle ileriyi görür, dalgındır; usta, süresi yettiğince derine bakar.
-iş düşün()
+iş hamle_düşün()
     s = [1, 20, 4, 6, 48, 0] + Rakip * 8
-    Dalgınlık = s[1]
+    Dalgınlık = s[-1]
     Süre_sonu = Zaman + 1200
     Yeter = 0
-    döngü d = 1 .. s[0] + 1: eğer değil Yeter: ileriye_bak(Tahta, d, -999, 999)
+    döngü d = 1 .. s[-2] + 1: eğer değil Yeter: ileriye_bak(Tahta, d, -999, 999)
 
 # ---------------------------------------------------------------- görünüş
 
@@ -99,8 +113,8 @@ iş düşün()
 iş yerini_bul(k, du, dv)
     v = k + 1
     eğer k > 7: v = 14 - k
-    q = 0x4000000 / (41358 - v * 1024 - dv)
     eğer (k & 7) != 6: du += (k >> 3) * 962 - 481
+    q = 0x4000000 / (41358 - v * 1024 - dv)
     Yer_x = 180 + (du * q >> 14)
     Yer_y = q - 1560
 
@@ -111,14 +125,14 @@ iş tahtayı_oy()
         w = 0x4000000 / (y + 1560)
         v = 41870 - w
         sıra = arada(v >> 10, 0, 7)
-        uc = 481; ru = 400; f = 4; h = 60
-        eğer değil sıra veya sıra == 7: uc = 0; ru = 820; f = 2; h = -120
+        uc = 481; e = 10; f = 4; h = 60
+        eğer sıra % 7 == 0: uc = 0; e = 5; f = 2; h = -120
         h -= h *. kos(v * 4)
-        b = (v - 512 - sıra * 1024) * 256 / 450
+        b = (v - 512 - sıra * 1024) * 9 >> 4
         döngü x = 180 - g .. 190 + g
             u = (x - 180) * w >> 12
             k = küçüğü(küçüğü(g - mutlak(x - 180), y - 38), 439 - y)
-            a = (mutlak(u) - uc) * 256 / ru
+            a = (mutlak(u) - uc) * e >> 4
             eğer u < 0: a = -a
             r = a * a + b * b
             t = 0
@@ -135,7 +149,7 @@ iş tahtayı_oy()
                 eğer mutlak((d * 4 & 255) - 128) < 30: t = 64
             ton(t)
             nokta(x, y)
-        eğer y % 12 == 0: çakılı_yont(y / 12 - 4); kare()
+        eğer y % 13 == 0: çakılı_yont(y / 13 & 31); kare()
 
 # Dört boyda sekizer çakıl. Her satırı iki sözcük: mürekkebi ve maskesi.
 iş çakılı_yont(i)
@@ -149,76 +163,91 @@ iş çakılı_yont(i)
             t = 64
             eğer r < 0x10000: t = i % 4 * 6 + x * 4 + y * 5 - 58 - (karekök(0x10000 - r) * 36 >> 8)
             eğer r < 90000
-                p[0] |= (Tonlar[arada(t, 0, 64) * 8 + (y & 7)] >> x & 1) << x
+                ton(arada(t, 0, 64))
+                p[0] |= Desen[y & 7] & 1 << x
                 p[1] |= 1 << x
         p += 8
 
-iş damgala(p, x, y, kip)
+iş çakılı_bas(p, x, y, kip)
     Kip = kip
     damga(p, 8, x - 10, y - 10, 24, 24)
     Kip = ÖRTER
 
-# Taş: x, y, yükseklik (noktanın on altıda biri), durduğu yer, oradaki sırası, biçimi.
-# Yuvası, yerinin ortasından dışa doğru dizilir: ayçiçeğindeki çekirdekler gibi.
+# Taşın yuvası, yerinin ortasından dışa doğru dizilir: ayçiçeğindeki çekirdekler gibi.
 iş yuvasını_bul(t)
     k = t[3]
     a = t[4] * 1564 + k * 900
-    r = karekök((t[4] * 2 + 1 << 16) / büyüğü(Sayı{k}, 6))
-    g = 9
-    eğer (k & 7) == 6: g = 21
-    eğer k == 7: k = Avuç; r /= 2
-    yerini_bul(k, r * g / 8 *. kos(a) + t[5] * 4, r * 7 / 8 *. sin(a) + t[5] * 8)
+    r = karekök((t[4] * 2 + 1 << 16) / büyüğü(Duran{k}, 4))
+    g = 7
+    eğer (k & 7) == 6: g = 16
+    eğer k == 7: k = Avuç; g = 4
+    yerini_bul(k, r * g / 8 *. kos(a) + t[5] * 4, r * 6 / 8 *. sin(a) + t[5] * 8)
 
-# k yerinin son taşını m yerine geçirir; onu oraya tur() yürütür.
+# k yerinin son taşını m yerine geçirir; onu oraya kareyi_çiz() yürütür.
 iş taşı_geçir(k, m)
-    Sayı{k} -= 1
+    Duran{k} -= 1
     döngü i = 0 .. 48
         t = Dizilim[i]
-        eğer t[3] == k ve t[4] == Sayı{k}
-            t[2] = 250; t[3] = m; t[4] = Sayı{m}
-            Sayı{m} += 1
+        eğer t[3] == k ve t[4] == Duran{k}
+            t[2] = 250; t[3] = m; t[4] = Duran{m}
+            Duran{m} += 1
             dön
 
-iş yazıyı_ortala(m, x, y): konum(x - en(m) / 2, y); yaz_metin(m)
+# Metni x'e ortalar; seçiliyse ters çevirir.
+iş ortasına_yaz(m, x, y, seçili)
+    x -= en(m) / 2
+    konum(x, y); yaz_metin(m)
+    eğer seçili: ters_çevir(x - 4, y, en(m) + 9, 16)
 
-sabit OYUNCULAR = ["Çırak", "Kalfa", "Usta", "Sağ", "Sen", "Sen", "Sen", "Sol"]
+sabit OYUNCULAR = ["Sen", "Çırak", "Kalfa", "Usta", "Arkadaş"]
+sabit KİMDE = ["sende", "Çırak'ta", "Kalfa'da", "Usta'da", "arkadaşında"]
 
 # Kuyunun yanındaki kenar boşluğu: taş sayısı, oynanabilirse bir ok, son hamlenin izi
 iş kenarı_yaz(k)
     sağda = k >> 3
     yön = sağda * 2 - 1
+    i = k & 7
     yerini_bul(k, 0, 0)
     y = Yer_y
     x = 180 + yön * (y + 1560 >> 4)
-    hazine = (k & 7) == 6
-    sıradaki = sağda == Tahta{7} ve değil boşaldı(Tahta)
-    oynanır = Bekliyor ve sıradaki ve değil hazine ve Sayı{k}
-    yazı(Defter, 0)
-    eğer oynanır veya hazine: yazı(Defter, KALIN)
-    tampona(TAMPONLAR); yaz Sayı{k},; tampondan()
-    yazıyı_ortala(TAMPONLAR, x + yön * 21, y - 7)
-    eğer oynanır: döngü i = 0 .. 5: kutu(x + yön * (5 + i), y - i, 1, i * 2 + 1)
-    x += yön * 36
+    sırada = sağda == Tahta{7} ve değil boşaldı(Tahta)
+    eğer i == 6
+        yazı(Defter, EĞİK)
+        ortasına_yaz(OYUNCULAR[sağda * Rakip], x + yön * 28, y - 25, sırada)
+        yazı(Defter, KALIN)
+    yoksa
+        sırada &= Tahta{i} > 0
+        yazı(Defter, 0)
+        eğer Bekliyor ve sırada
+            yazı(Defter, KALIN)
+            döngü j = 0 .. 5: kutu(x + yön * (5 + j), y - j, 1, j * 2 + 1)
+    tampona(TAMPONLAR); yaz Duran{k},; tampondan()
+    eğer i == 6 veya Duran{k}: ortasına_yaz(TAMPONLAR, x + yön * 28, y - 7, sırada ve i == Aday)
+    x += yön * 45
     eğer İz{k} == 1: kutu(x, y, 2, 2)
     eğer İz{k} == 2: çember(x, y, 3)
     eğer İz{k} == 3: daire(x, y, 3)
-    eğer hazine
-        x -= yön * 6
-        yazı(Defter, EĞİK)
-        ad = OYUNCULAR[Rakip + 4 - sağda * 4]
-        yazıyı_ortala(ad, x, y - 25)
-        eğer sıradaki: ters_çevir(x - en(ad) / 2 - 4, y - 25, en(ad) + 9, 16)
 
-# Bir kare: taşları yerlerine doğru yürütür, sayfayı çizer, okurun seçtiğini Seçilen'e koyar.
-iş tur()
+iş durumu_yaz()
+    a = Tahta{6}; b = Tahta{14}
+    kim = Tahta{7}
+    tampona(TAMPONLAR)
+    eğer değil boşaldı(Tahta)
+        yaz "Sıra ",
+        eğer İz{kim << 3 ^ 6} == 3: yaz "yine ",
+        yaz "{KİMDE[kim * Rakip]:metin}.",
+    yoksa eğer a == b: yaz "Berabere: 24 – 24.",
+    yoksa
+        eğer a < b: kim = 1 - kim
+        yaz "Oyun {KİMDE[kim * Rakip]:metin}: {büyüğü(a, b)} – {küçüğü(a, b)}.",
+    tampondan()
+    yazı(Defter, 0)
+    ortala(TAMPONLAR, 466)
+
+# Bir kare: taşları yerlerine doğru yürütür, sayfayı çizer, okurun seçtiğini Seçilen'e koyar:
+# 0 .. 5 kuyu, 7 .. 10 rakip, 11 geri al, 12 kurallar.
+iş kareyi_çiz()
     kopyala(EKRAN, ARKA, EKRAN_BOYU)
-    eğer Aranan >= 0
-        k = Aranan ^ Tahta{7} << 3
-        ton(0)
-        döngü a = 0 .. 4096 adım 32
-            yerini_bul(k, 450 *. kos(a), 500 *. sin(a))
-            kutu(Yer_x - 1, Yer_y - 1, 4, 3)
-        ton(64)
     yol = küçüğü(Geçen * 3, 256)
     döngü i = 0 .. 48
         t = Dizilim[i]
@@ -233,74 +262,51 @@ iş tur()
         t = Dizilim[i]
         x = t[0] >> 4; y = t[1] >> 4; h = t[2] >> 4
         p = Çakıllar + (t[5] + (y / 115 & 3) * 8) * 192
-        damgala(p + 4, x + 2 + h / 3, y + 2 + h / 4, EKLER)
-        damgala(p + 4, x, y - h, SİLER)
-        damgala(p, x, y - h, EKLER)
+        çakılı_bas(p + 4, x + 2 + h / 3, y + 2 + h / 4, EKLER)
+        çakılı_bas(p + 4, x, y - h, SİLER)
+        çakılı_bas(p, x, y - h, EKLER)
     döngü k = 0 .. 15: eğer k != 7: kenarı_yaz(k)
-    yazı(Defter, 0)
-    ortala(Haber, 466)
-    d = ["Çırak", "Kalfa", "Usta", "İki kişi"]
-    döngü i = 0 .. 4
-        eğer düğme(d[i], 14 + i * 84, 486, 80): Seçilen = 8 + i
-        eğer i == Rakip: ters_çevir(17 + i * 84, 489, 74, 16)
-    eğer düğme("Kurallar", 8, 34, 62): Seçilen = 12
-    eğer düğme("Geri al", 8, 62, 62): Seçilen = 13
+    durumu_yaz()
+    döngü i = 1 .. 5
+        x = i * 84 - 70
+        eğer düğme(OYUNCULAR[i], x, 486, 80): Seçilen = 6 + i
+        eğer i == Rakip ve değil boşaldı(Tahta): ters_çevir(x + 3, 489, 74, 16)
+    eğer düğme("Geri al", 8, 58, 62): Seçilen = 11
+    eğer düğme("Kurallar", 8, 32, 62): Seçilen = 12
     eğer Bekliyor: kuyu_seç()
     eğer değil kare(): Kapandı = 1
 
 # Okur kuyusunu dokunarak ya da yukarı aşağı oklarla seçer; sağ sol oklar düğmeleri gezer.
 iş kuyu_seç()
     sağda = Tahta{7}
-    k = (41870 - 0x4000000 / (Py + 1560) >> 10) - 1
-    eğer sağda: k = 5 - k
-    eğer k >= 0 ve k < 6 ve (Px > 180) == sağda ve Py > 84
-        eğer Dokundu: Aranan = k
-        eğer Kalktı ve k == Aranan: Seçilen = k
+    eğer Tutuyor veya Kalktı
+        k = (41870 - 0x4000000 / (Py + 1560) >> 10) - 1
+        eğer sağda: k = 5 - k
+        eğer k < 0 veya k > 5 veya (Px > 180) != sağda: k = -1
+        Aday = k
+        eğer Kalktı ve k >= 0: Seçilen = k
     eğer Tuş == 3 veya Tuş == 4
-        d = Tuş * 2 - 7
-        eğer sağda: d = -d
-        Aranan = (Aranan + d + 6) % 6
+        Aday = (Aday + 6 + (Tuş * 2 - 7) * (1 - sağda * 2)) % 6
         Seçili_düğme = 0
     eğer Tuş == 1 veya Tuş == 2: Seçili_düğme = (Seçili_düğme + Tuş * 2 + 2) % 6 + 1
-    eğer Tuş == 10 ve değil Seçili_düğme: Seçilen = Aranan
-    eğer Kalktı veya Seçilen >= 0 ve değil Tahta{Seçilen}: Aranan = -1
+    eğer Tuş == 10 ve değil Seçili_düğme: Seçilen = Aday
 
 iş geçsin(ms)
     son = Zaman + ms
-    döngü değil Kapandı ve Zaman < son: tur()
+    döngü değil Kapandı ve Zaman < son: kareyi_çiz()
 
 # Sayfadaki taşları Tahta'ya uydurur: fazla olan yerden eksik olan yere birer birer geçirir.
-iş gereken(k): eğer (k & 7) == 7: dön 0 yoksa: dön Tahta{k ^ Tahta{7} << 3}
 iş taşları_uydur()
+    yan = Tahta{7} << 3
     m = 0
-    n = 0
     döngü k = 0 .. 15
-        döngü Sayı{k} > gereken(k)
-            döngü Sayı{m} >= gereken(m): m += 1
+        döngü Duran{k} > Tahta{k ^ yan}
+            döngü Duran{m} >= Tahta{m ^ yan}: m += 1
             taşı_geçir(k, m)
-            nota(7900 + n % 12 * 100, 60, 20)
-            n += 1
+            nota(7000 + Duran{m} % 12 * 100, 60, 20)
             geçsin(20)
 
 # ---------------------------------------------------------------- oyunun gidişi
-
-# Alttaki satıra ne olduğunu ve sıranın kimde olduğunu yazar.
-iş haber_ver(kazanç, sürer)
-    a = Sayı{6}; b = Sayı{14}
-    tampona(Haber)
-    eğer boşaldı(Tahta)
-        eğer a == b: yaz "Berabere: 24 – 24",
-        yoksa
-            yaz "{OYUNCULAR[Rakip + (a > b) * 4]:metin} kazandı",
-            eğer a > b ve Rakip < 3: yaz "n",
-            yaz ": {büyüğü(a, b)} – {küçüğü(a, b)}",
-    yoksa
-        eğer kazanç: yaz "{kazanç} taş hazineye. ",
-        eğer sürer: yaz "Son taş hazinede. ",
-        yer = ["Sıra sende.", "Sıra solda.", "Sıra sağda."]
-        eğer Tahta{7} ve Rakip < 3: yaz "{OYUNCULAR[Rakip]:metin} düşünüyor…",
-        yoksa: yaz_metin(yer[(Rakip == 3) + Tahta{7}])
-    tampondan()
 
 iş anı_yaz()
     kopyala(Hamleler + (Hamle_sayısı & 1023) * 16, Tahta, 16)
@@ -311,88 +317,60 @@ iş yeni_oyun()
     anı_yaz()
     doldur(Tahta, 4, 14)
     Tahta{6} = 0; Tahta{14} = 0
-    Tahta{7} = Başlayan
-    Başlayan ^= 1
     Tahta{15} = Başlayan
-    taşları_uydur()
-    haber_ver(0, 0)
+    Başlayan = 1 - Başlayan
+    Tahta{7} = Başlayan
 
-# Taşları avuca alır, birer birer eker, son taşın kazandırdığını hazineye geçirir.
-iş ek(i)
+# Taşları avuca alır, birer birer eker.
+iş taşları_ek(i)
     anı_yaz()
-    b = Tahta{7} << 3
-    Avuç = i ^ b
-    İz{Avuç} = 2
-    Haber{0} = 0
+    yan = Tahta{7} << 3
     n = Tahta{i}
-    sürer = oyna(Tahta, i, Tahta + 16)
+    hamle_yap(Tahta, i, Tahta + 16)
+    Avuç = i ^ yan
+    İz{Avuç} = 2
     döngü j = 0 .. n: taşı_geçir(Avuç, 7)
     geçsin(250)
     döngü j = 0 .. n
         eğer j veya n == 1
-            i = SONRAKİ_KUYU{i}
-            Avuç = i ^ b
-            geçsin(80)
+            i = sonraki_kuyu(i)
+            Avuç = i ^ yan
             İz{Avuç} = 1
+            geçsin(80)
         taşı_geçir(7, Avuç)
         nota(6000 + j * 12 / 5 * 100, 90, 40)
         geçsin(80)
     İz{Avuç} = 3
-    kazanç = Sayı{b ^ 6}
     kopyala(Tahta, Tahta + 16, 16)
     geçsin(150)
-    taşları_uydur()
-    haber_ver(Sayı{b ^ 6} - kazanç, sürer)
 
-iş geri_dön()
-    döngü Hamle_sayısı
+# Okurun son hamlesinden öncesine döner; aradaki bilgisayar hamlelerini atlar.
+iş hamleyi_geri_al()
+    döngü Hamle_sayısı > 1
         Hamle_sayısı -= 1
         kopyala(Tahta, Hamleler + (Hamle_sayısı & 1023) * 16, 16)
-        eğer Rakip == 3 veya değil Tahta{7}: çık
+        eğer Rakip == 4 veya değil Tahta{7}: çık
     doldur(İz, 0, 16)
-    taşları_uydur()
-    haber_ver(0, 0)
 
 iş mangala()
-    Tahta = yer(1024)
-    Değerler = yer(384)
-    döngü i = 0 .. 384: Değerler{i} = KUYU_DEĞERLERİ{(i >> 6) * 12 + küçüğü(i & 63, 11)}
-    Anılan = yer(65536)
-    doldur(Anılan, 5, 65536)
-    Çakıllar = yer(6912)
-    Hamleler = yer(16384)
-    Haber = yer(64)
-    Sayı = yer(16)
-    İz = yer(16)
-    Dizilim = yer(192)
-    Sayı{6} = 24; Sayı{14} = 24
-    döngü i = 0 .. 48
-        t = yer(24)
-        t[3] = 6 + (i & 1) * 8
-        t[4] = i >> 1
-        t[5] = i * 5 & 7
-        Dizilim[i] = t
-        yuvasını_bul(t)
-        t[0] = Yer_x * 16; t[1] = Yer_y * 16
-    Kapandı = 0; Bekliyor = 0; Başlayan = 0; Rakip = 0; Hamle_sayısı = 0
-    Seçilen = -1; Aranan = -1
+    Kapandı = 0; Seçilen = -1; Aday = -1
     sayfa("Mangala")
     tahtayı_oy()
     kopyala(ARKA, EKRAN, EKRAN_BOYU)
-    yeni_oyun()
-    Hamle_sayısı = 0
+    eğer değil Hamle_sayısı: yeni_oyun()
     döngü değil Kapandı
-        eğer Rakip == 3 veya değil Tahta{7} veya boşaldı(Tahta)
+        taşları_uydur()
+        eğer Rakip == 4 veya değil Tahta{7} veya boşaldı(Tahta)
             Bekliyor = 1
-            tur()
+            kareyi_çiz()
             Bekliyor = 0
         yoksa
-            düşün()
+            hamle_düşün()
             geçsin(400)
-            eğer Seçilen < 0: Seçilen = Aranan
+            eğer Seçilen < 0: Seçilen = Aday
         s = Seçilen
         Seçilen = -1
-        eğer s >= 0: Aranan = -1
-        eğer s >= 0 ve s < 6: ek(s)
-        eğer s >= 8 ve s < 12: Rakip = s - 8; yeni_oyun()
-        eğer s == 13: geri_dön()
+        eğer s >= 0: Aday = -1
+        eğer s == 11: hamleyi_geri_al()
+        eğer s > 6 ve s < 11: Rakip = s - 6; yeni_oyun()
+        eğer s >= 0 ve s < 6 ve Tahta{s}: taşları_ek(s)

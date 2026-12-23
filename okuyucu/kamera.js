@@ -51,8 +51,8 @@ export class Kamera {
     try { await this.iz.applyConstraints({ advanced: [{ torch: yak }] }); return yak; } catch { return false; }
   }
 
-  // Görüntünün o anki karesi; enÇok: uzun kenarın sınırı
-  kare(enÇok = Infinity) { return resimAl(this.video, this.en, this.boy, enÇok); }
+  // Görüntünün o anki karesi, en çok "alan" piksel
+  kare(alan) { return resimAl(this.video, this.en, this.boy, alan); }
 
   // Gerçek bir fotoğraf (destekleyen telefonlarda görüntüden çok daha ayrıntılı); olmazsa kare
   async çek() {
@@ -75,8 +75,8 @@ const süreli = (söz, ms) => Promise.race([söz, new Promise((_, r) => setTimeo
 const işçiÇizer = typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function';
 
 // Bir görüntüden işçiye gönderilecek { resim, en, boy }. İşçide tuval yoksa pikseller burada alınır.
-export async function resimAl(kaynak, en, boy, enÇok = Infinity) {
-  const k = Math.min(1, enÇok / Math.max(en, boy), Math.sqrt(EN_ÇOK_ALAN / (en * boy)));
+export async function resimAl(kaynak, en, boy, alan = EN_ÇOK_ALAN) {
+  const k = Math.min(1, Math.sqrt(alan / (en * boy)));
   const w = Math.round(en * k), h = Math.round(boy * k);
   if (işçiÇizer) {
     try {

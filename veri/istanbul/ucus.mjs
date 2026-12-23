@@ -6,7 +6,7 @@
 // (hız kaybı) ayrıca yazılmadı: denklemlerden kendiliğinden çıkar. Kulenin tepesinden Doğancılar'a
 // 3,3 km'dir; 1:14 süzülen kanatla dümdüz gidilirse varılmaz. Lodos arkadan iter, ocakların
 // üstünde ve lodosa bakan yamaçlarda hava yükselir; martılar yerini gösterir.
-import { mf, bol, seç, mutlak, sn, ks, karma, zemin, kara, S, H, SICAKLAR } from './motor.mjs';
+import { mf, bol, seç, mutlak, sn, ks, karma, zemin, kara, S, H, SICAKLAR, SICAKLIK } from './motor.mjs';
 
 export const VARIŞ = [3234, -749], MEYDAN_YARIÇAPI = 78;
 export const U = {
@@ -31,7 +31,7 @@ export function yükselen(x, y, z) {
   b = 65536 - bol(b, 200);                               // yamaç rüzgârı yerden yükseldikçe zayıflar
   if (b > 65536) b = 65536;
   if (b > 0) w += mf(a, b) * seç(a > 0, 5, 2) >> 6;      // lodosun önündeki yamaç kaldırır, ardındaki bastırır
-  for (let i = 0; i < SICAKLAR.length; i += 4) {         // ocakların, çarşıların üstündeki sıcak hava
+  for (let i = 0; i < SICAKLIK; i += 4) {         // ocakların, çarşıların üstündeki sıcak hava
     const dx = x - SICAKLAR[i], dy = y - SICAKLAR[i + 1], r = SICAKLAR[i + 2];
     if (mutlak(dx) > r || mutlak(dy) > r) continue;
     a = r * r - dx * dx - dy * dy;

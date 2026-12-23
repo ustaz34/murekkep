@@ -16,8 +16,8 @@ export class Eğim {
     };
   }
 
-  // iOS bu bilgiyi yalnız sorulunca verir; soru ancak bir dokunuşun içinden sorulabilir.
-  static izinGerek() { return typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'; }
+  // iOS bu bilgiyi yalnız okura sorarak verir; soru ancak bir dokunuşun içinden sorulabilir.
+  static izinGerek() { return typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && /^(iP|Mac)/.test(navigator.platform); }
   static bulunabilir() { return typeof DeviceOrientationEvent !== 'undefined' && matchMedia('(pointer: coarse)').matches; }
 
   async aç() {

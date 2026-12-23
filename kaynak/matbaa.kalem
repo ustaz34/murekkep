@@ -7,7 +7,7 @@
 
 # Uzunluklar milimetrenin yüzde biri, YAPRAK_ARASI göze
 sabit KÂĞIT_ENİ = 21000, KÂĞIT_BOYU = 29700, ALT_KENAR = 600
-sabit GÖZE = 24, PUL_ENİ = 14, PUL_BOYU = 19, ONARIM = 64, YAPRAK_ARASI = 21
+sabit GÖZE = 22, PUL_ENİ = 15, PUL_BOYU = 21, ONARIM = 56, YAPRAK_ARASI = 21
 
 # Kâğıdı okuyacak sayfanın adresi ve karekodu (her harfi beş nokta); araclar/adres.mjs yazar.
 sabit KAREKOD_ENİ = 25
@@ -111,19 +111,20 @@ iş yaprakları_bas(veri, uzun, tür, d, r)
 
 # Kâğıdın üstüne ne olduğunu, nasıl açılacağını yazar: insanlar için olan tek yer burasıdır.
 iş üstlüğü_bas(y)
-    hat_bas("Bu kâğıt bir bilgisayardır.", 38, 550, y, 16)
+    kenar = (KÂĞIT_ENİ - (Yaprak_eni * 2 + YAPRAK_ARASI) * GÖZE) / 2
+    hat_bas("Bu kâğıt bir bilgisayardır.", 38, kenar - 70, y, 16)
     Hedef = ARKA
     sil()
     yazı(Defter, 0)
     alt = paragraf("Karekodu telefonuna okut, açılan sayfadan bu kâğıdın fotoğrafını çek. Dört parçadan biri yitse de açılır.", 0, 0, 330)
     yazı(Defter, KALIN)
     konum(0, alt + 6); yaz_metin(Adres)
-    resmi_bas(ARKA, EN, alt + 30, 12600, y, 16)
+    resmi_bas(ARKA, EN, alt + 30, 12950, y, 16)
     sil()
     döngü i = 0 .. KAREKOD_ENİ * KAREKOD_ENİ
         eğer Karekod{i / 5} - '0' >> i % 5 & 1
             kutu(i % KAREKOD_ENİ * 4, i / KAREKOD_ENİ * 4, 4, 4)
-    resmi_bas(ARKA, KAREKOD_ENİ * 4, KAREKOD_ENİ * 4, KÂĞIT_ENİ - 700 - KAREKOD_ENİ * 64, y, 16)
+    resmi_bas(ARKA, KAREKOD_ENİ * 4, KAREKOD_ENİ * 4, KÂĞIT_ENİ - kenar - KAREKOD_ENİ * 64, y, 16)
     Hedef = EKRAN
 
 # Yaprağın sol üst köşesini yedi kat büyük basar: tarifin şekli.

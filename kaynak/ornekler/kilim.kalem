@@ -1,0 +1,64 @@
+# Kilim: her dokunuşta yenisi dokunur. Anadolu'da motif sözdür; bu kilimin ne
+# dediği altında yazar.
+#
+# Resim saklanmaz. Bir ilmeğin rengi yerinden bulunur: kenara yakınsa kenar
+# suyundan, ortadaysa motiften, arada iç içe çengelli baklavalardan.
+
+sabit ÇÖZGÜ = 88, ATKI = 113             # ilmek sayısı: enine, boyuna
+
+# Motiflerin sol yarısı (sağı aynasıdır): iki hane bir sıra, 13 sıra
+Motifler = [
+    "010301738bafb3837f070f1f3f", "Evin bereketli olsun",      # elibelinde
+    "7f8181b9a9897901070f070100", "Bileğin bükülmesin",        # koçboynuzu
+    "01061861c78f9d8fc761180601", "Nazar değmesin",            # göz
+    "010327773e7cf97c3e77270301", "Yüzün hep gülsün"]          # yıldız
+
+iş hane(h): eğer h > '9': dön h - 'a' + 10 yoksa: dön h - '0'
+
+iş renk(x, y)
+    x = küçüğü(x, ÇÖZGÜ - 1 - x)
+    b = küçüğü(y, ATKI - 1 - y)
+    a = küçüğü(x, b)                     # kenardan ne kadar içeride
+    b = büyüğü(x, b)                     # köşeden ne kadar uzakta
+    eğer a < 8
+        eğer Kenar == 0: dön (mutlak((b & 15) - 8) + a & 4) * 16              # su yolu
+        eğer Kenar == 1: dön (mutlak((b & 7) - 4) * 2 > a) * 64               # muska
+        dön ((mutlak(b % 12 - 6) * 2 + mutlak(a * 2 - 7)) / 4 & 1) * 64       # göz dizisi
+    eğer a < 10: dön (a & 1) * 64
+    x = ÇÖZGÜ / 2 - 1 - x
+    y = (y + Başı) % Boyu - Boyu / 2     # baklavanın ortasından uzaklık
+    m = Motif + (y + 6) * 2
+    y = mutlak(y)
+    e = x + y / 4 * 5 - Göbek
+    eğer e < 0
+        eğer x < 8 ve y < 7: eğer (hane(m{0}) << 4 | hane(m{1})) >> x & 1: dön 64 - Renkler[0]
+        dön Renkler[0]
+    k = (e >> 3) + 1
+    e &= 7
+    y &= 3                               # çengel: bir sıra gövde, bir ilmek uç
+    eğer e < 4 ve (y == 1 veya y == 2 ve e == 3): k -= 1
+    dön Renkler[k]
+
+Renkler = yer(64)
+sayfa("kilim")
+y = 0
+döngü kare()
+    eğer Dokundu veya Tuş veya değil y
+        Kenar = rastgele(3)
+        m = Motifler + rastgele(4) * 8
+        Motif = m[0]
+        k = rastgele(3)
+        Boyu = [44, 30, 120][k]; Başı = [32, 19, 4][k]; Göbek = [18, 15, 20][k]
+        k = rastgele(2)
+        döngü i = 0 .. 16: Renkler[i] = [0, 64, 16][k]; k = (k + 1 + rastgele(2)) % 3
+        ton(0); kutu(0, 22, EN, 490); ton(64)
+        döngü x = 6 .. EN - 4 adım 4: kutu(x, 27, 1, 466)     # çözgü ipleri
+        yazı(Defter, EĞİK)
+        k = ["su gibi aziz ol", "kapından kötülük girmesin", "gözün arkada kalmasın"][Kenar]
+        tampona(TAMPONLAR); yaz "“{m[1]:metin}, {k:metin}.”",; tampondan()
+        ortala(TAMPONLAR, 495)
+        y = ATKI
+    eğer y > 0
+        y -= 1
+        döngü x = 0 .. ÇÖZGÜ: ton(renk(x, y)); kutu(4 + x * 4, 34 + y * 4, 4, 4)
+        eğer değil y: y = -1             # bitti

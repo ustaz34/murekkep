@@ -41,9 +41,8 @@ class Makine:
 
     def kes(self, neden):
         """4 adresinde yazılı işe geçer; orada 0 yazıyorsa makine durur."""
-        if self.W[1] == 0:
-            self.durdu = True
-        else:
+        self.durdu = self.W[1] == 0
+        if not self.durdu:
             self.yığın.clear()
             self.pc, self.f, self.R[0] = self.W[1] & 65535, 0, neden
 
@@ -204,6 +203,7 @@ class Uçbirim(Başsız):
         time.sleep(max(0, self.çizildi + 1 / 30 - time.monotonic()))
         self.çizildi = time.monotonic()
         self.tuşlara_bak()
+        m.durdu = self.kes or self.kapat            # yürüt hemen bitsin, "uçbirimde" gereğini yapsın
         return self.saat()[0]
 
     def saat(self):
@@ -279,12 +279,12 @@ def uçbirimde(yol):
     tty.setraw(0)
     print(end="\x1b[?1049h\x1b[?25l\x1b[?1002;1006hKâğıttaki kaynak derleniyor…", flush=True)
     try:
-        while not m.durdu and not u.kapat:
+        while not m.durdu:
             m.yürüt(50000)
             u.tuşlara_bak()
-            if u.kes:
-                u.kes = False
-                m.kes(1)
+            if u.kes: m.kes(1)
+            if u.kapat: break
+            u.kes = False
     finally:
         print(end="\x1b[0m\x1b[?1002;1006l\x1b[?25h\x1b[?1049l", flush=True)
         termios.tcsetattr(0, termios.TCSADRAIN, eski)

@@ -12,6 +12,7 @@ export const MAKİNELER = [
   { ad: 'C', dosya: 'c/makine.c', derle: 'cc -O2 -o $D/makine $K', çalıştır: '$D/makine' },
   { ad: 'Rust', dosya: 'rust/makine.rs', derle: 'rustc -O --edition 2021 -o $D/makine $K', çalıştır: '$D/makine' },
   { ad: 'Go', dosya: 'go/makine.go', derle: 'go build -o $D/makine $K', çalıştır: '$D/makine' },
+  { ad: 'Java', dosya: 'java/Makine.java', derle: 'javac -encoding UTF-8 -d $D $K', çalıştır: 'java -cp $D Makine' },
   { ad: 'Python', dosya: 'python/makine.py', çalıştır: 'python3 $K' },
 ].map((m) => ({ ...m, dizin: dirname(m.dosya) }));
 

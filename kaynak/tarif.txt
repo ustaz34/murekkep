@@ -1,6 +1,6 @@
 Öbür yüzdeki noktalar bir bilgisayarın bütün belleğidir: açılış programı, derleyicisi, yazıları, oyunları ve bu kâğıdı yeniden basan matbaası. Onu açacak bir aygıt bulamazsan kendin yaparsın; gereken her şey bu yüzde yazılı. İki iş var: noktaları sayıya çevirmek, sonra o sayıları yürüten küçük bir makine kurmak.
 
-_1. Yaprak._ Öbür yüzde dört _yaprak_ var. Bir yaprak, eni 28m + 5, boyu 28n + 5 olan kare _gözelerden_ bir ızgaradır; bu kâğıtta m = 14, n = 19, bir göze 0,24 mm'dir. Gözenin yeri (x, y) ile yazılır; sol üst köşe (0, 0)'dır. İki tür işaret veri taşımaz, okuyana yol gösterir:
+_1. Yaprak._ Öbür yüzde dört _yaprak_ var. Bir yaprak, eni 28m + 5, boyu 28n + 5 olan kare _gözelerden_ bir ızgaradır; bu kâğıtta m = 15, n = 21, bir göze 0,22 mm'dir. Gözenin yeri (x, y) ile yazılır; sol üst köşe (0, 0)'dır. İki tür işaret veri taşımaz, okuyana yol gösterir:
 
 *Göz:* köşelerdeki 16 × 16 gözelik dört bölge. İç içe halkaların ortası, köşeden içeri doğru (7, 7) gözesinin ortasıdır.
 

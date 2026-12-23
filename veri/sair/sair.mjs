@@ -330,41 +330,51 @@ function dizeUret(m, h0, ilk, hece, yer, tur, on, bas, sec, r) {
   return null;
 }
 
-// Bir dizeyi değerlendirir: ağın olasılığına durak, kafiye ve yineleme payları eklenir.
-function degerle(aday, plan, dizeler, hece) {
+// Bir dizeyi değerlendirir: ağın olasılığına durak, kafiye ve yineleme payları eklenir
+// (16.16 bit/harf cinsinden; 6554 ≈ 0,1 bit). Kafiyesi tutmayan ya da daha önce yazılmış bir
+// dizeyi aynen yineleyen aday elenir (null).
+function degerle(aday, kafiyeler, oncekiler, hece) {
   let p = aday.puan;
   const d = duraklar(aday.k);
   const durak = hece === 7 ? [4] : hece === 8 ? [4] : hece === 11 ? [6, 4] : [];
-  if (durak.length && durak.some(x => d.includes(x))) p += 6000;
-  if (plan.kafiye !== null) {
-    const n = kafiye(aday.k, plan.kafiye);
+  if (durak.some(x => d.includes(x))) p += 6554;
+  for (const ref of kafiyeler) {
+    const n = kafiye(aday.k, ref);
     if (n < 0) return null;
-    p += Math.min(n - 2, 3) * 4000;
+    p += Math.min(n - 2, 3) * 3277;                    // zengin kafiyeye pay
   }
-  const sozler = coz(aday.k).split(" ");
-  for (const onceki of dizeler) {
-    if (coz(onceki) === coz(aday.k)) return null;
-    const os = new Set(coz(onceki).split(" "));
-    for (const s of sozler.slice(0, -1)) if (s.length > 2 && os.has(s)) p -= 5000;
+  const metin = coz(aday.k), sozler = metin.split(" "), sonSoz = sozler[sozler.length - 1];
+  const dizide = new Set();
+  for (const s of sozler) {                            // aynı dizede yinelenen söz
+    if (s.length > 2 && dizide.has(s)) p -= 3277;
+    dizide.add(s);
+  }
+  for (const onceki of oncekiler) {
+    const o = coz(onceki);
+    if (o === metin) return null;
+    const os = o.split(" ");
+    if (!kafiyeler.includes(onceki) && os[os.length - 1] === sonSoz) p -= 13107;  // kafiyesiz dizeyle aynı son
+    const kume = new Set(os);
+    for (const s of sozler.slice(0, -1)) if (s.length > 2 && kume.has(s)) p -= 6554;
   }
   return p;
 }
 
-// Bir kıta: plan, her dize için { hece, kafiye: (önceki dizenin dizini | dizi harf | null),
-// on: zorunlu son, bas: zorunlu baş }.
-function kitaUret(m, plan, tur, sec, r, kitaDizeleri) {
+// Bir kıta. plan: her dize için { hece, kafiye: [kafiyeli olacağı dizeler: bu kıtadaki dizinler
+// ya da başka kıtalardan dizeler], on: zorunlu son, bas: zorunlu baş }.
+function kitaUret(m, plan, tur, sec, r, oncekiKitalar) {
   let h = new Int32Array(m.H), ilk = KITA;
   const dizeler = [];
   for (let i = 0; i < plan.length; i++) {
     const p = plan[i];
-    const ref = typeof p.kafiye === "number" ? dizeler[p.kafiye] : p.kafiye;
-    const on = p.on ? p.on : ref ? kafiyeAnahtari(ref) : [];
+    const kafiyeler = (p.kafiye || []).map(x => typeof x === "number" ? dizeler[x] : x);
+    const on = p.on ? p.on : kafiyeler.length ? kafiyeAnahtari(kafiyeler[0]) : [];
     let en = null, enPuan = -0x7fffffff;
     for (let dalga = 0; dalga < 4 && !en; dalga++) {
       for (let a = 0; a < sec.aday; a++) {
         const d = dizeUret(m, h, ilk, p.hece, i, tur, on, p.bas || [], sec, r);
         if (!d) continue;
-        const puan = degerle(d, { kafiye: ref || null }, dizeler.concat(kitaDizeleri), p.hece);
+        const puan = degerle(d, kafiyeler, dizeler.concat(oncekiKitalar), p.hece);
         if (puan !== null && puan > enPuan) { en = d; enPuan = puan; }
       }
     }
@@ -380,7 +390,7 @@ const MAHLAS = { 11: "mürekkep der ki", 8: "mürekkep der" };
 // Şiir yazar. sec: { bicim: "mani" | "kosma" | "semai" | "ilahi", ayak: söz, tohum, sicaklik
 // (yüzde, öntanımlı 80), aday (dize başına aday, öntanımlı 12), mahlas (true) }
 export function siir(m, sec = {}) {
-  sec = { bicim: "mani", tohum: 1, sicaklik: 100, icSicaklik: 50, esik: 0, aday: 12, mahlas: true, ...sec };
+  sec = { bicim: "mani", tohum: 1, sicaklik: 100, icSicaklik: 80, esik: 10, aday: 12, mahlas: true, ...sec };
   const r = rastgeleKur(sec.tohum);
   m.islem = 0;
   let ayak = sec.ayak ? kodla(temizle(sec.ayak)) : [];
@@ -391,19 +401,18 @@ export function siir(m, sec = {}) {
   const kitalar = [];
   if (sec.bicim === "mani") {
     const ay = ayak.length && heceSay(ayak) <= 5 ? [BOSLUK, ...ayak] : null;
-    const plan = [{ hece: 7, kafiye: null, on: ay }, { hece: 7, kafiye: 0 },
-                  { hece: 7, kafiye: null }, { hece: 7, kafiye: 0 }];
+    const plan = [{ hece: 7, on: ay }, { hece: 7, kafiye: [0] }, { hece: 7 }, { hece: 7, kafiye: [0, 1] }];
     let k = null;
     for (let deneme = 0; deneme < 4 && !k; deneme++) k = kitaUret(m, plan, 0, sec, r, []);
     if (k) kitalar.push(k);
   } else {
     const hece = sec.bicim === "kosma" ? 11 : 8, tur = sec.bicim === "ilahi" ? 2 : 1;
     const ay = ayak.length && heceSay(ayak) <= hece - 3 ? [BOSLUK, ...ayak] : null;
-    let kavusturak = null;
+    const kavusturak = [];          // ilk kıtanın 2. ve 4. dizesi; sonraki kıtaların son dizeleri
     for (let n = 0; n < 3; n++) {
       const plan = n === 0
-        ? [{ hece, kafiye: null, on: ay }, { hece, kafiye: null }, { hece, kafiye: null }, { hece, kafiye: 1 }]
-        : [{ hece, kafiye: null }, { hece, kafiye: 0 }, { hece, kafiye: 0 }, { hece, kafiye: kavusturak }];
+        ? [{ hece, on: ay }, { hece }, { hece }, { hece, kafiye: [1] }]
+        : [{ hece }, { hece, kafiye: [0] }, { hece, kafiye: [0, 1] }, { hece, kafiye: kavusturak.slice() }];
       if (n === 2 && sec.mahlas) plan[0].bas = kodla(MAHLAS[hece]);
       const onceki = kitalar.flat();
       let k = null;
@@ -411,7 +420,8 @@ export function siir(m, sec = {}) {
       if (!k && plan[0].bas) { delete plan[0].bas; k = kitaUret(m, plan, tur, sec, r, onceki); }
       if (!k) break;
       kitalar.push(k);
-      if (n === 0) kavusturak = k[3];
+      if (n === 0) kavusturak.push(k[1]);
+      kavusturak.push(k[3]);
     }
   }
   const metin = kitalar.map(k => k.map(d => buyut(coz(d))).join("\n")).join("\n\n");

@@ -1,6 +1,6 @@
 // Saz motorunu sınar ve ölçer; hiçbir şey kurmak gerekmez.
 //
-//   node veri/saz/sina.mjs            hepsi (bir dakika kadar)
+//   node veri/saz/sina.mjs            hepsi (bir iki dakika)
 //   node veri/saz/sina.mjs --kısa     her makamın yalnızca ilk on saniyesi
 //
 // 1  saz.kalem'deki tablolar makamlar.mjs'dekilerle aynı mı? saz.kalem makinede çalışınca
@@ -8,6 +8,7 @@
 // 2  Teller akortlu mu? (kaba çargâhtan tiz hüseynîye, her koma)
 // 3  Taksimler: süre, tepe, güç, doğru akım, vuruş sıklığı, seyrin en tiz anı, karar;
 //    hangi perdede ne kadar duruluyor?
+// 4  Taksim, nota bilinmeden yalnızca sesinden okununca makamın perdeleri çıkıyor mu?
 
 import { readFileSync } from 'node:fs';
 import { Makine, BÜTÇE, DURDU } from '../../js/makine.js';
@@ -206,6 +207,55 @@ const dilim = [5, 25, 50, 75, 95].map((p) => `%${p} ${sırada(aralar, p / 100).t
 console.log(`  vuruşlar arası (ms): ${dilim.join(', ')}`);
 console.log('perdelerde geçen süre (yüzde)');
 console.log(dökümler.join('\n'));
+
+// ---------------------------------------------------------------- 4  kulak
+
+// x'in i. örneğinden sonraki sesin perdesi (rasttan koma), duyulmuyorsa null. Ses kendini kaç
+// örnekte bir yineliyor? de Cheveigné ile Kawahara'nın YIN yöntemi.
+function perdeyiDuy(x, i) {
+  const W = 1024, EŞİK = 0.12;
+  let top = 0, önceki = 1, şimdi = 1, buldu = 0;
+  for (let t = 1; t < 232; t++) {
+    let fark = 0;
+    for (let j = i; j < i + W; j++) { const f = x[j] - x[j + t]; fark += f * f; }
+    top += fark;
+    const sonraki = fark * t / (top || 1);
+    if (buldu && sonraki >= şimdi) {                  // dibi geçtik: t − 1, parabolle inceltilir
+      const boy = t - 1 + (önceki - sonraki) / 2 / (önceki - 2 * şimdi + sonraki);
+      return 53 * Math.log2(ÖRNEKLEME / boy / 146.8324);
+    }
+    if (t > 23 && sonraki < EŞİK) buldu = 1;
+    önceki = şimdi; şimdi = sonraki;
+  }
+  return null;
+}
+
+console.log('kulak: yalnızca sesten okunan perdeler (rasttan koma)');
+adlar.slice(0, kısa ? 3 : 99).forEach((ad, m) => {
+  sazKur(m, 3, m & 1);
+  const ses = new Int32Array(ÖRNEKLEME * 70), sayım = new Float64Array(1500);   // 1/10 koma
+  sazDoldur(ses, ses.length);
+  let duyulan = 0;
+  for (let i = 0; i < ses.length - 1300; i += 512) {
+    const k = perdeyiDuy(ses, i);
+    if (k === null || k < -40 || k > 100) continue;
+    duyulan++;
+    for (let j = -4; j <= 4; j++) sayım[Math.round((k + 40) * 10) + j] += 5 - Math.abs(j);
+  }
+  const perdeler = sınama.diziler().flatMap((a) => (
+    Array.from({ length: 16 }, (_, d) => sınama.B[a + d] / KOMA - sınama.RAST)));
+  const tepeler = [];
+  for (let j = 15; j < 1485; j++) {                   // yöresinin en yükseği ve yüzde 4'ten çok
+    const yöre = sayım.subarray(j - 15, j + 16);
+    if (sayım[j] < Math.max(...yöre) || sayım[j - 1] === sayım[j]) continue;
+    if (yöre.reduce((a, b) => a + b) < duyulan * 25 * 0.04) continue;
+    const k = j / 10 - 40;
+    tepeler.push(k.toFixed(1));
+    const uzaklık = Math.min(...perdeler.map((p) => Math.abs((k - p + 26.5 + 530) % 53 - 26.5)));
+    bak(uzaklık < 1, `${ad}: ${k.toFixed(1)} komada makamın olmayan bir perde duyuldu`);
+  }
+  console.log(`  ${ad.padEnd(9)} ${ÇALGI[m & 1].padEnd(6)}  ${tepeler.join('  ')}`);
+});
 
 console.log(hata ? `${hata} hata` : 'hepsi tamam');
 process.exit(hata ? 1 : 0);

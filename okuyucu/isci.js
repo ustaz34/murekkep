@@ -13,25 +13,27 @@ export class İşçi {
     const adres = URL.createObjectURL(new Blob([this.metin], { type: 'text/javascript' }));
     this.işçi = new Worker(adres);
     this.işçi.onmessage = ({ data }) => {
-      const tamam = this.bekleyen.get(data.no);
+      const { tamam, ara } = this.bekleyen.get(data.no) ?? {};
+      if (data.ara) { ara?.(data); return; }
       this.bekleyen.delete(data.no);
       if (data.hata) console.error(data.hata);
       tamam?.(data);
     };
     this.işçi.onerror = (e) => {
       console.error(e.message);
-      for (const tamam of this.bekleyen.values()) tamam({ hata: e.message });
+      for (const { tamam } of this.bekleyen.values()) tamam({ hata: e.message });
       this.bekleyen.clear();
     };
   }
 
   get meşgul() { return this.bekleyen.size > 0; }
 
-  sor(soru, aktar = []) {
+  // ara: iş sürerken gelen haberleri alır
+  sor(soru, aktar = [], ara = null) {
     if (!this.işçi) this.#başlat();
     return new Promise((tamam) => {
       const no = ++this.no;
-      this.bekleyen.set(no, tamam);
+      this.bekleyen.set(no, { tamam, ara });
       this.işçi.postMessage({ no, ...soru }, aktar);
     });
   }
@@ -39,7 +41,7 @@ export class İşçi {
   bitir() {
     this.işçi?.terminate();
     this.işçi = null;
-    for (const tamam of this.bekleyen.values()) tamam({ hata: 'bitirildi' });
+    for (const { tamam } of this.bekleyen.values()) tamam({ hata: 'bitirildi' });
     this.bekleyen.clear();
   }
 }

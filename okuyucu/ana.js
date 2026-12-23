@@ -2,7 +2,7 @@
 import { sayfayıÇevir, sözcük } from './diller.js';
 import { ölçüleriKur } from './olcu.js';
 import { dikdörtgen } from './izdusum.js';
-import { haritaBoyu, yaprakYeri } from './kagit.js';
+import { KÂĞIT_ENİ, KÂĞIT_BOYU, haritaBoyu, yaprakYeri } from './kagit.js';
 import { İşçi } from './isci.js';
 import { Kapak } from './kapak.js';
 import { Okuma } from './okuma.js';
@@ -41,7 +41,7 @@ const dolap = new Dolap(), ses = new Ses(bul('#hoparlör-işçisi').textContent)
 const okumaMetni = bul('#okuma-işçisi').textContent;
 let kapak = null, sonGörüntü = null;
 
-const okuma = new Okuma(bul('#okuma'), okumaMetni);
+const okuma = new Okuma(bul('#okuma'), okumaMetni, [[gömülü.biçim.m, gömülü.biçim.n], [12, 16]]);
 const matbaa = new Matbaa(bul('#baskı'), { kapanınca: () => makine.odaklan() });
 const makine = new MakineSayfası(bul('#makine'), {
   wasm: baytlar(gömülü.wasm), ses, dolap,
@@ -92,8 +92,8 @@ async function kapaktanAç(veri) {
   await bilgisayarıAç(veri, {
     levhalar: [{ tuval, nereden: köşe(k.left, k.top, k.width, k.height), nereye: köşe(0, 0, 1, 1) }],
     noktalar: () => {
-      const { en, boy } = haritaBoyu(biçim), { çap } = kapak.kâğıt, n = gözeNoktaları(biçim, 0, 0, en, boy, (i) => çap[i]);
-      for (let i = 0; i < üstlük.length; i += 3) n.push(üstlük[i] / 21000, üstlük[i + 1] / 29700);
+      const { en, boy } = haritaBoyu(biçim), { çap } = kapak.kâğıt, n = gözeNoktaları(biçim, 0, 0, en, boy, (x, y) => çap[y * en + x] / biçim.göze);
+      for (let i = 0; i < üstlük.length; i += 3) n.push(üstlük[i] / KÂĞIT_ENİ, üstlük[i + 1] / KÂĞIT_BOYU, üstlük[i + 2] / KÂĞIT_ENİ);
       return n;
     },
   });
@@ -112,12 +112,15 @@ async function kâğıdıOku(dosyalar) {
   const { levhalar } = sonuç, { m, n } = levhalar[0], { ara, göze } = gömülü.biçim, S = 28 * m + 5, T = 28 * n + 5;
   // Yaprakların kâğıttaki yeri; başka boydaki yapraklar kâğıdın ortasına dizilir.
   const biçim = m === gömülü.biçim.m && n === gömülü.biçim.n ? gömülü.biçim
-    : { m, n, ara, göze, sol: (21000 - (2 * S + ara) * göze) / 2, üst: (29700 - (2 * T + ara) * göze) / 2 };
+    : { m, n, ara, göze, sol: (KÂĞIT_ENİ - (2 * S + ara) * göze) / 2, üst: (KÂĞIT_BOYU - (2 * T + ara) * göze) / 2 };
   await bilgisayarıAç(sonuç.veri, {
     levhalar: levhalar.map((l) => ({ tuval: l.tuval, nereden: l.nereden, nereye: yaprakKöşeleri(biçim, l.no) })),
     noktalar: () => {
       const hepsi = [];
-      for (const l of levhalar) { const [x, y] = yaprakYeri(biçim, l.no); for (const v of gözeNoktaları(biçim, x, y, l.S, l.T, (i) => l.gözeler[i] === 2)) hepsi.push(v); }
+      for (const { no, S, T, gözeler, küçük } of levhalar) {
+        const [x0, y0] = yaprakYeri(biçim, no), koyu = (x, y) => (küçük?.koyu[Math.min(küçük.boy - 1, y / 3 | 0) * küçük.en + Math.min(küçük.en - 1, x / 3 | 0)] ?? 128) / 255;
+        for (const v of gözeNoktaları(biçim, x0, y0, S, T, (x, y) => gözeler[y * S + x] === 2 && 0.65 + 0.6 * koyu(x, y))) hepsi.push(v);
+      }
       return hepsi;
     },
   });
