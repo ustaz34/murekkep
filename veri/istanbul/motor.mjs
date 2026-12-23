@@ -3,7 +3,7 @@
 // kesirler 16.16; mf(x, y) = (x * y) >> 16 tek 64 bitlik işlemdir; kayan nokta yoktur.
 // Kod, Kalem'e satır satır çevrilebilsin diye bilerek sade yazılmıştır: büyük harfle başlayan
 // adlar geneldir, küçük harfle başlayanlar yereldir, seç(k, a, b) Kalem'de olmayan ?: yerinedir.
-import { ALFABE, SÜTUN, DİZEK, HARİTA, YAPILAR, CAMİLER, KULELER, ŞEKİLLER, SURLAR, SEMTLER, UFUK } from './dunya.mjs';
+import { ALFABE, SÜTUN, DİZEK, HARİTA, YAPILAR, CAMİLER, KULELER, ŞEKİLLER, SURLAR, SEMTLER, SICAK, UFUK } from './dunya.mjs';
 
 export const EN = 360, BOY = 512, SATIR = 12;
 export const E = new Int32Array(SATIR * BOY);            // ekran: 1 = mürekkep, düşük bit solda
@@ -504,6 +504,7 @@ const Hücre = new Int32Array(HÜCRE * 5 + 1), İlk = new Int32Array(HÜCRE);
 // adlı yapılar: tür harfi, numara, yer, yön, çevresindeki boşluk
 const YN = 200, YT = new Int32Array(YN), YNo = new Int32Array(YN), YX = new Int32Array(YN), YY = new Int32Array(YN), YZ = new Int32Array(YN), YA = new Int32Array(YN), YR = new Int32Array(YN), Sonra = new Int32Array(YN);
 const Sx_ = new Int32Array(24), Sy_ = new Int32Array(24); // semtlerin yeri
+export const SICAKLAR = new Int32Array(SICAK.length / 6 * 4); // sıcak hava: x, y, yarıçap (m), güç (1/4 m/s)
 let Nn = 0, Yn = 0, Zf = 0;
 function kon(s, i) { return (rk(s, i) * 91 + rk(s, i + 1) - 4140) * 2; }
 function ara(g, n, x) { let i = 0; while (i < n - 2 && g[i + 1] <= x) i++; return i; }
@@ -547,6 +548,9 @@ export function dünyaKur() {
   for (i = 0; i < YAPILAR.length; i += 7) {
     t = YAPILAR.charCodeAt(i); k = rk(YAPILAR, i + 1);
     yapıEkle(t, k, kon(YAPILAR, i + 2), kon(YAPILAR, i + 4), bol(rk(YAPILAR, i + 6) << 16, 90), seç(t === CAMİ, seç(k < 6, 130, 60), seç(t === MEYDAN, 100, 40)));
+  }
+  for (i = j = 0; i < SICAK.length; i += 6) {
+    SICAKLAR[j++] = kon(SICAK, i); SICAKLAR[j++] = kon(SICAK, i + 2); SICAKLAR[j++] = rk(SICAK, i + 4) * 10; SICAKLAR[j++] = rk(SICAK, i + 5);
   }
   for (i = 0; i < SURLAR.length - 4; i += 4) {           // surlar: ardışık noktalar; x = -8280 hattı bitirir
     x = kon(SURLAR, i); y = kon(SURLAR, i + 2); h = kon(SURLAR, i + 4); j = kon(SURLAR, i + 6) - y;
@@ -875,10 +879,10 @@ function sur(m) {                                        // bu noktadan sonrakin
   if (k > 3) { dilim(400000, 0, 400000, h + (h >> 2), 3); if (k > 9) koşu(PY[0] - 1, PX[0], PX[1], 0x33333333); }
 }
 function gemi(n, yön) {                                  // bakış açısı şeklin boyunu daraltır
-  const c = sn(yön - S.yön), k = boy(80 << 16);
-  if (Ox > -k && Ox < EN + k && k > 1) şekil(n, seç(c < 0, -30000, 30000) + mf(c, 101072), 131072, k < 18);
+  const c = sn(yön - S.yön), k = boy(80 << 16), a = seç(c < 0, -30000, 30000) + mf(c, 101072);
+  if (Ox > -k * 6 && Ox < EN + k * 6 && k > 1) şekil(n, seç(n > 1, a << 3, a), 131072, k < 18);
 }
-function insan(b) { şekil(İNSAN + (b & 1), 15000, 12000 + (b & 7) * 300, boy(65536) < 5); }
+function insan(b) { şekil(İNSAN + (b & 1), 8000 + (b & 3) * 500, 9000 + (b & 7) * 200, boy(65536) < 3); }
 function meydan(x, y) {                                  // Doğancılar Meydanı: sancaklar, halka olmuş halk
   let k;
   for (k = 0; k < 4; k++) { const X = x + seç(k + 1 & 2, 74 << 16, -74 << 16), Y = y + seç(k & 2, -74 << 16, 74 << 16); köşe(X, Y, zemin(X >> 16, Y >> 16)); }
@@ -886,7 +890,7 @@ function meydan(x, y) {                                  // Doğancılar Meydan�
   for (k = 0; k < 64; k++) {                             // uzaktan yakına
     const h = karma(k * 31 + 9), a = S.yön + (k >> 1) * seç(k & 1, 1024, -1024), q = 78 + (h >> 4 & 15), X = x + sn(a) * q, Y = y + ks(a) * q;
     if (!yerleş(X, Y, zemin(X >> 16, Y >> 16), EVLER)) continue;
-    if (k % 9 === 4) şekil(SANCAK, 40000 + (sn(S.zaman * 300 + k * 9000) >> 3), 50000, 0);
+    if (k % 9 === 4) şekil(SANCAK, 26000 + (sn(S.zaman * 300 + k * 9000) >> 4), 45000, 0);
     else if (boy(65536) > 0) insan(h >> 8);
   }
 }
@@ -938,6 +942,14 @@ function sırala(d, m) {                                  // yapı bulunan hücr
   for (; i > 0 && LD[i - 1] < d; i--) { LD[i] = LD[i - 1]; LN[i] = LN[i - 1]; }
   LD[i] = d; LN[i] = m;
 }
+function martılar() {                                    // yükselen havanın üstünde dönerler: kanat çırpmadan yükselmenin yerini gösterirler
+  for (let i = 0; i < SICAKLAR.length; i += 4) for (let k = 0; k < 4; k++) {
+    const h = karma(i + k * 7), t = S.zaman * (90 + (h & 31)) + (h >> 8), r = SICAKLAR[i + 2] * (4 + k) >> 3;
+    if (!yerleş((SICAKLAR[i] << 16) + sn(t) * r, (SICAKLAR[i + 1] << 16) + ks(t) * r, 90 + k * 28 + (h >> 4 & 15) << 16, 65536)) continue;
+    if (Os < 30000) Os = 30000;                          // uzakta da seçilsinler
+    kur(Ox, Oy, Os, 0); şekil(MARTI, 9000, 7000 + (sn(S.zaman * 1500 + h) >> 3), 0);
+  }
+}
 export function sahne() {                                // görünen her şeyi E'ye çiz
   let a, b, i, j, k, m, n;
   KareNo++;
@@ -976,6 +988,7 @@ export function sahne() {                                // görünen her şeyi 
       for (k = 0; k < Ln; k++) if (LN[k] < 0) yapı(-1 - LN[k]); else küçük(LN[k]);
     }
   }
+  martılar();
 }
 
 // ================================================================ Hezarfen

@@ -2,10 +2,10 @@
 //
 // Harfler makinenin 1 bitlik harfleridir; ancak bir noktaları tam sayıda aygıt noktası tutunca
 // keskin görünür. İstenen her boya en yakın tam kat seçilir ve CSS'e bildirilir:
-//   --n1 dipnot, --n2 metin, --n3 söz başı: bir harf noktasının CSS pikseli olarak boyu
+//   --n1 dipnot, --n2 metin, --n3 klavye harfi: bir harf noktasının CSS pikseli olarak boyu
 //   --nokta: bir aygıt noktası;  --ton12, --ton25, --ton50: makinenin nokta desenleri
 
-const BOYLAR = { n1: [1.12, 1.12], n2: [1.35, 1.6], n3: [2, 2.4] };       // [telefon, geniş ekran]
+const BOYLAR = { n1: [1.12, 1.12], n2: [1.35, 1.6], n3: [1.7, 1.9] };       // [telefon, geniş ekran]
 
 export const nokta = () => 1 / (devicePixelRatio || 1);
 export const hareketAz = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

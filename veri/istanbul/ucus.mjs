@@ -1,0 +1,97 @@
+// Hezarfen'in uçuşu: tam sayılarla küçük bir planör modeli (kurallar motor.mjs'deki gibi).
+//
+// Hava hızı iki parçadır: yatay (hız) ve dikey (dik). Dümen burnun açısını buyurur; hücum açısı,
+// burun ile uçuş yolunun arasındaki açıdır; taşıma ve sürükleme ondan ve hızdan doğar. Kulenin
+// boşluğuna düşüp hız kazanmak, dalıştan çıkarken yükselmek, burnu fazla kaldırınca düşmek
+// (hız kaybı) ayrıca yazılmadı: denklemlerden kendiliğinden çıkar. Kulenin tepesinden Doğancılar'a
+// 3,3 km'dir; 1:14 süzülen kanatla dümdüz gidilirse varılmaz. Lodos arkadan iter, ocakların
+// üstünde ve lodosa bakan yamaçlarda hava yükselir; martılar yerini gösterir.
+import { mf, bol, seç, mutlak, sn, ks, karma, zemin, kara, S, H, SICAKLAR } from './motor.mjs';
+
+export const VARIŞ = [3234, -749], MEYDAN_YARIÇAPI = 78;
+export const U = {
+  x: 0, y: 0, z: 0, yön: 0, hız: 0, dik: 0, yat: 0, burun: 0, ca: 0, // yer (m), yön (24.8), hızlar (m/s), yatış, burnun eğimi, taşıma katsayısı
+  hava: 0, yüksek: 0, süre: 0, hâl: 0,                   // havanın dikey hızı, yerden yükseklik, geçen adım, hâl
+  sağa: 0, öne: 0,                                       // dümen: -1..1 (16.16); öne: burnu bastır
+};
+export const KORKULUKTA = 0, UÇUYOR = 1, SUDA = 2, KARADA = 3, MEYDANDA = 4;
+const LODOS = 275000;                                    // rüzgârın doğuya ve kuzeye bileşeni: 4,2 m/s
+const YERÇEKİMİ = 20090;                                 // bir adımda (1/32 s) kazanılan hız: 9,81 / 32
+
+export function korkuluğaÇık() {
+  U.x = 0; U.y = -20 << 16; U.z = 212 << 16; U.yön = 18500 << 8; U.hız = 5 << 16; U.dik = 0; U.yat = 0; U.burun = -9000;
+  U.hava = 0; U.süre = 0; U.sağa = U.öne = 0; U.hâl = KORKULUKTA; U.yüksek = 100 << 16;
+  H.burun = 46000; H.esneme = 2600; H.yat = 0;
+}
+export function atla() { U.hâl = UÇUYOR; }
+
+// (x, y) metrede, z yüksekliğinde havanın dikey hızı (16.16 m/s)
+export function yükselen(x, y, z) {
+  let a = zemin(x + 42, y + 42) - zemin(x - 42, y - 42), b = z - zemin(x, y), w = seç(kara(), 0, -10000);
+  b = 65536 - bol(b, 200);                               // yamaç rüzgârı yerden yükseldikçe zayıflar
+  if (b > 65536) b = 65536;
+  if (b > 0) w += mf(a, b) * seç(a > 0, 5, 2) >> 6;      // lodosun önündeki yamaç kaldırır, ardındaki bastırır
+  for (let i = 0; i < SICAKLAR.length; i += 4) {         // ocakların, çarşıların üstündeki sıcak hava
+    const dx = x - SICAKLAR[i], dy = y - SICAKLAR[i + 1], r = SICAKLAR[i + 2];
+    if (mutlak(dx) > r || mutlak(dy) > r) continue;
+    a = r * r - dx * dx - dy * dy;
+    if (a > 0) w += bol(a << 10, r * r) * SICAKLAR[i + 3] * seç(z < 300 << 16, 16, seç(z < 380 << 16, 7, 0));
+  }
+  return w;
+}
+export function adım() {                                 // 1/32 saniye ilerlet
+  if (U.hâl !== UÇUYOR) return;
+  let ca, cs, v, k, a, b;
+  U.burun += -4680 - mf(U.öne, seç(U.öne > 0, 26000, 7500)) - U.burun >> 3;
+  ca = 62000 + (U.burun - bol(U.dik << 8, U.hız >> 8)) * 5; // hücum açısı = burun - yolun eğimi
+  if (ca < -16000) ca = -16000;
+  if (ca > 150000) ca = 150000;
+  cs = 2228 + mf(mf(ca, ca), 2458);                      // sürükleme = asalak + taşımadan doğan
+  U.ca = ca;
+  if (ca > 88000) {                                      // hücum açısı fazla: akış kopar, burun kendiliğinden düşer
+    a = ca - 88000; cs += a >> 1; ca -= a + (a >> 1); U.burun -= a >> 2;
+  }
+  v = U.hız + bol(mf(U.dik, U.dik) << 7, U.hız >> 8);    // |hava hızı|
+  k = mf(v, 388);                                        // v / 13²; 13 m/s'de taşıma katsayısı 1 ağırlığı taşır
+  a = mf(k, U.hız); b = mf(k, U.dik);
+  U.yön += mf(mf(mf(ca, k), sn(U.yat)), 818000);
+  ca = mf(ca, ks(U.yat));
+  U.hız -= mf(YERÇEKİMİ, mf(cs, a) + mf(ca, b));
+  U.dik += mf(YERÇEKİMİ, mf(ca, a) - mf(cs, b) - 65536);
+  if (U.hız < 4 << 16) U.hız = 4 << 16;
+  if (U.dik < -15 << 16) U.dik = -15 << 16;
+  U.yat += mf(U.sağa, 8000) - U.yat >> 4;
+  U.hava += yükselen(U.x >> 16, U.y >> 16, U.z) - U.hava >> 4;
+  a = U.yön >> 8; b = LODOS + sn(U.süre * 90) * 1;       // hafif sağanaklar
+  U.x += mf(U.hız, sn(a)) + b >> 5; U.y += mf(U.hız, ks(a)) + b >> 5; U.z += U.dik + U.hava >> 5;
+  U.süre++;
+  a = zemin(U.x >> 16, U.y >> 16); b = kara();
+  if (!b) a = 0;
+  U.yüksek = U.z - a;
+  if (U.yüksek > 2 << 16) return;
+  U.z = a + (2 << 16);
+  U.hâl = seç(b, seç(uzaklık() < MEYDAN_YARIÇAPI, MEYDANDA, KARADA), SUDA);
+}
+export function uzaklık() {                              // Doğancılar'a kuş uçuşu (m)
+  const x = mutlak(VARIŞ[0] - (U.x >> 16)), y = mutlak(VARIŞ[1] - (U.y >> 16));
+  let a = seç(x > y, x, y), b = seç(x > y, y, x);
+  a += bol(b * b, a * 2 + 1);                            // |(a, b)| yaklaşığı: b < a için hata < %2
+  return a - bol(bol(b * b, a + 1) * b, a * 8 + 1);
+}
+// İnişin puanı (0..1000): yakınlık, yumuşaklık, düzgünlük
+export function puan() {
+  if (U.hâl < KARADA) return 0;
+  let p = 700 - uzaklık() * seç(U.hâl === MEYDANDA, 2, 1), a = mutlak(U.dik + U.hava) >> 13;
+  if (p < 0) p = 0;
+  p += seç(a < 32, 200 - a * 6, 0); a = mutlak(U.yat) >> 6;
+  return p + seç(a < 100, 100 - a, 0);
+}
+export function kamerayaKoy(zaman) {                     // motorun kamerasını ve kanatları uçuşa göre kur
+  const e = bol(U.dik << 8, U.hız >> 8);                 // uçuş yolunun eğimi
+  S.x = U.x; S.y = U.y; S.z = U.z + 340000; S.yön = U.yön >> 8 & 65535; S.yat = U.yat * 3 >> 3; S.zaman = zaman;
+  S.eğim += (e >> 1) - S.eğim >> 4;
+  H.yat = U.yat - S.yat;
+  if (U.hâl === KORKULUKTA) return;
+  H.burun += U.burun - H.burun >> 4;
+  H.esneme += 500 + mf(mf(U.hız, 5000), mf(U.hız, 5000)) - H.esneme >> 3;
+}

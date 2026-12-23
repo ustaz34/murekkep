@@ -1,0 +1,26 @@
+name: Kâğıdım açılmadı
+description: Kâğıdı bastın ama okuyucu onu tanımadı ya da yarım okudu.
+labels: [kâğıt]
+body:
+  - type: textarea
+    id: fotograf
+    attributes:
+      label: Fotoğraf
+      description: Çektiğin fotoğrafı küçültmeden buraya sürükle. En çok işe yarayan şey budur.
+    validations:
+      required: true
+  - type: input
+    id: yazici
+    attributes:
+      label: Yazıcı ve kâğıt
+      placeholder: lazer, 600 dpi, sıradan A4
+  - type: input
+    id: telefon
+    attributes:
+      label: Telefon ve tarayıcı
+      placeholder: Android 16, Chrome
+  - type: textarea
+    id: olan
+    attributes:
+      label: Ne oldu?
+      description: Okuyucu ne yazdı, hangi yapraklar eksik kaldı?

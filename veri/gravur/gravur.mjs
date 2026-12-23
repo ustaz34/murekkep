@@ -218,12 +218,13 @@ function bulut() {
 const adımı = h => (h - 80) * (mutlak(h - 80) + 14) * 10;
 
 // Gravürü çizer. Tuval, en × boy bayttır ve resmin sol üst köşesinden başlar; en = 703 · ölçek / 256
-// olmalıdır, boy küçük olursa resmin altı kesilir.
+// olmalıdır, boy küçük olursa resmin altı kesilir. "sonra" verilirse her şeritten sonra çağrılır:
+// resmin çizilişi seyredilebilsin diye.
 //
 // Çizimin her satırı bir şerittir: malzemesi ("0" … ";" ya da aynadaki eşiyle birlikte "@" … "K"),
 // ilk noktanın x ve y'si (ikişer harf, yarım göze), genişliği; sonra her nokta için dx, dy, genişlik.
 // Her harf bir sayıdır: "#" 0, "}" 90. Adımlar küçükken ince, büyürken kabadır.
-export function gravür(tuval, en, boy, ölçek, çizim = ÇİZİM) {
+export function gravür(tuval, en, boy, ölçek, çizim = ÇİZİM, sonra = null) {
   Tuval = tuval; Tuval_eni = en; Tuval_sonu = en * boy; Ölçek = ölçek;
   Enine_adım = böl(47104, ölçek);
   bulut();
@@ -245,6 +246,7 @@ export function gravür(tuval, en, boy, ölçek, çizim = ÇİZİM) {
     if (harf(c)) c++;                      // satır sonu
     for (let k = 0; k < 3; k++) { Noktalar[k] = Noktalar[k + 3]; Noktalar[n * 3 + 3 + k] = Noktalar[n * 3 + k]; }
     şerit(m & 15, n, m >> 6);
+    if (sonra) sonra();
   }
 }
 

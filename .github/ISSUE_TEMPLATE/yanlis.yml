@@ -1,0 +1,15 @@
+name: Bir yanlış buldum
+description: Defter'de, Kalem'de, okuyucuda ya da belgelerde ters giden bir şey.
+labels: [yanlış]
+body:
+  - type: textarea
+    id: olan
+    attributes:
+      label: Ne yaptın, ne bekledin, ne oldu?
+    validations:
+      required: true
+  - type: textarea
+    id: program
+    attributes:
+      label: Varsa, yanlışı gösteren en kısa program
+      render: text

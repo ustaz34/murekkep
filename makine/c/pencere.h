@@ -65,13 +65,13 @@ static int pencere_aç(void) {
 
     /* tanışma */
     uint8_t ad[256], veri[256], selam[528] = {'l', 0, 11};
-    int ad_boy = 0, veri_boy = kimlik(ekran, ad, veri, &ad_boy), yer = 12 + (ad_boy + 3 & -4);
+    int ad_boy = 0, veri_boy = kimlik(ekran, ad, veri, &ad_boy), yer = 12 + ((ad_boy + 3) & -4);
     if (!veri_boy) ad_boy = 0, yer = 12;
     selam[6] = (uint8_t)ad_boy;
     selam[8] = (uint8_t)veri_boy;
     memcpy(selam + 12, ad, (size_t)ad_boy);
     memcpy(selam + yer, veri, (size_t)veri_boy);
-    gönder(selam, (size_t)(yer + (veri_boy + 3 & -4)));
+    gönder(selam, (size_t)(yer + ((veri_boy + 3) & -4)));
     struct { uint8_t oldu, boş; uint16_t sürüm[2], boy; } baş;
     if (!al(&baş, sizeof baş)) return 0;
     uint32_t *y = malloc(baş.boy * 4u + 4);
@@ -148,7 +148,7 @@ static void pencerede_göster(void) {
     static int hepsi = 1;
     static double gösterildi;
     enum { BANT = 32 };
-    int satır = 48 * ölçek;
+    int satır = (360 * ölçek + 31) / 32 * 4;         /* X, satırları dört bayta tamamlar */
     for (int b = 0; b < 512; b += BANT) {
         const uint8_t *r = M.bayt + resim + b * 48;
         if (!hepsi && !memcmp(eski + b * 48, r, BANT * 48)) continue;

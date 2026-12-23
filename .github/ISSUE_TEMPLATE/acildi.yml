@@ -1,0 +1,19 @@
+name: Kâğıdım açıldı!
+description: Bastın, çektin, açıldı. Duvara asılan, cebe katlanan, deftere yapıştırılan bütün kâğıtlar buraya.
+labels: [açıldı]
+body:
+  - type: textarea
+    id: fotograf
+    attributes:
+      label: Kâğıdının fotoğrafı
+    validations:
+      required: true
+  - type: input
+    id: nerede
+    attributes:
+      label: Nerede, hangi yazıcıyla?
+  - type: textarea
+    id: ne
+    attributes:
+      label: İçinde ne yaptın?
+      description: Bir program, bir resim, kendi sürümün… Ek yaprağını da ekleyebilirsin, biz de okuruz.

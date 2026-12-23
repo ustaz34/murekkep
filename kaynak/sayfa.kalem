@@ -78,7 +78,7 @@ iş sayfa(ad)
     ton(64)
     Kuyruk_n = 0
     Başlıklı = 1
-    Dokundu = 0
+    Dokundu = 0; Kalktı = 0; Tuş = 0
     Düğme_no = 0; Seçili_düğme = 0
     yazı(Defter, EĞİK)
     Sağ = EN; Alt = BOY; Üst = 26
