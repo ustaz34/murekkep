@@ -30,6 +30,7 @@ export function karma(a) {
 // ve genel diziye erişmekten ucuzdur. kaydır: tek komutluk blok kopyası.
 function işaret(A, i) { return i; }
 function kaydır(A, hedef, kaynak, n) { A.copyWithin(hedef, kaynak, kaynak + n); }
+function boyaSöz(A, i, v, n) { if (n > 0) A.fill(v, i, i + n); }
 function rk(s, i) { const c = s.charCodeAt(i); return c - 35 - (c > 92 ? 1 : 0); } // veri dizilerindeki rakam: 0..90
 
 // ================================================================ tarama
@@ -47,7 +48,7 @@ function tarama() {
     for (let f = 0; f < 64; f++) {
       let w = 0, g = (f << 10) + bol(32768, r);
       for (let i = 0; i < 32; i++) { if ((g & 65535) * r < k) w |= 1 << i; g += x; }
-      T[(d << 6) + f] = w;
+      T[(d << 6) + f] = ~w;
     }
   }
 }
@@ -63,19 +64,9 @@ function koşu(y, a, b, p) {                              // y satırında a..b 
   for (let k = i + 1; k < j; k++) E[s + k] |= p;
   E[s + j] |= p & n;
 }
-function ağart(y, a, b) {                                // a..b arasını kâğıt yap
-  if (a < 0) a = 0;
-  if (b >= EN) b = EN - 1;
-  if (a > b || y >>> 9) return;
-  const s = işaret(E, y * SATIR), m = -1 << a, n = -1 >>> ~b, i = a >> 5, j = b >> 5;
-  if (i === j) { E[s + i] &= ~(m & n); return; }
-  E[s + i] &= ~m;
-  for (let k = i + 1; k < j; k++) E[s + k] = 0;
-  E[s + j] &= ~n;
-}
 export function çizik(xa, ya, xb, yb, kes) {             // kes: 32 bitlik kesik çizgi deseni
-  let t, x, q;
-  if (ya > yb) { t = xa; xa = xb; xb = t; t = ya; ya = yb; yb = t; }
+  let x = xa, q = ya, a, b;
+  if (ya > yb) { xa = xb; xb = x; ya = yb; yb = q; }
   const dx = xb - xa, dy = yb - ya;
   if (yb < 0 || ya >= BOY || dy > 4000 || mutlak(dx) > 4000) return;
   if (dy === 0) { if (dx < 0) koşu(ya, xb, xa, kes); else koşu(ya, xa, xb, kes); return; }
@@ -93,12 +84,16 @@ export function çizik(xa, ya, xb, yb, kes) {             // kes: 32 bitlik kesi
     return;
   }
   x += m >> 1;                                           // yatık: satır başına bir koşu
-  for (let y = ya; y < yb; y++) {
+  const içte = ya >= 0 && yb < BOY && (xa | xb) >= 0 && xa < EN && xb < EN;
+  let s = işaret(E, ya * SATIR);
+  for (let y = ya; y <= yb; y++) {
     q = x >> 16;
-    if (m > 0) koşu(y, xa, q - 1, kes); else koşu(y, q + 1, xa, kes);
-    xa = q; x += m;
+    if (y === yb) q = xb + seç(m > 0, 1, -1);
+    a = xa; b = q - 1;
+    if (m < 0) { a = q + 1; b = xa; }
+    if (içte && a >> 5 === b >> 5) E[s + (a >> 5)] |= (2 << b) - (1 << a) & kes; else koşu(y, a, b, kes);
+    xa = q; x += m; s += SATIR;
   }
-  if (m > 0) koşu(yb, xa, xb, kes); else koşu(yb, xb, xa, kes);
 }
 
 // ================================================================ çokgen
@@ -107,34 +102,44 @@ export function çizik(xa, ya, xb, yb, kes) {             // kes: 32 bitlik kesi
 // Dış çizgi bu aralıktır; ayrıca çizgi çizmek gerekmez.
 const PX = new Int32Array(64), PY = new Int32Array(64), K = new Int32Array(4 * BOY + 4);
 let N = 0;
-function kenar(t, xa, ya, xb, yb, ilk) {
-  if (yb < 0 || ya >= BOY) return;
-  let q, lo = xa, hi = xb;
-  if (ya === yb) {
-    const i = işaret(K, ya * 4 + t);
-    if (xa > xb) { lo = xb; hi = xa; }
-    if (!ilk) { if (K[i] < lo) lo = K[i]; if (K[i + 1] > hi) hi = K[i + 1]; }
-    K[i] = lo; K[i + 1] = hi;
-    return;
-  }
-  const m = bol(xb - xa << 16, yb - ya);
-  let e = (xa << 16) + 32768 + (m >> 1);
-  if (ya < 0) { e -= m * ya; xa = e - m >> 16; ya = 0; ilk = 1; }
-  const j = işaret(K, ya * 4 + t), son = işaret(K, seç(yb < BOY, yb, BOY) * 4 + t);
-  let i = j;
-  lo = K[i]; hi = K[i + 1];
-  if (m >= 0) while (i < son) { q = e >> 16; K[i] = xa; if (q > xa) K[i + 1] = q - 1; else K[i + 1] = xa; xa = q; e += m; i += 4; }
-  else while (i < son) { q = e >> 16; K[i + 1] = xa; if (q < xa) K[i] = q + 1; else K[i] = xa; xa = q; e += m; i += 4; }
-  if (yb < BOY) { K[i] = seç(xa < xb, xa, xb); K[i + 1] = seç(xa < xb, xb, xa); }
-  if (!ilk) { if (lo < K[j]) K[j] = lo; if (hi > K[j + 1]) K[j + 1] = hi; }
-}
 // kip: 0 dış çizgili, 1 çizgisiz, 2 saydam (yalnız mürekkep ekler), 3 dış çizgili + beyaz hale,
 // 4 yalnız iç (üst üste binen yumakların ortak dış çizgisi böyle kalır)
+function zincir(k, u, yön, n, alt) {                     // tepedeki u köşesinden alt satıra inen kenarlar; k: 0 sol, 2 sağ
+  let xa = PX[u], ya = PY[u], lo = xa, hi = xa, p = işaret(K, ya * 4 + k);
+  do {
+    u += yön;
+    if (u === n) u = 0;
+    if (u < 0) u = n - 1;
+    const xb = PX[u], yb = PY[u];
+    if (yb < ya) break;
+    if (yb === ya) { if (xb < lo) lo = xb; if (xb > hi) hi = xb; }
+    else if (yb >= 0) {
+      const m = bol(xb - xa << 16, yb - ya);
+      let e = (xa << 16) + 32768 + (m >> 1), q;
+      if (ya < 0) { e -= m * ya; xa = e - m >> 16; ya = 0; lo = xa; hi = xa; p = işaret(K, k); }
+      let son = p + (yb - ya) * 4;
+      if (yb >= BOY) son = işaret(K, BOY * 4);
+      if (m >= 0) while (p < son) {
+        q = e >> 16;
+        if (q > hi) hi = q - 1;
+        K[p] = lo; K[p + 1] = hi; lo = q; hi = q; e += m; p += 4;
+      } else while (p < son) {
+        q = e >> 16;
+        if (q < lo) lo = q + 1;
+        K[p] = lo; K[p + 1] = hi; lo = q; hi = q; e += m; p += 4;
+      }
+      if (yb >= BOY) return;
+      lo = xb; hi = xb;
+    }
+    xa = xb; ya = yb;
+  } while (ya < alt);
+  K[p] = lo; K[p + 1] = hi;
+}
 export function oyma(des, kip) {
   const n = N;
-  let u = 0, x = PX[0], y = PY[0], alt = y, üst = y, sol = x, sağ = x, i, j;
+  let u = 0, x = PX[0], y = PY[0], alt = y, üst = y, sol = x, sağ = x;
   N = 0;
-  for (i = 1; i < n; i++) {
+  for (let i = 1; i < n; i++) {
     x = PX[i]; y = PY[i];
     if (y < üst) { üst = y; u = i; }
     if (y > alt) alt = y;
@@ -142,63 +147,80 @@ export function oyma(des, kip) {
     if (x > sağ) sağ = x;
   }
   if (alt < 0 || üst >= BOY || sağ < 0 || sol >= EN) return;
-  for (let t = 0; t < 4; t += 2) {
-    let ilk = 1;
-    i = u;
-    do {
-      j = i + 1 - t;
-      if (j === n) j = 0;
-      if (j < 0) j = n - 1;
-      if (PY[j] < PY[i]) break;
-      kenar(t, PX[i], PY[i], PX[j], PY[j], ilk);
-      ilk = 0; i = j;
-    } while (PY[i] < alt);
+  let i = u + 1, j = u - 1;                              // tepenin hangi komşusu solda?
+  if (i === n) i = 0;
+  if (j < 0) j = n - 1;
+  x = PX[u];
+  y = (PX[i] - x) * (PY[j] - üst) - (PX[j] - x) * (PY[i] - üst);
+  if (!y) y = PX[i] - PX[j];
+  i = seç(y > 0, 2, 0);
+  zincir(i, u, 1, n, alt); zincir(2 - i, u, -1, n, alt);
+  const çizgili = kip === 0 || kip > 2, taş = sol < 0 || sağ >= EN, tn = des & 7, doku = tn > 0 && tn < 7;
+  const ex = TA[des], ey = TB[des], h = işaret(T, des << 6);
+  let son = alt, p = seç(tn, 0, -1);                     // p: desenin kâğıt kalan noktaları
+  y = üst;
+  if (çizgili) {                                         // ilk ve son satırın içi yoktur
+    if (y >= 0) K[y * 4 + 1] = 9999;
+    if (son < BOY) K[son * 4 + 1] = 9999;
   }
-  const taş = sol < 0 || sağ >= EN, tn = des & 7, doku = tn > 0 && tn < 7, cz = kip === 0 || kip > 2;
-  const ex = TA[des], ey = TB[des], h = işaret(T, des << 6), son = seç(alt < BOY, alt, BOY - 1);
-  y = seç(üst < 0, 0, üst);
-  let l = işaret(K, y * 4), r = l + 2, f = ey * y, p = seç(tn, -1, 0), s = işaret(E, y * SATIR);
-  const o = işaret(K, (y + son >> 1) * 4);
-  if (K[o] + K[o + 1] > K[o + 2] + K[o + 3]) { r = l; l = r + 2; }
-  if (kip === 3) ağart(üst - 1, K[l], K[r + 1]);
-  for (; y <= son; y++) {
-    let a = K[l], d = K[r + 1], b = a, c = d;
-    if (cz) { b = K[l + 1] + 1; c = K[r] - 1; if (y === üst || y === alt) c = -1; }
+  if (y < 0) y = 0;
+  if (son >= BOY) son = BOY - 1;
+  let l = işaret(K, (y - 1) * 4), s = işaret(E, (y - 1) * SATIR), f = ey * (y - 1);
+  for (let i = y; i <= son; i++) {
+    f = f + ey | 0; l += 4; s += SATIR;
+    let a = K[l], d = K[l + 3], b = a, c = d;
+    if (çizgili) { b = K[l + 1] + 1; c = K[l + 2] - 1; }
     if (taş) { if (a < 0) a = 0; if (b < 0) b = 0; if (c >= EN) c = EN - 1; if (d >= EN) d = EN - 1; }
-    if (a <= d) {
-      const w = a >> 5;
-      if (w === d >> 5) {                                // tek sözcük: içi, çizgisi ve halesi bir yazmada
-        let m = -1 << a & -1 >>> ~d, q = m;
-        if (cz) { q = 0; if (b <= c) q = -1 << b & -1 >>> ~c; }
-        if (doku) p = T[h + (f + ex * w >> 10 & 63)];
-        if (kip === 2) E[s + w] |= p & m;
-        else {
-          if (kip === 4) m = q;
-          q = p & q | m & ~q;
-          if (kip === 3) m |= m << 1 | m >>> 1;
-          E[s + w] = E[s + w] & ~m | q;
-        }
-      } else {
-        if (kip === 3) ağart(y, a - 1, d + 1);
-        if (b <= c) {
-          let m = -1 << b, g = f + ex * (b >> 5) | 0;
-          const z = c >> 5;
-          for (let k = b >> 5; k <= z; k++) {
-            if (k === z) m &= -1 >>> ~c;
-            if (doku) p = T[h + (g >> 10 & 63)];
-            if (kip === 2) E[s + k] |= p & m; else E[s + k] = E[s + k] & ~m | p & m;
-            m = -1; g += ex;
+    if (a > d) continue;
+    const w = a >> 5;
+    if (w === d >> 5) {                                  // tek sözcük: içi ve çizgisi bir yazmada
+      let m = (2 << d) - (1 << a) | 0, q = m;
+      if (çizgili) {
+        q = 0;
+        if (b <= c) q = (2 << c) - (1 << b) | 0;
+        if (kip === 4) m = q;
+        if (kip === 3) E[s + w] &= ~(m << 1 | m >>> 1);
+      }
+      if (doku) p = T[h + (f + ex * w >> 10 & 63)];
+      if (kip === 2) E[s + w] |= m & ~p; else E[s + w] = (E[s + w] | m) ^ q & p;
+    } else {
+      if (kip === 3) {                                   // hale: iki yanda birer nokta kâğıt
+        if (a > 0) E[s + (a - 1 >> 5)] &= ~(1 << a - 1);
+        E[s + (d + 1 >> 5)] &= ~(1 << d + 1);
+      }
+      if (çizgili) {
+        if (kip !== 4) {
+          if (b > c) koşu(i, a, d, -1);
+          else if (b - a + d - c > 9) { koşu(i, a, b - 1, -1); koşu(i, c + 1, d, -1); }
+          else {
+            for (let x = a; x < b; x++) E[s + (x >> 5)] |= 1 << x;
+            for (let x = d; x > c; x--) E[s + (x >> 5)] |= 1 << x;
           }
-          if (cz && kip !== 4) { koşu(y, a, b - 1, -1); koşu(y, c + 1, d, -1); }
-        } else if (kip !== 4) koşu(y, a, d, -1);
+        }
+        a = b; d = c;
+      }
+      if (a <= d) {                                      // önce ara sözcükler, sonra iki uç
+        const z = d >> 5;
+        let k = a >> 5, m = -1 << a, g = f + ex * k | 0, t = 0;
+        if (kip === 2) t = -1;
+        if (doku) for (let j = k + 1; j < z; j++) { g = g + ex | 0; E[s + j] = E[s + j] & t | ~T[h + (g >> 10 & 63)]; }
+        else boyaSöz(E, s + k + 1, ~p, z - k - 1);
+        for (;;) {
+          if (k === z) m &= (2 << d) - 1;
+          if (doku) p = T[h + (f + ex * k >> 10 & 63)];
+          if (kip === 2) E[s + k] |= m & ~p; else E[s + k] = (E[s + k] | m) ^ m & p;
+          if (k === z) break;
+          k = z; m = -1;
+        }
       }
     }
-    f = f + ey | 0; l += 4; r += 4; s += SATIR;
   }
 }
 const CK = new Int32Array(25), SK = new Int32Array(25);  // 24'te bir turluk kosinüs, sinüs
+function seyreklik(r) { return seç(r < 6, 3, seç(r < 15, 2, 1)); } // küçük daire az köşeyle çizilir
 function yuvarlak(x, y, a, b, des, kip) {
-  for (; N < 24; N++) { PX[N] = x + (CK[N] * a + 32768 >> 16); PY[N] = y - (SK[N] * b + 32768 >> 16); }
+  const adım = seyreklik(a);
+  for (let i = 0; i < 24; i += adım) { PX[N] = x + (CK[i] * a + 32768 >> 16); PY[N++] = y - (SK[i] * b + 32768 >> 16); }
   oyma(des, kip);
 }
 function kırık(kes) { for (let i = 1; i < N; i++) çizik(PX[i - 1], PY[i - 1], PX[i], PY[i], kes); N = 0; }
@@ -210,28 +232,26 @@ function önden() {                                       // ekrandaki dönüş 
 }
 
 // ================================================================ kamera
-// M: dünya -> kamera (X sağ, Y yukarı, Z ileri). Eğim, gerçek dönme değil mercek kaydırmasıdır;
-// oymacıların yaptığı gibi düşeyler hep koşut kalır.
+// Eğim, gerçek dönme değil mercek kaydırmasıdır: oymacıların yaptığı gibi düşeyler hep koşut kalır.
 export const S = { x: 0, y: 0, z: 0, yön: 0, eğim: 0, yat: 0, odak: 400, cy: 220, zaman: 0 };
-const M = new Int32Array(9), YAKIN = 3 << 16;
+const YAKIN = 3 << 16;
 let Vx = 0, Vy = 0, Vz = 0, Sx = 0, Sy = 0, Ölçek = 0;   // son dönüşüm, izdüşüm, nokta/metre
 let Ys = 0, Yk = 0, Rs = 0, Rk = 0, Açık = 0;            // yön ve yatış sinüsleri; yarım görüş açısı
 let Ufuk = 0, Eğik = 0, Yatay = 0;                       // ufuk satırı, eğimi; ufka koşut tarama yönü
 function kamera() {
   Ys = sn(S.yön); Yk = ks(S.yön); Rs = sn(S.yat); Rk = ks(S.yat);
-  const a = -mf(S.eğim, Ys), b = -mf(S.eğim, Yk);
-  M[0] = mf(Yk, Rk) - mf(a, Rs); M[1] = -mf(Ys, Rk) - mf(b, Rs); M[2] = -Rs;
-  M[3] = mf(a, Rk) + mf(Yk, Rs); M[4] = mf(b, Rk) - mf(Ys, Rs); M[5] = Rk;
   Açık = bol(192 << 16, S.odak);
   Eğik = -bol(Rs << 8, Rk >> 8);
   Ufuk = S.cy + bol((S.eğim >> 4) * S.odak, Rk >> 4);
   Yatay = (1024 - S.yat >> 11 & 15) * 8;
 }
-function dönüş(x, y, z) {
-  x -= S.x; y -= S.y; z -= S.z;
-  Vx = mf(x, M[0]) + mf(y, M[1]) + mf(z, M[2]);
-  Vy = mf(x, M[3]) + mf(y, M[4]) + mf(z, M[5]);
-  Vz = mf(x, Ys) + mf(y, Yk);
+function dönüş(x, y, z) {                                // dünya -> kamera: Vx sağa, Vy yukarı, Vz ileri
+  const s = Ys, k = Yk, t = Rs, u = Rk;
+  x -= S.x; y -= S.y;
+  Vz = mf(x, s) + mf(y, k);
+  x = mf(x, k) - mf(y, s); z -= S.z + mf(S.eğim, Vz);
+  Vx = mf(x, u) - mf(z, t);
+  Vy = mf(x, t) + mf(z, u);
 }
 function izdüş() {
   Ölçek = bol(S.odak << 22, Vz >> 10);
@@ -300,9 +320,10 @@ function yerleş(x, y, z, büyüt) {                        // çok yakınsa 0
   return 1;
 }
 function p2(a, b) {
-  PX[N] = Ox + (mf(a, Rx) + mf(b, Ry) + 32768 >> 16);
-  PY[N] = Oy + (mf(a, Ry) - mf(b, Rx) + 32768 >> 16);
-  N++;
+  const n = N;
+  PX[n] = Ox + (mf(a, Rx) + mf(b, Ry) + 32768 >> 16);
+  PY[n] = Oy + (mf(a, Ry) - mf(b, Rx) + 32768 >> 16);
+  N = n + 1;
 }
 function p3(u, v, b) { p2(mf(u, Fs) + mf(v, Fk), b + mf(mf(u, Fk) - mf(v, Fs), Yas)); }
 function döndür(yön) { Fs = sn(yön); Fk = ks(yön); }
@@ -319,15 +340,17 @@ function ışık(yön) {                                     // dönel gövdeler
 
 // ---------------------------------------------------------------- şekiller (uret/sekiller.py)
 // Art arda çokgenler ve kırık çizgiler: köşe sayısı (+30 çizgisiz, +60 kırık çizgi), tarama, köşeler
-const KALYON = 0, KAYIK = 3, İNSAN = 4, SANCAK = 6, SERVİ = 7, AĞAÇ = 8, MARTI = 9, BEDEN = 10, BAŞ = 11, KORKULUK = 12, ŞERİT = 13, HARF = 14;
+const KAYIK = 3, İNSAN = 4, SANCAK = 6, SERVİ = 7, AĞAÇ = 8, MARTI = 9, BEDEN = 10, BAŞ = 11, KORKULUK = 12, ŞEKİL = 13; // 0 kalyon, 1 kadırga, 2 su kemeri
 const KESİK = [-1, 0x55555555, 0x77777777];
+const ŞEK = new Int32Array(2000), ŞB = new Int32Array(24); // bütün şekiller, sayıya çevrilmiş (-30..60); her birinin başı
 function şekil(no, a, b, uzak) {                         // a, b: yatay ve düşey birim (16.16 m)
-  const s = ŞEKİLLER[no];
-  for (let i = 0; i < s.length;) {
-    let n = rk(s, i), d = rk(s, i + 1), kip = seç(n > 30, 1, 0);
+  let p = işaret(ŞEK, ŞB[no]);
+  const son = işaret(ŞEK, ŞB[no + 1]);
+  while (p < son) {
+    let n = ŞEK[p] + 30, d = ŞEK[p + 1] + 30, kip = seç(n > 30, 1, 0);
     const çizgi = n > 60;
-    n %= 30; i += 2;
-    for (; n > 0; n--) { p2((rk(s, i) - 30) * a, (rk(s, i + 1) - 30) * b); i += 2; }
+    n %= 30; p += 2;
+    for (; n > 0; n--) { p2(ŞEK[p] * a, ŞEK[p + 1] * b); p += 2; }
     if (çizgi) { if (d && uzak) N = 0; else kırık(KESİK[d]); continue; }
     if (uzak) { kip = 1; if ((d & 7) > 2) d = 7; }
     oyma((d >> 3) * 16 + (d & 7), kip);
@@ -337,9 +360,7 @@ function şekil(no, a, b, uzak) {                         // a, b: yatay ve dü�
 // ---------------------------------------------------------------- dönel gövdeler: kubbe, minare, kule
 function halka(r, z, h, i, j, adım) { for (; i <= j; i += adım) p2(mf(CK[i], r), z + mf(SK[i], h)); }
 function kubbe(r, z, h, ton) {                           // r yarıçap, z taban, h yükseklik
-  const k = boy(r), e = mf(r, Yas), y = r * Sağda, g = mf(r, Gx);
-  let adım = 1;
-  if (k < 8) adım = seç(k < 3, 3, 2);
+  const k = boy(r), e = mf(r, Yas), y = r * Sağda, g = mf(r, Gx), adım = seyreklik(k);
   halka(r, z, h, 0, 12, adım);
   if (k < 2) { oyma(7, 1); return; }
   if (boy(e) > 0) halka(r, z, e, 12 + adım, 23, adım);
@@ -354,11 +375,11 @@ function hilal(y, g, z, h, adım, ton) {                  // gölge hilali, ufka
   oyma(Yatay + ton, 2);
 }
 function dilim(r0, z0, r1, z1, ton) {                    // koni ya da silindir: altta r0, üstte r1
-  const k = boy(seç(r0 > r1, r0, r1)), e = mf(r0, Yas), adım = seç(k < 8, 3, seç(k < 20, 2, 1));
+  const k = boy(seç(r0 > r1, r0, r1)), e = mf(r0, Yas), adım = seyreklik(k * 3 >> 2);
   p2(-r1, z1); p2(r1, z1);
   if (k > 2 && boy(e) > 0) for (let i = 24; i >= 12; i -= adım) p2(mf(CK[i], r0), z0 + mf(SK[i], e));
   else { p2(r0, z0); p2(-r0, z0); }
-  if (k < 1 || ton === 7) { oyma(7, seç(k < 1, 1, Kenar)); return; }
+  if (k < 1 || ton === 7) { oyma(7, Kenar); return; }
   oyma(0, Kenar);
   if (k < 2 || !ton) return;
   kuşak(Gx, r0, z0, r1, z1, ton);
@@ -376,9 +397,9 @@ function çubuk(z0, z1, k) {                              // k nokta kalınlığ
   for (let i = 0; i < k; i++) çizik(PX[0] + i, PY[0], PX[1] + i, PY[1], -1);
 }
 function minare(h, şerefe) {
-  let z = mf(h, 14336), r = 117760, i, w = boy(r * 2);
+  let z = mf(h, 14336), r = 117760, w = boy(r * 2);
   const külah = mf(h, 52480);
-  if (w < 3) {                                           // uzakta: bir iki nokta kalınlığında çizgi
+  if (w < 3) {                                           // uzakta: bir iki nokta kalınlığında, beyaz haleli çizgi
     w = seç(w < 2, 1, 2);
     p2(0, h); p2(0, 0);
     PX[2] = PX[1] + w; PY[2] = PY[1]; PX[3] = PX[0] + w; PY[3] = PY[0]; PX[0]--; PX[1]--; N = 4; oyma(0, 1);
@@ -501,21 +522,26 @@ function bas(n, x, y) {                                  // mührü taban noktas
 // kıyı suyunda karaya uzaklıktır (kenarın sekizde biri); açık deniz boşluktur.
 const NX = SÜTUN.length + 1, NY = DİZEK.length + 1, HÜCRE = NX * NY;
 const GX = new Int32Array(NX), GY = new Int32Array(NY);  // ızgara çizgileri (m)
-// düğüm kaydı (20 sözcük): yükseklik, su payı, kıyı işlevi (>0 kara), dönüştürüldüğü kare, kameradaki
+// düğüm kaydı (21 sözcük): yükseklik, su payı, kıyı işlevi (> 0 kara), dönüştürüldüğü kare, kameradaki
 // ve ekrandaki yeri; kuzeydoğusundaki hücrenin tonu, yokuşu, bakışı, ilk yapısı, beş sırasının
-// ilk küçük nesnesi (sonuncunun ardı bir sonraki sayılmaz: NESNESİ + 5), rastgele tohumu
+// ilk küçük nesneleri ile sonuncunun ardı (NESNESİ .. NESNESİ + 5), rastgele tohumu
 const SU = 1, KIYI = 2, KARE = 3, VX = 4, VY = 5, VZ = 6, EX = 7, EY = 8, TONU = 9, YOKUŞ_X = 10, YOKUŞ_Y = 11, YÜZÜ = 12, YAPISI = 13, NESNESİ = 14, TOHUM = 20;
 const YANDA = 21, ÜSTTE = NX * YANDA, DÜĞ = new Int32Array(HÜCRE * YANDA), YOK = -9999;
 // küçük nesne kaydı: x, y, z, tür (0 ev, 1 servi, 2 ağaç, 3 kayık) + rastgele bitler
 const NN = 12000, NES = new Int32Array(NN * 4);
-// adlı yapı kaydı: tür harfi, numara, x, y, z, yön, çevresindeki boşluk, aynı hücredeki sonraki
-const YN = 200, YAP = new Int32Array(YN * 8);
+// adlı yapı kaydı: tür harfi, numara, x, y, z, yön, çevresindeki boşluk, aynı hücredeki sonraki,
+// asıldığı hücre
+const YN = 200, YAP = new Int32Array(YN * 10);
 const Sx_ = new Int32Array(24), Sy_ = new Int32Array(24); // semtlerin yeri
 export const SICAKLIK = 20, SICAKLAR = new Int32Array(SICAKLIK); // sıcak hava: x, y, yarıçap (m), güç (1/4 m/s)
-let Nn = 0, Yn = 0, Zf = 0;
+let Nn = 0, Yn = 0, Zf = 0, Gi = 0, Gj = 0;
 function kon(s, i) { return (rk(s, i) * 91 + rk(s, i + 1) - 4140) * 2; }
-function ara(g, n, x) { let i = 0; while (i < n - 2 && g[i + 1] <= x) i++; return i; }
-export function zemin(x, y) { return zeminde(x, y, ara(GX, NX, x), ara(GY, NY, y)); }
+function ara(g, x, i) {                                  // x hangi aralıkta? aramaya i'den başla: komşular hep yakındır
+  while (g[i] > x) i--;
+  while (g[i + 1] <= x) i++;
+  return i;
+}
+export function zemin(x, y) { Gi = ara(GX, x, Gi); Gj = ara(GY, y, Gj); return zeminde(x, y, Gi, Gj); }
 function zeminde(x, y, i, j) {                           // (m) -> yükseklik (16.16); Zf: kıyı işlevi
   const u = bol(x - GX[i] << 16, GX[i + 1] - GX[i]), v = bol(y - GY[j] << 16, GY[j + 1] - GY[j]);
   const a = işaret(DÜĞ, (j * NX + i) * YANDA), c = a + ÜSTTE + YANDA;
@@ -527,8 +553,9 @@ function zeminde(x, y, i, j) {                           // (m) -> yükseklik (1
 export function kara() { return Zf > 0; }                // son zemin() sorgusu karada mıydı?
 function yakın(x, y, r) { return x < r && x > -r && y < r && y > -r && x * x + y * y < r * r; }
 function yapıEkle(tür, no, x, y, yön, boşluk) {
-  const p = işaret(YAP, Yn++ * 8);
+  const p = işaret(YAP, Yn++ * 10);
   YAP[p] = tür; YAP[p + 1] = no; YAP[p + 2] = x << 16; YAP[p + 3] = y << 16; YAP[p + 4] = zemin(x, y); YAP[p + 5] = yön; YAP[p + 6] = boşluk;
+  YAP[p + 8] = Gi; YAP[p + 9] = Gj;
   if (Zf < 0) YAP[p + 4] = 0;
 }
 const CAMİ = 67, KULE = 75, GEMİ = 71, SUR = 83, MEYDAN = 68; // tür harfleri: C K G S D
@@ -536,6 +563,12 @@ export function dünyaKur() {
   let i, j, k, h, t, x, y, z;
   for (i = 0; i < 25; i++) { CK[i] = ks(bol(i << 16, 24)); SK[i] = sn(bol(i << 16, 24)); }
   tarama();
+  k = 0;
+  for (i = 0; i < ŞEKİL; i++) {
+    ŞB[i] = k;
+    for (j = 0; j < ŞEKİLLER[i].length; j++) { ŞEK[k] = rk(ŞEKİLLER[i], j) - 30; k++; }
+  }
+  ŞB[i] = k;
   GX[0] = GY[0] = -15500;
   for (i = 1; i < NX; i++) GX[i] = GX[i - 1] + rk(SÜTUN, i - 1) * 50;
   for (j = 1; j < NY; j++) GY[j] = GY[j - 1] + rk(DİZEK, j - 1) * 50;
@@ -544,7 +577,7 @@ export function dünyaKur() {
     k = 0;
     while (ALFABE.charCodeAt(k) !== t) k++;
     const a = işaret(DÜĞ, h * YANDA);
-    DÜĞ[a + TOHUM] = h * 7919;
+    DÜĞ[a + TOHUM] = h * 7919; DÜĞ[a + YAPISI] = -1;
     if (k > 7) { k -= 7; DÜĞ[a] = seç(k > 24, k * 16 - 288, k * 4) * DAĞ; DÜĞ[a + KIYI] = 65536; }
     else { if (!k) k = 8; DÜĞ[a + SU] = k; DÜĞ[a + KIYI] = seç(k === 8, -1 << 19, -bol(k << 16, 8 - k)); }
   }
@@ -586,7 +619,7 @@ export function dünyaKur() {
       if (h < SEMTLER.length) { ev = rk(SEMTLER, h + 5) * 2; ağaç = rk(SEMTLER, h + 6) * 2; }
       if (r < ev) t = 0; else if ((q >>> 20 & 15) < ağaç) t = seç(q >>> 24 & 3, 1, 2);
       if (t >= 0) for (h = 0; h < Yn; h++) {
-        const p = işaret(YAP, h * 8);
+        const p = işaret(YAP, h * 10);
         if (yakın(x - (YAP[p + 2] >> 16), y - (YAP[p + 3] >> 16), YAP[p + 6])) t = -1;
       }
     } else if (Zf < -20000 && w < 400 && v < 400 && !r) { t = 3; z = 0; }
@@ -614,7 +647,7 @@ function bulutlar() {                                    // bulutları bir kez �
       halka(r - 2 << 16, 0, r - 2 << 16, 13 + (i & 1), 23, 1); oyma(3, 2);
       if (i & 1) { halka(r - 8 << 16, 0, r - 8 << 16, 4, 9, 1); kırık(-1); }
     }
-    for (i = 62; i < BH; i++) if (k) koşu(i, 0, 223, -1); else ağart(i, 0, 223);
+    for (i = 62; i < BH; i++) boyaSöz(E, işaret(E, i * SATIR), -k, 7);
     for (i = 0; i < BH * BW; i++) {
       g = (n * BH * BW + i) * 2; h = E[bol(i, BW) * SATIR + i % BW];
       if (k) Bulut[g] = ~(Bulut[g + 1] ^ h); else Bulut[g + 1] = h;
@@ -639,15 +672,7 @@ function ufki(y, a, b) {                                 // ufka koşut çizgi; 
   if (a < 0) a = 0;
   if (b >= EN) b = EN - 1;
   y += Eğik * (a - 180);
-  if (!Eğik) { koşu(y >> 16, a, b, -1); return; }
-  const m = mutlak(Eğik);
-  while (a <= b) {                                       // satır satır koşular
-    let n = bol(seç(Eğik > 0, 65536 - (y & 65535), (y & 65535) + 1) + m - 1, m);
-    if (n < 1) n = 1;
-    if (a + n > b) n = b - a + 1;
-    koşu(y >> 16, a, a + n - 1, -1);
-    y += Eğik * n; a += n;
-  }
+  if (a <= b) çizik(a, y >> 16, b, y + Eğik * (b - a) >> 16, -1);
 }
 function yönden(a) { return ((a << 16 >> 16) * S.odak >> 8) * 402 >> 14; } // yön farkı -> yatay nokta
 let Gün = 0;                                             // güneşin sütunu
@@ -661,10 +686,7 @@ function gök() {
     g = seç(e < 260, 300 - e >> 1, 20 - (e >> 5));
     if (g < 5) g = 5;
     a = seç(e < 260, 240, 190 + (h & 63));
-    for (x = -((kay + k * 31 + (h >> 8 & 31)) % a + a) % a; x < EN; x += a) {
-      ufki(y, x, x + a - g);
-      if (e > 390 && k & 1) ufki(y + 65536, x + 8, x + a - g - 30);
-    }
+    for (x = -((kay + k * 31 + (h >> 8 & 31)) % a + a) % a; x < EN; x += a) ufki(y, x, x + a - g);
     e += seç(e < 160, 11, seç(e < 300, 9, seç(e < 400, 7, 6)));
   }
   a = GÜN - S.yön << 16 >> 16;
@@ -718,7 +740,9 @@ function su() {
       const g = SG[k];
       if (!g) continue;
       const x = ((SUX[k] << b) + dx & m) - uz, y = ((SUY[k] << b) + dy & m) - uz, z = mf(x, Ys) + mf(y, Yk);
-      if (z < uz >> 2 || z > uz || mutlak(mf(x, Yk) - mf(y, Ys)) > mf(z, Açık)) continue;
+      if (z < uz >> 2 || z > uz) continue;
+      const v = mf(x, Yk) - mf(y, Ys), w = mf(z, Açık);
+      if (v > w || v < -w) continue;
       dönüş(S.x + x, S.y + y, 0); izdüş();
       if (Sy >= BOY) continue;
       let r = mf(mf(Ölçek, 2 + g * 2 + (k & 3) << b + 7), 44000 + (sn(S.zaman * 300 + k * 5309) >> 2)) >> 16;
@@ -755,8 +779,8 @@ function uçKöşe(a, b) {                                  // a-b kenarının k
   if (!DÜĞ[a + SU]) köşed(a);
   if (!DÜĞ[a + SU] === !DÜĞ[b + SU]) return;
   const w = seç(DÜĞ[a + SU], a, b), l = seç(DÜĞ[a + SU], b, a), t = DÜĞ[w + SU] << 13, h = DÜĞ[l];
-  Vx = DÜĞ[w + VX] + mf(DÜĞ[l + VX] - mf(h, M[2]) - DÜĞ[w + VX], t);
-  Vy = DÜĞ[w + VY] + mf(DÜĞ[l + VY] - mf(h, M[5]) - DÜĞ[w + VY], t);
+  Vx = DÜĞ[w + VX] + mf(DÜĞ[l + VX] + mf(h, Rs) - DÜĞ[w + VX], t);
+  Vy = DÜĞ[w + VY] + mf(DÜĞ[l + VY] - mf(h, Rk) - DÜĞ[w + VY], t);
   Vz = DÜĞ[w + VZ] + mf(DÜĞ[l + VZ] - DÜĞ[w + VZ], t);
   köşek(Vx, Vy, Vz);
   if (görünür()) { izdüş(); Kıyı[Kn] = Sx; Kıyı[Kn + 1] = Sy; Kn += 2; }
@@ -805,8 +829,9 @@ function hücre(i, j, ci, cj, a) {
   if (uz > 2600 && t) t--;
   if (uz > 5200) des = Yatay + seç(t, 2, 1);             // uzak dağlar: açık, ufka koşut çizgiler
   else if (t) {                                          // yamaç taraması: çizgiler iniş yönünde
-    const x = DÜĞ[a + YOKUŞ_X], v = DÜĞ[a + YOKUŞ_Y], z = mf(x, x) + mf(v, v);
-    des = yönü(mf(x, M[0]) + mf(v, M[1]) + mf(z, M[2]), mf(x, M[3]) + mf(v, M[4]) + mf(z, M[5])) * 8 + t;
+    const x = DÜĞ[a + YOKUŞ_X], v = DÜĞ[a + YOKUŞ_Y];
+    dönüş(S.x + x, S.y + v, S.z + mf(x, x) + mf(v, v));
+    des = yönü(Vx, Vy) * 8 + t;
   }
   if (s) { üçgen(a, b, c, des); üçgen(a, c, d, des); return; }
   if (DÜĞ[a + EX] === YOK || DÜĞ[b + EX] === YOK || DÜĞ[c + EX] === YOK || DÜĞ[d + EX] === YOK) {
@@ -886,7 +911,7 @@ function kule(n) {                                       // dönel gövde: (yar�
   }
 }
 function sur(p) {                                        // bu noktadan sonrakine mazgallı duvar, başında burç
-  const h = 20 << 16, x = YAP[p + 2], y = YAP[p + 3], z = YAP[p + 4], u = YAP[p + 10], v = YAP[p + 11], w = YAP[p + 12];
+  const h = 20 << 16, x = YAP[p + 2], y = YAP[p + 3], z = YAP[p + 4], u = YAP[p + 12], v = YAP[p + 13], w = YAP[p + 14];
   köşe(x, y, z + h); köşe(u, v, w + h); köşe(u, v, w); köşe(x, y, z);
   yüz(Yatay + 65 & 127, 0);
   const xa = PX[0], ya = PY[0], xb = PX[1], yb = PY[1];
@@ -936,11 +961,15 @@ function duman(x, y, q, b) {                             // baca dumanı lodosla
 function küçük(p) {                                      // ev, servi, ağaç, kayık
   let x = NES[p] - S.x, y = NES[p + 1] - S.y, z = mf(x, Ys) + mf(y, Yk);
   const yer = NES[p + 2], b = NES[p + 3], t = b & 15;
-  if (z < 10 << 16 || z > 2400 << 16 && b & 64 || mutlak(mf(x, Yk) - mf(y, Ys)) > mf(z, Açık) + (24 << 16)) return;
-  dönüş(NES[p], NES[p + 1], yer); izdüş();
-  if (Sy < 0 || Sy > BOY + 80) return;
-  x = Sx; y = Sy;
-  const q = mf(Ölçek, EVLER), k = q * seç(t, 27, 15) >> 16;
+  if (z < 10 << 16 || z > 2400 << 16 && b & 64) return;
+  x = mf(x, Yk) - mf(y, Ys); y = mf(z, Açık) + (24 << 16);
+  if (x > y || x < -y) return;
+  Ölçek = bol(S.odak << 22, z >> 10);                    // dönüş ile izdüşün kısa yolu
+  x = mf(x, Ölçek); y = mf(yer - S.z - mf(S.eğim, z), Ölçek);
+  const sx = 180 + (mf(x, Rk) - mf(y, Rs) + 32768 >> 16);
+  y = S.cy - (mf(x, Rs) + mf(y, Rk) + 32768 >> 16); x = sx;
+  if (y < 0 || y > BOY + 80) return;
+  const q = mf(Ölçek, EVLER), k = q * (15 + (t > 0 ? 1 : 0) * 12) >> 16;
   let e = bol(S.z - yer, z >> 16);
   if (e > 46000) e = 46000;
   if (t === 3) {
@@ -952,7 +981,7 @@ function küçük(p) {                                      // ev, servi, ağaç
     if (t) bitki(t, b >> 8); else ev((b >> 4 << 12) - S.yön, b >> 8);
   } else if (k > 2) {
     if (t) bas(632 + t * 40 + (k - 3) * 2 + (b >> 5 & 1), x, y);
-    else bas(Boyu[k] * 48 + seç(e < 7000, 0, seç(e < 17000, 16, 32)) + ((b >> 4 << 12) - S.yön + 2048 >> 12 & 15), x, y);
+    else bas(Boyu[k] * 48 + ((e > 6999 ? 1 : 0) + (e > 16999 ? 1 : 0)) * 16 + ((b >> 4 << 12) - S.yön + 2048 >> 12 & 15), x, y);
   } else if (!t) koşu(y - 1, x - 1, x + (b >> 7 & 1), -1);
   if (!t && (b >> 12 & 31) === 5 && q > 24000) duman(x, y - (q * 9 >> 16), q, b);
 }
@@ -970,17 +999,19 @@ function martılar() {                                    // yükselen havanın 
   for (let i = 0; i < SICAKLIK; i += 4) for (let k = 0; k < 4; k++) {
     const h = karma(i + k * 7), t = S.zaman * (90 + (h & 31)) + (h >> 8), r = SICAKLAR[i + 2] * (4 + k) >> 3;
     if (!yerleş((SICAKLAR[i] << 16) + sn(t) * r, (SICAKLAR[i + 1] << 16) + ks(t) * r, 90 + k * 28 + (h >> 4 & 15) << 16, 65536)) continue;
-    if (Os < 30000) Os = 30000;                          // uzakta da seçilsinler
+    if (Os < 80000) Os = 80000;                          // uzakta da seçilsinler
     kur(Ox, Oy, Os, 0); şekil(MARTI, 9000, 7000 + (sn(S.zaman * 1500 + h) >> 3), 0);
   }
 }
 function hepsi(a, k) {                                   // k = 1: hücredeki küçük nesneleri çiz, 0: sıraya kat
+  if (DÜĞ[a + NESNESİ] === DÜĞ[a + NESNESİ + 5]) return;
   for (let s = 0; s < 5; s++) {
     const n = a + NESNESİ + seç(Yk > 0, 4 - s, s), i = DÜĞ[n], j = DÜĞ[n + 1];
-    let p = işaret(NES, seç(Ys > 0, j - 1, i) * 4);
+    let p = işaret(NES, i * 4), t = 4;
+    if (Ys > 0) { p = işaret(NES, j * 4 - 4); t = -4; }
     for (let m = i; m < j; m++) {
       if (k) küçük(p); else sırala(mf(NES[p] - S.x, Ys) + mf(NES[p + 1] - S.y, Yk), p);
-      if (Ys > 0) p -= 4; else p += 4;
+      p += t;
     }
   }
 }
@@ -988,27 +1019,38 @@ export function sahne() {                                // görünen her şeyi 
   let a, b, i, j, k, m, p;
   KareNo++;
   kamera(); gök(); su();
-  const x = S.x >> 16, y = S.y >> 16, ci = ara(GX, NX, x), cj = ara(GY, NY, y);
-  for (i = 0; i < HÜCRE; i++) { const h = işaret(DÜĞ, i * YANDA); DÜĞ[h + YAPISI] = -1; }
+  for (b = 0; b < Yn; b++) {                             // geçen karenin asılı yapılarını indir
+    p = işaret(YAP, b * 10);
+    const h = işaret(DÜĞ, (YAP[p + 9] * NX + YAP[p + 8]) * YANDA);
+    DÜĞ[h + YAPISI] = -1;
+  }
+  const x = S.x >> 16, y = S.y >> 16;
   for (b = 0; b < Yn; b++) {                             // yapıyı kameraya yakın kenarının hücresine as
-    p = işaret(YAP, b * 8);
+    p = işaret(YAP, b * 10);
     const kx = YAP[p + 2] >> 16, ky = YAP[p + 3] >> 16, dx = x - kx, dy = y - ky;
     a = mutlak(dx); k = mutlak(dy);
-    k = seç(a > k, a + (k >> 1), k + (a >> 1)) + 1; m = YAP[p + 6];
+    k += a + 1; m = YAP[p + 6];
     if (m > k) m = k;
-    i = ara(GX, NX, kx + bol(dx * m, k)); j = ara(GY, NY, ky + bol(dy * m, k));
+    i = ara(GX, kx + bol(dx * m, k), YAP[p + 8]); j = ara(GY, ky + bol(dy * m, k), YAP[p + 9]);
     const h = işaret(DÜĞ, (j * NX + i) * YANDA);
-    YAP[p + 7] = DÜĞ[h + YAPISI]; DÜĞ[h + YAPISI] = p;
+    YAP[p + 8] = i; YAP[p + 9] = j; YAP[p + 7] = DÜĞ[h + YAPISI]; DÜĞ[h + YAPISI] = p;
   }
+  Gi = ara(GX, x, Gi); Gj = ara(GY, y, Gj);
+  const ci = Gi, cj = Gj;
   for (j = 0; j < NY - 1; j++) { a = (GY[j] + GY[j + 1] << 15) - S.y; RA[j] = mf(a, Yk); RB[j] = mf(a, Ys); }
   for (m = 0; m < NX - 1; m++) {                         // uzaktan yakına: sütunlar, sonra satırlar
     i = seç(m < ci, m, NX - 2 - m + ci);
     k = (GX[i] + GX[i + 1] << 15) - S.x;
     const za = mf(k, Ys), xa = mf(k, Yk), ra = (GX[i + 1] - GX[i] << 15) + (60 << 16);
     for (b = 0; b < NY - 1; b++) {
-      j = seç(b < cj, b, NY - 2 - b + cj);
+      j = b;
+      if (b >= cj) j = NY - 2 - b + cj;
       const z = za + RA[j], r = ra + (GY[j + 1] - GY[j] << 15);
-      if (z < -r || mutlak(xa - RB[j]) > seç(z > 0, mf(z, Açık), 0) + r) continue;
+      if (z < -r) continue;
+      let u = xa - RB[j], v = r;
+      if (u < 0) u = -u;
+      if (z > 0) v += mf(z, Açık);
+      if (u > v) continue;
       const h = işaret(DÜĞ, (j * NX + i) * YANDA);
       hücre(i, j, ci, cj, h);
       if (z > 5600 << 16) continue;
@@ -1066,8 +1108,8 @@ export function hezarfen() {
   for (let s = -1; s < 2; s += 2) {
     sıra(s, 8, 470, 767, 14500, -1500, 100000, 128000, 9500, 4, 3); // uç telekleri: koyu, parmak parmak
     sıra(s, 9, 20, 480, 17200, 15000, 84000, 104000, 10500, 3, 3);  // kol telekleri
-    sıra(s, 11, 30, 740, 17400, 5200, 52000, 62000, 10500, 1, 0);   // büyük örtü tüyleri
-    sıra(s, 11, 10, 700, 17000, 8000, 25000, 30000, 9500, 0, 0);    // küçük örtü tüyleri
+    sıra(s, 9, 30, 740, 17400, 5200, 52000, 62000, 12500, 1, 0);   // büyük örtü tüyleri
+    sıra(s, 8, 10, 700, 17000, 8000, 25000, 30000, 12500, 0, 0);    // küçük örtü tüyleri
     for (let i = 0; i < 6; i++) {                        // ön kiriş; üstünde beyaz bir ışık çizgisi
       const u = (i % 3) << 8, g = i < 3;
       kiriş(s, u, seç(g, 8000, 3500)); kiriş(s, u + 255, seç(g, 8000, 3500)); kiriş(s, u + 255, seç(g, 0, seç(i > 4, 1000, -5000))); kiriş(s, u, seç(g, 0, -5000));
@@ -1085,17 +1127,9 @@ export function hezarfen() {
   şekil(BAŞ, 2048, -2400, 0);
 }
 
-// ================================================================ kapak: korkuluk, başlık
-function düz(x, y, s) { Ox = x; Oy = y; Rx = s; Ry = 0; } // ekran çerçevesi: s nokta / birim
-export function korkuluk(y) { düz(180, y, 65536); şekil(KORKULUK, 6 << 16, -65536, 0); }
-export function başlık(y) {
-  düz(180, y, 65536); şekil(ŞERİT, 6 << 16, -81920, 0);
-  let x = 38;
-  for (let i = 0; i < 8; i++) {                          // H E Z A R F E N
-    düz(x, y + 6 + bol((x - 164) * (x - 164), 1600), 53248);
-    şekil(HARF + seç(i > 5, seç(i > 6, 6, 1), i), 65536, -65536, 0);
-    x += seç(i === 5, 31, seç(i === 1 || i === 6, 34, 37));
-  }
+export function korkuluk(y) {                            // kule şerefesinin korkuluğu; y: üst kenarının satırı
+  Ox = 180; Oy = y; Rx = 65536; Ry = 0;
+  şekil(KORKULUK, 6 << 16, -65536, 0);
 }
 
 // ---- sınama için içeriye kapılar

@@ -41,7 +41,7 @@ const dolap = new Dolap(), ses = new Ses(bul('#hoparlör-işçisi').textContent)
 const okumaMetni = bul('#okuma-işçisi').textContent;
 let kapak = null, sonGörüntü = null;
 
-const okuma = new Okuma(bul('#okuma'), okumaMetni, [[gömülü.biçim.m, gömülü.biçim.n], [12, 16]]);
+const okuma = new Okuma(bul('#okuma'), okumaMetni, gömülü.biçim);
 const matbaa = new Matbaa(bul('#baskı'), { kapanınca: () => makine.odaklan() });
 const makine = new MakineSayfası(bul('#makine'), {
   wasm: baytlar(gömülü.wasm), ses, dolap,

@@ -32,6 +32,11 @@ export class Kamera {
     this.ışıklı = !!y.torch;
     if (y.focusMode?.includes('continuous')) this.iz.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
     this.fotoğrafçı = typeof ImageCapture === 'function' ? new ImageCapture(this.iz) : null;
+    // Fotoğraf çekilemeyecekse görüntünün kendisi olabildiğince ayrıntılı olsun.
+    const { width: w, height: h } = y;
+    if (!this.fotoğrafçı && w?.max * h?.max > 9e6) {
+      await this.iz.applyConstraints({ width: { ideal: Math.min(4096, w.max) }, height: { ideal: Math.min(4096, h.max) }, frameRate: { ideal: 30, min: 15 } }).catch(() => {});
+    }
     this.video.srcObject = akış;
     await this.video.play().catch(() => {});
     if (!this.video.videoWidth) await new Promise((r) => this.video.addEventListener('loadeddata', r, { once: true }));

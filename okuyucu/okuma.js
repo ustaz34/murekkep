@@ -9,18 +9,34 @@ import { Kamera, resimAl, dosyadanAl } from './kamera.js';
 import { izdüşüm, uygula, dikdörtgen, matris } from './izdusum.js';
 import { sözcük, sayı } from './diller.js';
 import { hareketAz, renkler } from './olcu.js';
+import { KÂĞIT_ENİ, KÂĞIT_BOYU, yaprakYeri } from './kagit.js';
 
-const YETER_GÖZE = 2;          // göze başına bundan az piksel varsa okumaya değmez
+const YETER_GÖZE = 1.9;        // göze başına bundan az piksel varsa okumaya değmez
+const RAHAT_GÖZE = 2.15;       // bundan çoksa hızlı okuyuş yeter
 const UNUTMA = 700;            // görünmeyen yaprağın çerçevesi bu kadar ms sonra silinir
 const KÂĞIT = '#f7f2e7';       // fotoğraf kâğıdın karasında da ak kâğıtlı gösterilir
 const ARAMA_ALANI = 2.6e6;     // yaprakların arandığı karenin pikselleri; uzaktaki gözler de seçilsin
 const İZLEME_GÖZESİ = 1.4;     // bulunmuş yaprakları izlerken göze başına bu kadar piksel yeter
 
+// Faresi olana, fotoğrafı sayfaya sürükleyebileceği bu sözlerle birlikte söylenir.
+const SÜRÜKLE = new Set(['okuma.kameraYok', 'okuma.güvensiz', 'okuma.izinYok']);
+
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 const orta = (k) => ({ x: (k[0].x + k[1].x + k[2].x + k[3].x) / 4, y: (k[0].y + k[1].y + k[2].y + k[3].y) / 4 });
 const uzaklık = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const kenar = (k) => (uzaklık(k[0], k[1]) + uzaklık(k[1], k[2])) / 2;
+const yaz = (r) => `rgb(${r.r} ${r.g} ${r.b})`;
 const karıştır = (i) => (Math.imul(i ^ i >>> 7, 0x9e3779b1) >>> 16) / 65536;     // sıraya bağlı, rastgele görünen 0 … 1
+
+// Okunmuş bir yaprağı küçük boyda, iki renkle boyar: n, "en" noktalık satırların dizisi.
+function yaprağıBoya(n, en, { x0, y0, w, h }, küçük, oran, siyah) {
+  if (oran > 0) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y0 + y) * en + x0 + x;
+    if (karıştır(i) >= oran) continue;
+    const v = küçük ? küçük.koyu[Math.floor(y * küçük.boy / h) * küçük.en + Math.floor(x * küçük.en / w)] : 128;
+    if (v * 0.75 + 40 > 255 * karıştır(i * 7 + 3)) n[i] = siyah;
+  }
+}
 
 // Bir yaprağın, fotoğrafın üstüne serilen mürekkebi
 class Örtü {
@@ -75,11 +91,11 @@ class Örtü {
 }
 
 export class Okuma {
-  // boylar: beklenen yaprak boyları [[m, n], …]; başka boydakiler de okunur
-  constructor(kap, işçiMetni, boylar) {
+  // biçim: kâğıdın düzeni (kagit.js); boylar'daki yapraklar beklenir, başka boydakiler de okunur
+  constructor(kap, işçiMetni, biçim) {
     const bul = (s) => kap.querySelector(s);
     Object.assign(this, {
-      kap, boylar, vizör: bul('.vizör'), video: bul('video'), foto: bul('.foto'), yaprakKabı: bul('.yapraklar'),
+      kap, biçim, boylar: biçim.boylar, vizör: bul('.vizör'), video: bul('video'), foto: bul('.foto'), yaprakKabı: bul('.yapraklar'),
       çizgiler: bul('.çizgiler'), özet: bul('.özet'), söz: bul('.söz'), dosya: bul('label input'), telefon: bul('.telefon'),
       izci: new İşçi(işçiMetni), çözücü: new İşçi(işçiMetni), kamera: new Kamera(bul('video')),
     });
@@ -95,6 +111,12 @@ export class Okuma {
     this.dokunmatik = matchMedia('(pointer: coarse)').matches;
     for (const d of [this.dosya, this.telefon]) d.addEventListener('change', () => { this.dosyalar([...d.files]); d.value = ''; });
     addEventListener('resize', () => { if (!kap.hidden) { this.#ölçüAl(); this.#tazele(); } });
+    // Telefon yan çevrilince görüntünün eni boyu değişir.
+    this.video.addEventListener('resize', () => {
+      if (!this.kaynak?.canlı || !this.kamera.açık) return;
+      Object.assign(this.kaynak, { en: this.kamera.en, boy: this.kamera.boy });
+      this.#ölçüAl();
+    });
     document.addEventListener('visibilitychange', () => { if (this.açık && this.kamera.açık && !document.hidden) this.video.play().catch(() => {}); });
   }
 
@@ -136,6 +158,8 @@ export class Okuma {
       düğmeler.çek.hidden = düğmeler.ışık.hidden = true;
       düğmeler.kamera.hidden = e.message === 'kameraYok' || e.message === 'güvensiz';
       this.#de(`okuma.${e.message}`);
+      this.#ölçüAl();
+      this.#tazele();
       return;
     }
     if (!this.açık || this.bitiyor) { kamera.kapat(); return; }
@@ -157,7 +181,7 @@ export class Okuma {
   async #izle() {
     const kaynak = this.kaynak;
     let baştan = true, arasın = true;
-    this.göze = 0;
+    this.göze = this.gözSayısı = this.gözAnı = 0;
     while (this.açık && this.kaynak === kaynak && !this.bitiyor) {
       const t = performance.now();
       if (document.hidden) { await bekle(300); continue; }
@@ -173,7 +197,8 @@ export class Okuma {
   }
 
   #izlendi({ dörtlüler, gözSayısı, göze }, oran, t) {
-    this.gözSayısı = gözSayısı;
+    // Bütün kareye bakılmayan karelerde az göz sayılır: son görülen çokluk bir süre geçerlidir.
+    if (gözSayısı >= this.gözSayısı || t - this.gözAnı > 1500) Object.assign(this, { gözSayısı, gözAnı: t });
     this.göze = göze * oran;
     let kayma = 0, sayılan = 0;
     for (const d of dörtlüler) {
@@ -185,10 +210,11 @@ export class Okuma {
         // Yön bilinmez: izcinin köşe sırası, bilinen sıraya en yakın dönüşle hizalanır.
         ç.köşeler = hizala(köşeler, ç.köşeler);
         ç.an = t;
-      } else this.çerçeveler.push({ köşeler, m: d.m, n: d.n, an: t });
+        ç.kaçan = 0;
+      } else this.çerçeveler.push({ köşeler, m: d.m, n: d.n, an: t, kaçan: 0 });
     }
     this.kayma = sayılan ? kayma / sayılan : 0;              // kaynak pikseli / ms
-    this.çerçeveler = this.çerçeveler.filter((ç) => t - ç.an < UNUTMA || (ç.örtü?.kaldır(), false));
+    this.çerçeveler = this.çerçeveler.filter((ç) => t - ç.an < UNUTMA || ++ç.kaçan < 3 || (ç.örtü?.kaldır(), false));
     this.#tazele();
     this.#yolGöster();
   }
@@ -200,15 +226,20 @@ export class Okuma {
     return en;
   }
 
+  get uzak() { return this.göze < YETER_GÖZE; }
+  get titrek() { return this.kayma * 12 > Math.max(1, this.göze * 0.6); }          // 12 ms: olağan poz süresi
+  #okundu(ç) { return this.ilerleme?.yapraklar[ç.no]?.oran === 1; }
+  #eksik() { const i = this.ilerleme; return i?.kunye ? i.kunye.D - i.yapraklar.filter((y) => y.oran === 1).length : 0; }
+
   // Çözücü: durulan anda tam boy bir kare alır, okur; yetmezse fotoğraf çeker.
   async #çöz() {
     const kaynak = this.kaynak, { kamera } = this;
-    let sonÇekim = -1e9, boş = 0;
+    let sonÇekim = -1e9, sonOkuma = -1e9, boş = 0;
     while (this.açık && this.kaynak === kaynak && !this.bitiyor) {
-      const umut = this.çekilsin || this.gözSayısı >= 3;
-      if (document.hidden || !umut) { await bekle(60); continue; }
-      const uzak = this.göze < YETER_GÖZE, titrek = this.kayma * 12 > Math.max(1, this.göze * 0.6);
-      const an = performance.now();
+      const an = performance.now(), { uzak, titrek } = this;
+      // Görünenlerin hepsi okunmuşsa ara sıra bakmak yeter: ekrandaki yapraklar sırayla değişir.
+      const iş = !this.çerçeveler.length || this.çerçeveler.some((ç) => !this.#okundu(ç)) || an - sonOkuma > 700;
+      if (document.hidden || !(this.çekilsin || (this.gözSayısı >= 3 && iş))) { await bekle(60); continue; }
       const fotoğraf = this.çekilsin || (kamera.fotoğrafÇekebilir && an - sonÇekim > 3500 && !titrek && (uzak ? this.göze > 0.7 : boş >= 3));
       if (!fotoğraf && (uzak || titrek)) { await bekle(60); continue; }
       let k;
@@ -220,11 +251,12 @@ export class Okuma {
         sonÇekim = performance.now();
         boş = 0;
       } else k = await kamera.kare().catch(() => null);
+      sonOkuma = performance.now();
       if (!k) { await bekle(200); continue; }
       const oAnki = this.çerçeveler.map((ç) => ({ ç, köşeler: ç.köşeler }));
       const önce = this.ilerleme?.oran ?? 0;
       const yerleştir = fotoğraf && k.öğe ? null : kaynak.en / k.en;
-      const s = await this.çözücü.sor({ iş: 'oku', canlı: !fotoğraf, boylar: this.boylar, resim: k.resim, en: k.en, boy: k.boy }, [k.resim],
+      const s = await this.çözücü.sor({ iş: 'oku', canlı: !fotoğraf && this.göze > RAHAT_GÖZE, boylar: this.boylar, resim: k.resim, en: k.en, boy: k.boy }, [k.resim],
         (ara) => { if (this.kaynak === kaynak && !this.bitiyor) this.#çözüldü(ara, yerleştir, oAnki); });
       if (this.kaynak !== kaynak || this.bitiyor) return;
       if (s.hata) { await bekle(300); continue; }
@@ -253,9 +285,10 @@ export class Okuma {
           if (ç) { bulunan.örtü = ç.örtü; ç.örtü = null; ç.no = undefined; }
           ç = bulunan;
         }
-        if (!ç) this.çerçeveler.push(ç = { köşeler, an: t });
+        if (!ç) this.çerçeveler.push(ç = { köşeler, an: t, kaçan: 0 });
         ç.köşeler = eski && eski.ç === ç ? hizala(ç.köşeler, köşeler) : t - ç.an > 150 ? köşeler : hizala(ç.köşeler, köşeler);
         ç.an = Math.max(ç.an, t - 200);
+        ç.kaçan = 0;
       }
       if (!ç) continue;
       Object.assign(ç, { no: y.no, m: y.m, n: y.n });
@@ -285,7 +318,10 @@ export class Okuma {
       for (const ç of this.çerçeveler) ç.örtü?.kaldır();
       this.çerçeveler = [];
       this.kaynak = null;
+      this.foto.hidden = true;
       this.#de('okuma.bakıyor');
+      this.#ölçüAl();
+      this.#tazele();
       let k;
       try { k = await dosyadanAl(dosya); } catch (e) { hata = `okuma.${e.message}`; continue; }
       if (!this.açık) break;
@@ -312,7 +348,8 @@ export class Okuma {
     this.okunuyor = false;
     if (this.bitiyor || !this.açık) return;
     this.düğmeler.kamera.hidden = !navigator.mediaDevices?.getUserMedia;
-    this.#de(this.yabancı ? this.#yabancıSözü() : bulundu ? 'okuma.yetmedi' : hata ?? 'okuma.bulunamadı');
+    const eksik = this.#eksik();
+    this.#de(this.yabancı ? this.#yabancıSözü() : hata ?? (bulundu ? 'okuma.yetmedi' : 'okuma.bulunamadı'), { n: sayı(eksik) });
   }
 
   #fotoğrafıGöster(öğe, en, boy) {
@@ -347,12 +384,46 @@ export class Okuma {
 
   #ekranda(köşeler) { const { s, x, y } = this.yer; return köşeler.map((p) => ({ x: p.x * s + x, y: p.y * s + y })); }
 
+  // Elde görüntü yokken vizörde, aranan kâğıdın kalıbı durur: dört yaprak, köşelerinde gözleri.
+  // Okunmuş yapraklar kalıpta doludur.
+  #kalıbıÇiz(ç, d, r) {
+    const { width: W, height: H } = this.çizgiler, { biçim } = this, tek = this.tür === 1;
+    const boy = Math.round(Math.min(0.8 * H, 0.62 * W * KÂĞIT_BOYU / KÂĞIT_ENİ, 520 * d)), en = Math.round(boy * KÂĞIT_ENİ / KÂĞIT_BOYU);
+    const x0 = W - en >> 1, y0 = (H - boy >> 1) - Math.round(3 * d), s = en / KÂĞIT_ENİ, çizgi = Math.max(1, Math.round(1.5 * d));
+    const resim = ç.createImageData(en, boy), n = new Uint32Array(resim.data.buffer).fill(r.kâğıt.abgr);
+    const S = 28 * biçim.m + 5, T = 28 * biçim.n + 5, gözler = [], pul = Math.max(1, Math.round(1.2 * d));
+    for (let no = 0; no < (tek ? 1 : 4); no++) {
+      const [gx, gy] = yaprakYeri(biçim, no), w = Math.round(S * biçim.göze * s), h = Math.round(T * biçim.göze * s);
+      const x = tek ? en - w >> 1 : Math.round((biçim.sol + gx * biçim.göze) * s), y = tek ? boy - h >> 1 : Math.round((biçim.üst + gy * biçim.göze) * s);
+      const örtü = this.çerçeveler.find((b) => b.no === no)?.örtü, oran = Math.min(this.ilerleme?.yapraklar[no]?.oran ?? 0, örtü ? örtü.görünen : 1);
+      yaprağıBoya(n, en, { x0: x, y0: y, w, h }, this.okunan.get(no)?.küçük, oran, r.mürekkep.abgr);
+      if (!oran) for (let j = 0; j <= biçim.n; j++) for (let i = 0; i <= biçim.m; i++) {
+        const a = x + Math.round((2.5 + 28 * i) * w / S - pul / 2), b = y + Math.round((2.5 + 28 * j) * h / T - pul / 2);
+        for (let k = 0; k < pul; k++) n.fill(r.mürekkep.abgr, (b + k) * en + a, (b + k) * en + a + pul);
+      }
+      for (const b of [0, 1]) for (const a of [0, 1]) gözler.push([x + (a ? w - 6.5 * d : 6.5 * d), y + (b ? h - 6.5 * d : 6.5 * d)]);
+    }
+    ç.setTransform(1, 0, 0, 1, 0, 0);
+    ç.fillStyle = yaz(r.mürekkep);
+    const gölge = Math.round(7 * d), kat = Math.max(1, Math.round(d));
+    for (let b = 0; b * kat < boy; b++) for (let a = b & 1; a * kat < en; a += 2) ç.fillRect(x0 + gölge + a * kat, y0 + gölge + b * kat, kat, kat);
+    ç.fillRect(x0 - çizgi, y0 - çizgi, en + 2 * çizgi, boy + 2 * çizgi);
+    ç.putImageData(resim, x0, y0);
+    for (const [x, y] of gözler) {
+      for (const [yarıçap, renk] of [[7.5, r.kâğıt], [6, r.mürekkep], [4.3, r.kâğıt], [2.4, r.mürekkep]]) {
+        ç.fillStyle = yaz(renk);
+        ç.beginPath();
+        ç.arc(x0 + x, y0 + y, yarıçap * d, 0, 7);
+        ç.fill();
+      }
+    }
+  }
+
   #tazele() {
-    if (!this.yer) return;
     const ç2 = this.çizgiler.getContext('2d'), d = devicePixelRatio || 1, r = renkler();
-    const yaz = (k) => `rgb(${k.r} ${k.g} ${k.b})`;
     ç2.setTransform(d, 0, 0, d, 0, 0);
     ç2.clearRect(0, 0, this.çizgiler.width, this.çizgiler.height);
+    if (!this.kaynak) { if (this.kap.classList.contains('kamerasız')) this.#kalıbıÇiz(ç2, d, r); return; }
     for (const ç of this.çerçeveler) {
       const k = this.#ekranda(ç.köşeler);
       ç.örtü?.yerleştir(k);
@@ -399,17 +470,13 @@ export class Okuma {
     özet.style.width = `${özet.width / d}px`;
     const ç = özet.getContext('2d'), resim = ç.createImageData(özet.width, boy), p = new Uint32Array(resim.data.buffer);
     for (let no = 0; no < adet; no++) {
-      const x0 = no % sütun * (w + ara), y0 = Math.floor(no / sütun) * (h + ara), k = this.okunan.get(no)?.küçük;
+      const x0 = no % sütun * (w + ara), y0 = Math.floor(no / sütun) * (h + ara);
       const örtü = this.çerçeveler.find((b) => b.no === no)?.örtü;
       const oran = Math.min(ilerleme?.yapraklar[no]?.oran ?? 0, örtü ? örtü.görünen : 1);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const i = (y0 + y) * özet.width + x0 + x, kenarda = x < çizgi || y < çizgi || x >= w - çizgi || y >= h - çizgi;
-        let koyu = kenarda ? 255 : 0;
-        if (!kenarda && oran > 0 && karıştır(i) < oran) {
-          const v = k ? k.koyu[Math.floor(y * k.boy / h) * k.en + Math.floor(x * k.en / w)] : 128;
-          koyu = v * 0.75 + 40 > 255 * karıştır(i * 7 + 3) ? 255 : 0;
-        }
-        p[i] = koyu ? r.mürekkep.abgr : 0;
+      yaprağıBoya(p, özet.width, { x0, y0, w, h }, this.okunan.get(no)?.küçük, oran, r.mürekkep.abgr);
+      for (let k = 0; k < çizgi; k++) {
+        for (let x = 0; x < w; x++) p[(y0 + k) * özet.width + x0 + x] = p[(y0 + h - 1 - k) * özet.width + x0 + x] = r.mürekkep.abgr;
+        for (let y = 0; y < h; y++) p[(y0 + y) * özet.width + x0 + k] = p[(y0 + y) * özet.width + x0 + w - 1 - k] = r.mürekkep.abgr;
       }
     }
     ç.putImageData(resim, 0, 0);
@@ -419,7 +486,7 @@ export class Okuma {
   // ---------------------------------------------------------------- sözler
 
   #de(ad, değerler) {
-    const s = sözcük(ad, değerler);
+    const s = sözcük(ad, değerler) + (this.dokunmatik || !SÜRÜKLE.has(ad) ? '' : ` ${sözcük('okuma.sürükle')}`);
     if (this.söz.textContent !== s) this.söz.textContent = s;
   }
 
@@ -432,19 +499,15 @@ export class Okuma {
     let ad, d = {};
     if (this.çekiyor) ad = 'okuma.çekiliyor';
     else if (this.yabancı) ad = this.#yabancıSözü();
+    else if (this.göze && this.uzak) ad = 'okuma.yaklaş';
+    else if (this.çerçeveler.some((ç) => ç.no === undefined)) ad = this.titrek ? 'okuma.netleş' : 'okuma.sabit';
     else if (i?.oran > 0) {
-      const bakılan = this.çerçeveler.filter((ç) => ç.no !== undefined && i.yapraklar[ç.no]?.oran < 1);
-      const yarım = i.yapraklar.filter((y) => y.oran < 1).sort((a, b) => b.oran - a.oran);
-      const dolu = i.yapraklar.length - yarım.length, gerek = i.künye?.D ?? i.kunye.D;
-      if (bakılan.length) { ad = 'okuma.sürüyor'; d = { yer: this.#yerAdı(bakılan[0].no) }; }
-      else if (gerek - dolu > 1) { ad = 'okuma.eksikler'; d = { n: sayı(gerek - dolu) }; }
-      else { ad = 'okuma.eksik'; d = { yer: this.#yerAdı(yarım[0].no) }; }
-      if (this.göze && this.göze < YETER_GÖZE) ad = 'okuma.yaklaş';
-    } else if (!(this.gözSayısı >= 3)) ad = this.tür ? 'okuma.ekAra' : this.#tekTek() ? 'okuma.araTek' : 'okuma.ara';
-    else if (this.göze < YETER_GÖZE) ad = 'okuma.yaklaş';
-    else if (this.kayma * 12 > Math.max(1, this.göze * 0.6)) ad = 'okuma.netleş';
-    else ad = 'okuma.sabit';
-    if (ad === this.sonSöz && this.sonYer === d.yer) return;
+      const yarım = this.çerçeveler.find((ç) => !this.#okundu(ç)), eksik = this.#eksik();
+      if (yarım) { ad = 'okuma.sürüyor'; d = { yer: this.#yerAdı(yarım.no) }; }
+      else if (eksik > 1) { ad = 'okuma.eksikler'; d = { n: sayı(eksik) }; }
+      else ad = 'okuma.birDaha';
+    } else ad = this.gözSayısı >= 3 ? 'okuma.yaklaş' : this.tür ? 'okuma.ekAra' : this.#tekTek() ? 'okuma.araTek' : 'okuma.ara';
+    if (ad === this.sonSöz && this.sonYer === d.yer && ad !== 'okuma.eksikler') return;
     if (t - (this.sözAnı ?? 0) < 900 && ad !== 'okuma.çekiliyor') return;
     this.sözAnı = t;
     this.sonSöz = ad;

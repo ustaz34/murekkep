@@ -17,6 +17,8 @@ export const MAKİNELER = [
   { ad: 'Python', dosya: 'python/makine.py', çalıştır: 'python3 $K' },
   { ad: 'Ruby', dosya: 'ruby/makine.rb', çalıştır: 'ruby $K' },
   { ad: 'PHP', dosya: 'php/makine.php', çalıştır: 'php $K' },
+  { ad: 'Perl', dosya: 'perl/makine.pl', çalıştır: 'perl $K' },
+  { ad: 'Lua', dosya: 'lua/makine.lua', çalıştır: 'lua $K' },
   { ad: 'Kalem', dosya: 'kalem/makine.mjs', çalıştır: 'node $K' },
 ].map((m) => ({ ...m, dizin: dirname(m.dosya) }));
 

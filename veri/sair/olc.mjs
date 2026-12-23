@@ -116,11 +116,12 @@ const sayac = { soz: 0, derlemde: 0, sozlukte: 0, birinde: 0, dize: 0, aynen: 0,
   olcu: 0, durak: 0, kafiye: 0 };
 const durakVar = d => { let n = 0; for (const w of d.split(" ").slice(0, -1)) { n += hece(w); if (n === 4) return true; } return false; };
 const kopyaDagilim = new Map();
-let enUzunHarf = [0, ""], enUzunSoz = [0, ""], sure = 0, islem = 0;
+let enUzunHarf = [0, ""], enUzunSoz = [0, ""], sure = 0, islem = 0, yazilan = 0;
 for (let t = 1; t <= N; t++) {
   const bas = Date.now();
   const s = siir(m, { bicim: "mani", tohum: t });
   sure += Date.now() - bas; islem += s.islem;
+  yazilan += s.kitalar.flat().join("\n").length + 1;
   if (!s.kitalar.length) { sayac.bos++; continue; }
   sayac.mani++;
   const k = s.kitalar[0], kd = k.map(kodla);
@@ -153,6 +154,7 @@ const rapor = {
   islemHarf: Math.round(islemHarf),
   uretim: {
     mani: sayac.mani, bos: sayac.bos, ortalamaMs: Math.round(sure / N), ortalamaIslem: Math.round(islem / N),
+    yazilanHarfBasinaIslem: Math.round(islem / yazilan),
     sozDerlemde: yuzde(sayac.derlemde, sayac.soz),
     sozBuyukSozlukte: buyukSozluk ? yuzde(sayac.sozlukte, sayac.soz) : null,
     sozBirinde: buyukSozluk ? yuzde(sayac.birinde, sayac.soz) : null,
@@ -175,7 +177,7 @@ if (arg.includes("--yaz")) {
     "yeniden üretilmedi. Aynı tohumla `node sair.mjs --tohum N` her makinede aynı şiiri verir.\n");
   b.push(`Ağ: ${bayt.length} baytlık \`sair.bin\` (H = ${m.H}). Sınama kıtalarında ${bitHarf.toFixed(3).replace(".", ",")} bit/harf. ` +
     "Ayarlar öntanımlı olanlardır: sözcüğün ilk seçilen harfi sıcaklık 1,0, öbürleri 0,8; en olası harfin " +
-    "%10'undan az olası harfler atılır; dize başına 12 aday.\n");
+    "%10'undan az olası harfler atılır; dize başına 8 aday.\n");
   const u = rapor.uretim;
   b.push(`Bu ayarlarla üretilen ${N} manide (tohum 1–${N}): gerçek sözcük oranı ` +
     (buyukSozluk ? `${u.sozBirinde} (derlemde ya da büyük bir Türkçe sözcük listesinde geçenler)` :

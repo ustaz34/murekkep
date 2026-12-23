@@ -5,11 +5,17 @@ import { deflateRawSync } from 'node:zlib';
 import { join } from 'node:path';
 import { KÖK, sıra, sistemiDerle, Başsız } from '../../araclar/ortak.mjs';
 
-// Matbaanın kâğıdı nasıl dizdiği, kendi kaynağından okunur.
+// Matbaanın kâğıdı nasıl dizdiği, kendi kaynağından okunur. boylar: bastığı ya da ekranda
+// gösterdiği bütün yaprakların pul sayıları [[en, boy], …]; ilki kâğıttakilerdir.
 export function kâğıtBiçimi() {
   const metin = readFileSync(join(KÖK, 'kaynak/matbaa.kalem'), 'utf8');
   const s = (ad) => { const m = metin.match(new RegExp(`(?:sabit|,)\\s+${ad} = (\\d+)`)); if (!m) throw new Error(`matbaa.kalem: ${ad} yok`); return +m[1]; };
-  const b = { m: s('PUL_ENİ'), n: s('PUL_BOYU'), göze: s('GÖZE'), ara: s('YAPRAK_ARASI') };
+  const b = { m: s('PUL_ENİ'), n: s('PUL_BOYU'), p: s('ONARIM'), göze: s('GÖZE'), ara: s('YAPRAK_ARASI') };
+  b.boylar = [[b.m, b.n]];
+  for (const [, ...boy] of metin.matchAll(/yaprak_kur\((\w+), (\w+), \w+\)/g)) {
+    const [m, n] = boy.map((x) => +x || s(x));
+    if (!b.boylar.some(([a, c]) => a === m && c === n)) b.boylar.push([m, n]);
+  }
   const en = 2 * (28 * b.m + 5) + b.ara, boy = 2 * (28 * b.n + 5) + b.ara;
   return { ...b, sol: Math.trunc((s('KÂĞIT_ENİ') - (en - 1) * b.göze) / 2), üst: s('KÂĞIT_BOYU') - s('ALT_KENAR') - boy * b.göze };
 }

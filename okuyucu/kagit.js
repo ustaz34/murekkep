@@ -4,7 +4,7 @@
 // gravürün o yerdeki koyuluğu kadar iri bir damla konur. Yani bu sayfadaki noktalar da okunabilir.
 // Damlalar bir haritada tutulur: her göze için damlanın çapı (1/100 mm), boşsa 0.
 //
-// biçim, matbaanın kâğıdı nasıl dizdiğidir (kaynak/matbaa.kalem): { m, n, göze, ara, sol, üst };
+// biçim, matbaanın kâğıdı nasıl dizdiğidir (kaynak/matbaa.kalem): { m, n, p, göze, ara, sol, üst };
 // sol ve üst, ilk gözenin ortasının kâğıttaki yeridir. Birim hep 1/100 mm.
 import { kapasite, yaprakla, damlala } from '../js/yaprak-yaz.js';
 import { gravür, EN as GRAVÜR_ENİ } from '../veri/gravur/gravur.mjs';
@@ -18,13 +18,13 @@ export const yaprakYeri = ({ m, n, ara }, no) => [(no & 1) * (28 * m + 5 + ara),
 
 // veri → { çap: harita, adet: damla sayısı }. Yavaştır; işçide çağrılır.
 export function kâğıdıDiz(veri, biçim) {
-  const { m, n, göze } = biçim, { en, boy } = haritaBoyu(biçim), yük = 3 * kapasite(m, n).yuk;
+  const { m, n, p, göze } = biçim, { en, boy } = haritaBoyu(biçim), yük = 3 * kapasite(m, n, p).yuk;
   // Geliştirirken gömülen ham görüntü kâğıda sığmaz; bir parçası onun yerini tutar.
   if (veri.length > yük) veri = veri.slice(veri.length - yük);
   const koyuluk = new Uint8Array(en * boy), çap = new Uint8Array(en * boy);
   gravür(koyuluk, en, boy, Math.floor(en * 256 / GRAVÜR_ENİ));
   let adet = 0;
-  for (const yaprak of yaprakla(veri, { m, n })) {
+  for (const yaprak of yaprakla(veri, { m, n, p })) {
     const [x0, y0] = yaprakYeri(biçim, yaprak.no);
     const d = damlala(yaprak, { adim: göze, koyuluk: (x, y) => koyuluk[(y0 + y) * en + x0 + x] });
     adet += d.length / 3;

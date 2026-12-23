@@ -183,10 +183,10 @@ iş sözcük_sonu(p)
     Biçimi = 0
     eğer h == '#'
         Biçimi = EĞİK
-        döngü q{0} != 10: q += 1
+        döngü q{0} > 10: q += 1
     yoksa eğer h == '"' veya h == '\''
         Biçimi = ÇİZGİLİ
-        döngü q{0} != 10 ve q{0} != h: q += 1 + (q{0} == '\\' ve q{1} != 10)
+        döngü q{0} > 10 ve q{0} != h: q += 1 + (q{0} == '\\' ve q{1} > 10)
         q += q{0} == h
     yoksa eğer Sınıf{h}
         döngü Sınıf{q{0}}: q += 1

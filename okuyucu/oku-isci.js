@@ -80,8 +80,8 @@ function gözüİzle(gri, en, boy, { x, y }, u) {
 }
 
 // Bulunan dört göz gerçekten bir yaprağın köşeleri mi? Kenarlardaki pullar yerinde olmalıdır:
-// ortası siyah, çevresi ak.
-function pullarıTutuyor(gri, en, boy, y) {
+// ortası siyah, çevresi ak. Dönen: yerinde duranların payı.
+function pulPayı(gri, en, boy, y) {
   const { m, n } = y, H = yaprakİzdüşümü(y);
   const bak = (a, b) => { const { x, y } = uygula(H, a, b); return x < 0 || y < 0 || x >= en - 1 || y >= boy - 1 ? 128 : gri[(y + 0.5 | 0) * en + (x + 0.5 | 0)]; };
   let tutan = 0, bakılan = 0;
@@ -91,7 +91,7 @@ function pullarıTutuyor(gri, en, boy, y) {
     bakılan++;
     if (Math.min(bak(a - 2.3, b), bak(a + 2.3, b), bak(a, b - 2.3), bak(a, b + 2.3)) > bak(a, b) + 12) tutan++;
   }
-  return tutan > 0.5 * bakılan;
+  return tutan / bakılan;
 }
 
 // Bir yaprağı bir sonraki karede bulur; bulamazsa null.
@@ -99,7 +99,7 @@ function yaprağıİzle(gri, en, boy, eski) {
   const u = eski.göze, gözler = eski.gözler.map((g) => gözüİzle(gri, en, boy, g, u));
   if (!gözler.every(Boolean)) return null;
   const y = ölç({ ...eski, gözler });
-  return y.göze > 0.9 * u && y.göze < 1.1 * u && pullarıTutuyor(gri, en, boy, y) ? y : null;
+  return y.göze > 0.9 * u && y.göze < 1.1 * u && pulPayı(gri, en, boy, y) > 0.45 ? y : null;
 }
 
 // Gözesinin kaç piksel olduğunu yaprağa yazar.
@@ -131,10 +131,14 @@ function izle(gri, en, boy, { boylar, baştan, arasın }) {
     const an = performance.now(), gözler = gözleriAra(gri, en, boy), alınan = new Set();
     gözSayısı = Math.max(gözSayısı, gözler.length);
     for (const y of izlenen) for (const g of y.gözler) gözler.forEach((h, i) => { if (Math.hypot(g.x - h.x, g.y - h.y) < 8 * y.göze) alınan.add(i); });
-    for (const t of _ic.taslaklariBul(gözler, { boylar })) {
-      if (t.puan > 6 || t.koseler.some((k) => k < 0 || alınan.has(k))) continue;
+    // Önce bilinen boylar (puan < 6). Bilinmeyen boylarda küçükten büyüğe: kâğıdın dört dış gözü
+    // de büyük bir yaprağın köşeleri gibi durur.
+    const bilinen = (t) => t.puan < 6, sıra = (t) => bilinen(t) ? t.puan : 100 + t.m * t.n;
+    const taslaklar = _ic.taslaklariBul(gözler, { boylar }).filter((t) => t.puan < 14 && t.koseler.every((k) => k >= 0)).sort((p, q) => sıra(p) - sıra(q));
+    for (const t of taslaklar) {
+      if (t.koseler.some((k) => alınan.has(k))) continue;
       const [a, b, c, d] = t.koseler.map((k) => ({ x: gözler[k].x, y: gözler[k].y })), y = ölç({ gözler: [a, b, d, c], m: t.m, n: t.n });
-      if (!pullarıTutuyor(gri, en, boy, y)) continue;
+      if (pulPayı(gri, en, boy, y) < (bilinen(t) ? 0.5 : 0.8)) continue;
       t.koseler.forEach((k) => alınan.add(k));
       izlenen.push(y);
     }
@@ -224,10 +228,9 @@ function yarımYaprak({ kafes, bulgu, m, n, govde: { B, obekler, cozulen } }) {
   return { koseler, m, n, kunye: bulgu.kunye, B, obekler, cozulen };
 }
 
-// ilet: yapraklar tek tek çözüldükçe çağrılır; okur bilgisayarın yaprak yaprak okunduğunu görür.
+// canlı: hız titizlikten önemlidir, bir sonraki kare zaten gelecek. ilet: yapraklar tek tek
+// çözüldükçe çağrılır; okur bilgisayarın yaprak yaprak okunduğunu görür.
 function oku(gri, en, boy, canlı, boylar, ilet) {
-  // Canlı görüntüde hız, fotoğrafta titizlik: bir sonraki kare zaten gelecek.
-  const biten = new Set(toplayıcı.ilerleme().yapraklar.filter((y) => y.oran === 1).map((y) => y.no));
   let süren = null;
   const biri = () => {
     if (!süren) return;
@@ -239,7 +242,7 @@ function oku(gri, en, boy, canlı, boylar, ilet) {
     if (ad === 'aile' || ad === 'ilk' || ad === 'kunyesiz') biri();
     if (ad === 'ilk') süren = x;
   };
-  const bulunan = yapraklariBul(gri, en, boy, { hizli: canlı, biten, boylar, izle });
+  const bulunan = yapraklariBul(gri, en, boy, { hizli: canlı, toplayici: toplayıcı, boylar, izle });
   return { yapraklar: bulunan.map((y) => işle(y, gri, en, boy)), ilerleme: toplayıcı.ilerleme(), veri: toplayıcı.bitti() };
 }
 

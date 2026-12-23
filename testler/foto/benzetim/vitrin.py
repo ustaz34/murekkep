@@ -254,7 +254,7 @@ def yırtık_sahnesi(b, tohum, en, **ek):
     s.kâğıt_ekle(d2, k2, YüzeyAyarı(bükülme=9, bükülme_yönü=70, dalga=0.5, dalga_boyu=120, oynaklık=0.5, kıvrımlar=[(238, 118, 16, 40)]),
                  dönme=-17, kayma=(62, 36), tohum=5)
     r = üreteç(tohum, "vitrin", "gölge")
-    s.nesneler = [dolma_kalem((108, -96), 152)]
+    s.nesneler = [dolma_kalem((166, -128), 101, 20)]
     s.engeller = [pencere_gölgesi(ı, (45, 5), dönme=36, cam=(380, 420)), dal_gölgesi(ı, r, (-130, 110), yön=250)]
     return s.çek(_isp())
 
