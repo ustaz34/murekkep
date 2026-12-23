@@ -9,6 +9,8 @@ import { sıra, kaynağıOku } from '../araclar/ortak.mjs';
 const ORTAK = {
   Dizgi: 'kitap dizgisi: okuma tanımlar, matbaa arka yüz için kurar',
   Bölüm_adı: 'aynı nedenle',
+  Kitap: 'aynı nedenle: hangi dosyanın dizildiği',
+  Bölünmez: 'aynı nedenle: tarifin tabloları sütun ortasında bölünmez',
 };
 
 const BÜYÜK = 'A-ZÇĞİÖŞÜÂÎÛ', HARF = `${BÜYÜK}a-zçğıöşüâîû0-9_`;
