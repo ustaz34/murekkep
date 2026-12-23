@@ -72,7 +72,7 @@ iş kitabı_diz(s, ara)
                 ince_nokta(X + 4, 300, y + 11)
                 X = 308; yaz_sayı(yeni + 1)
             bölüm += 1
-            g = yeni * KİTAP_BOYU + 96
+            g = yeni * KİTAP_BOYU + 80
         yoksa eğer tür != ' ': g = paragraf(t, 24, ü + g, 312) - ü
         yoksa
             n = n * 12 + 8
@@ -177,7 +177,7 @@ iş oku(ad)
     son = kitabı_diz(s, 0)
     döngü kare()
         eğer Başlık_x ve Yazılan < 2000
-            hat_yaz(Bölüm_adı, Başlık_x, 100, 20, Yazılan, Yazılan + Geçen)
+            hat_yaz(Bölüm_adı, Başlık_x, 86, 20, Yazılan, Yazılan + Geçen)
             Yazılan += Geçen
         yeni = s
         eğer Dokundu: x0 = Px
