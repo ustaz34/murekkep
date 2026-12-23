@@ -1,6 +1,6 @@
 // Kâğıdı makineye bastırır: depodaki kaynaklar derlenir, Matbaa açılır, düğmesine basılır,
 // çıkan iki yüzün damlaları toplanır. Kapaktaki kâğıdın üst yazısı ve basılacak PDF buradan gelir.
-import { existsSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { join } from 'node:path';
 import { KÖK, sıra, sistemiDerle, Başsız } from '../../araclar/ortak.mjs';
@@ -14,18 +14,27 @@ export function kâğıtBiçimi() {
   return { ...b, sol: Math.trunc((s('KÂĞIT_ENİ') - (en - 1) * b.göze) / 2), üst: s('KÂĞIT_BOYU') - s('ALT_KENAR') - boy * b.göze };
 }
 
+// Matbaayı, yalnızca gereksediği dosyalarla derler: bilinmeyen bir ad çıkarsa onu tanımlayan
+// dosya bulunup başa eklenir.
+function matbaayıKur() {
+  const dosyalar = [join(KÖK, 'kaynak/matbaa.kalem')], çekirdek = new Set(sıra().çekirdek.map((d) => d.yol));
+  const adaylar = ['kaynak', 'veri/gravur'].flatMap((d) => readdirSync(join(KÖK, d)).filter((a) => a.endsWith('.kalem')).map((a) => join(KÖK, d, a)));
+  for (;;) {
+    try {
+      return new Başsız(sistemiDerle({ ek: dosyalar, uygulama: 'matbaa', sessiz: true }));
+    } catch (e) {
+      const ad = e.kalemHatası?.ileti.match(/^"(.+)" burada bilinmiyor/)?.[1];
+      const yol = ad && adaylar.find((y) => !çekirdek.has(y) && !dosyalar.includes(y)
+        && new RegExp(`^(iş ${ad}\\(|${ad} = |sabit .*\\b${ad} = )`, 'm').test(readFileSync(y, 'utf8')));
+      if (!yol) throw e;
+      dosyalar.unshift(yol);
+    }
+  }
+}
+
 // → [{ en, boy, damlalar: [[x, y, çap], …] }, …]
 export function bastır() {
-  const ek = ['katip', 'okuma', 'matbaa'].map((a) => join(KÖK, 'kaynak', `${a}.kalem`));
-  const öteki = sıra().uygulamalar.map((d) => d.yol).filter((y) => !y.endsWith('icindekiler.kalem'));
-  const hepsi = [...new Set([...öteki, ...ek])].filter(existsSync);
-  const sıralı = [...hepsi.filter((y) => !y.endsWith('matbaa.kalem')), join(KÖK, 'kaynak/matbaa.kalem')];
-  const derle = (yollar) => new Başsız(sistemiDerle({ ek: yollar, uygulama: 'matbaa', sessiz: true }));
-  let b;
-  try { b = derle(sıralı); } catch (e) {
-    if (!/"gravür"/.test(e.message)) throw e;
-    b = derle([join(KÖK, 'veri/gravur/gravur.kalem'), ...sıralı]);
-  }
+  const b = matbaayıKur();
   for (let i = 0; i < 4; i++) b.kareYürüt();
   // Düğmenin yeri aranır: basınca uzun bir iş başlar.
   for (let y = 100; y < 480 && !b.damlalar.length && !b.kâğıtlar.length; y += 10) b.senaryo(`dokun 180 ${y}`);

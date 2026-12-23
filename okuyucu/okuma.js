@@ -8,6 +8,7 @@ import { İşçi } from './isci.js';
 import { Kamera, resimAl, dosyadanAl } from './kamera.js';
 import { izdüşüm, uygula, dikdörtgen, matris } from './izdusum.js';
 import { sözcük, sayı } from './diller.js';
+import { hareketAz, renkler } from './olcu.js';
 
 const YETER_GÖZE = 2.1;        // göze başına en az bu kadar piksel yoksa okumaya değmez
 const UNUTMA = 700;            // görünmeyen yaprağın çerçevesi bu kadar ms sonra silinir
@@ -17,14 +18,6 @@ const orta = (k) => ({ x: (k[0].x + k[1].x + k[2].x + k[3].x) / 4, y: (k[0].y + 
 const uzaklık = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const kenar = (k) => (uzaklık(k[0], k[1]) + uzaklık(k[1], k[2])) / 2;
 const karıştır = (i) => (Math.imul(i ^ i >>> 7, 0x9e3779b1) >>> 16) / 65536;     // sıraya bağlı, rastgele görünen 0 … 1
-
-export const hareketAz = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-export const renkler = () => {
-  const s = getComputedStyle(document.documentElement);
-  const al = (ad) => { const [r, g, b] = s.getPropertyValue(ad).trim().match(/[0-9a-f]{2}/gi).map((h) => parseInt(h, 16)); return { r, g, b, abgr: (255 << 24 | b << 16 | g << 8 | r) >>> 0 }; };
-  return { kâğıt: al('--kâğıt'), mürekkep: al('--mürekkep') };
-};
 
 // Bir yaprağın, fotoğrafın üstüne serilen mürekkebi
 class Örtü {

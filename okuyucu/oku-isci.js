@@ -1,6 +1,7 @@
 // Okuma işçisi: ağır işleri sayfadan ayrı bir iş parçacığında yapar.
 //
-//   { iş: 'diz', veri }               → { çap, adet }       kapaktaki kâğıdın damlaları
+//   { iş: 'diz', veri, biçim }        → { çap, adet }       kapaktaki kâğıdın damlaları
+//   { iş: 'çiz', görünüş }            → { resim }           o kâğıdın istenen boydaki resmi
 //   { iş: 'izle', resim, en, boy }    → { dörtlüler, göze } gözleri bulur, hızlıdır: canlı çerçeve
 //   { iş: 'baştan', tür }             → {}                  yeni bir okumaya başlar
 //   { iş: 'oku', resim, en, boy, canlı } → { yapraklar, ilerleme, veri }  yaprakları çözer, biriktirir
@@ -9,7 +10,7 @@
 import { yapraklariBul, Toplayici, _ic } from '../js/yaprak-oku.js';
 import { izgara, kapasite, maske, kunyeYaz, yaprakPiksel } from '../js/yaprak-yaz.js';
 import { rsKodla } from '../js/gf.js';
-import { kâğıdıDiz } from './kagit.js';
+import { kâğıdıDiz, kâğıdıÇiz } from './kagit.js';
 import { izdüşüm, uygula, dikdörtgen } from './izdusum.js';
 
 let tuval = null, çizer = null;
@@ -128,10 +129,16 @@ function oku(gri, en, boy, canlı) {
   return { yapraklar: çıktı, ilerleme: toplayıcı.ilerleme(), veri: toplayıcı.bitti() };
 }
 
+let kâğıt = null, biçim = null;
+
 self.onmessage = ({ data: d }) => {
   let yanıt = {};
   try {
-    if (d.iş === 'diz') yanıt = kâğıdıDiz(d.veri);
+    if (d.iş === 'diz') {
+      ({ biçim } = d);
+      kâğıt = { ...kâğıdıDiz(d.veri, biçim), üstlük: d.üstlük };
+      yanıt = { çap: kâğıt.çap, adet: kâğıt.adet };
+    } else if (d.iş === 'çiz') yanıt = { resim: kâğıdıÇiz(kâğıt, biçim, d.görünüş) };
     else if (d.iş === 'baştan') { toplayıcı = new Toplayici(); yapraklar = new Map(); tür = d.tür; }
     else {
       const gri = griyeÇevir(d.resim, d.en, d.boy);
@@ -140,5 +147,5 @@ self.onmessage = ({ data: d }) => {
   } catch (e) {
     yanıt = { hata: String(e?.stack ?? e) };
   }
-  self.postMessage({ no: d.no, ...yanıt });
+  self.postMessage({ no: d.no, ...yanıt }, yanıt.resim ? [yanıt.resim.data.buffer] : []);
 };

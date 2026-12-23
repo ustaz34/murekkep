@@ -97,6 +97,7 @@ iş dolabı_aç()
     Asıl_sayısı = Dosya_sayısı
     kopyala(Asıllar, Dosyalar, 2048)
     Kayıtlar = p + 3 & -4
+    Kayıtlar[0] = 0
     aygıt(8, Kayıtlar, ÖZ - Kayıtlar)
     eğer Kayıtlar[0] != DOLAP_İMİ: Kayıtlar[0] = DOLAP_İMİ; Kayıtlar[1] = 8
     dolabı_tazele()

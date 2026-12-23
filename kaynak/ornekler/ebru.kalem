@@ -1,65 +1,93 @@
-# Ebru: suyun üstünde mürekkep. Dokun, damla düşsün; çek, su karışsın.
+# Ebru: suyun üstünde mürekkep. Dokun, damla düşsün; basılı tut, büyüsün;
+# çek, su karışsın.
 #
-# Damla çok köşeli bir çokgendir. Yeni damla ötekileri öteler: d uzaktaki
-# köşe, alanlar değişmesin diye karekök(d² + r²) uzağa gider. Parmak ise
-# köşeleri, yakınlıkları kadar peşinden sürükler.
+# Damlanın kıyısı, her biri sonrakini bilen noktalardan bir halkadır. Akan
+# su noktaları götürür; iki komşunun arası açılınca araya yenisi girer.
 
-sabit KÖŞE = 512                     # bir damlanın baytları: 64 köşe, x ve y
-Su = yer(64 * KÖŞE)                  # birim 1/16 nokta
+sabit NOKTA = 16                         # x, y, sonraki, kat
+Gri = yer(EKRAN_BOYU)                    # siyah kat ARKA'da
+Su = yer(9000 * NOKTA)
 Son = Su
 
-iş damlat(x, y, r)
-    döngü p = Su .. Son adım 8
-        u = p[0] - x; v = p[1] - y
-        d = u * u + v * v + (r * r >> 8) + 1
-        k = karekök(kesir_böl(d + r * r, d) << 6)
-        p[0] = x + (u * k >> 11); p[1] = y + (v * k >> 11)
-    döngü a = 0 .. 4096 adım 64
-        Son[0] = x + r *. kos(a); Son[1] = y + r *. sin(a)
-        Son += 8
+iş nokta_koy(x, y, sonraki, kat)
+    Son[0] = x; Son[1] = y; Son[2] = sonraki; Son[3] = kat
+    Son += NOKTA
 
-# Çokgenin içi: kenarların geçtiği noktalar ARKA'da çevrilir; bir noktanın
-# solunda tek sayıda kenar varsa nokta içeridedir.
-iş boyala(p)
-    a = p + KÖŞE - 8
-    üst = BOY; alt = 22
-    döngü b = p .. p + KÖŞE adım 8
-        i = küçüğü(a[1], b[1]) + 15 >> 4
-        j = büyüğü(a[1], b[1]) + 15 >> 4
-        üst = küçüğü(üst, i); alt = büyüğü(alt, j)
-        döngü y = büyüğü(i, 22) .. küçüğü(j, BOY)
-            x = arada(a[0] + ((y << 4) - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) >> 4, 0, EN)
-            (ARKA + y * ENİNE)[x >> 5] ^= 1 << (x & 31)
-        a = b
-    döngü y = büyüğü(üst, 22) .. küçüğü(alt, BOY)
-        q = ARKA + y * ENİNE
-        c = 0
-        döngü s = EKRAN + y * ENİNE .. EKRAN + y * ENİNE + 48 adım 4
-            w = q[0]
-            eğer w | c
-                q[0] = 0
-                w ^= w << 1; w ^= w << 2; w ^= w << 4; w ^= w << 8; w ^= w << 16 ^ c
-                c = w >> 31
-                s[0] ^= (s[0] ^ Desen[y & 7]) & w
-            q += 4
+iş damlat(x, y, kat)
+    ilk = Son
+    döngü a = 0 .. 4096 adım 512: nokta_koy(x + kos(a) / 4096, y + sin(a) / 4096, Son + NOKTA, kat)
+    (Son - NOKTA)[2] = ilk
+
+# Yarıçapı r'ye varan damla kendine yer açar.
+iş büyüt(x, y, r)
+    döngü p = Su .. Son adım NOKTA
+        u = p[0] - x; v = p[1] - y
+        d = u * u + v * v + 1
+        eğer d < r * r: d = karekök(d); p[0] = x + u * r / d; p[1] = y + v * r / d
+        yoksa: p[0] += u * r * 32 / d; p[1] += v * r * 32 / d
+
+iş çek(x, y, dx, dy)
+    döngü p = Su .. Son adım NOKTA
+        u = p[0] - x; v = p[1] - y
+        k = 0x6000000 / (0x18000 + u * u + v * v)
+        p[0] += dx * k >> 10
+        p[1] += dy * k >> 10
+
+# Her kat, kıyıların geçtiği noktalardan soldan sağa doldurulur: bir noktanın
+# solunda tek sayıda kıyı varsa orası damlanın içidir.
+iş içi(w, önceki)
+    w ^= w << 1; w ^= w << 2; w ^= w << 4; w ^= w << 8
+    dön w ^ w << 16 ^ önceki >> 31
+
+iş ebruyu_çiz()
+    doldur(ARKA, 0, EKRAN_BOYU)
+    doldur(Gri, 0, EKRAN_BOYU)
+    p = Su
+    döngü p < Son
+        a = p
+        b = p[2]
+        eğer mutlak(a[0] - b[0]) + mutlak(a[1] - b[1]) > 160 ve Son < Su + 8990 * NOKTA
+            p[2] = Son
+            nokta_koy(a[0] + b[0] >> 1, a[1] + b[1] >> 1, b, p[3])
+            b = p[2]
+        eğer a[1] > b[1]: a = b; b = p
+        eğim = (b[0] - a[0] << 8) / (b[1] - a[1])
+        üst = büyüğü(a[1] + 15 >> 4, 22)
+        x = (a[0] << 8) + ((üst << 4) - a[1]) * eğim
+        s = p[3] + üst * ENİNE
+        döngü s < p[3] + küçüğü(b[1] + 15 >> 4, BOY) * ENİNE
+            k = arada(x >> 12, 0, EN)
+            s[k >> 5] ^= 1 << k
+            x += eğim << 4
+            s += ENİNE
+        p += NOKTA
+    ton(24); açık = Desen
+    ton(48); koyu = Desen
+    döngü y = 22 .. BOY
+        a = 0; b = 0
+        döngü s = y * ENİNE .. y * ENİNE + ENİNE adım 4
+            a = içi((ARKA + s)[0], a)
+            b = içi((Gri + s)[0], b)
+            (EKRAN + s)[0] = a & ~b | b & ~a & açık[y & 7] | a & b & koyu[y & 7]
 
 sayfa("ebru")
-doldur(ARKA, 0, EKRAN_BOYU)
-x = 0; y = 0
+x = 0; y = 0; r = 0; boy = 0; n = 0
 döngü kare()
-    eğer Dokundu: x = Px; y = Py; damlat(x << 4, y << 4, 500)
+    eğer Dokundu
+        x = Px << 4; y = Py << 4
+        r = 0; boy = 400
+        n += 1
+        eğer n & 1: damlat(x, y, ARKA) yoksa: damlat(x, y, Gri)
     yoksa eğer Tutuyor
-        döngü p = Su .. Son adım 8
-            u = p[0] - (x << 4); v = p[1] - (y << 4)
-            k = 0x6000000 / (0x18000 + u * u + v * v)
-            p[0] += (Px - x) * k >> 6
-            p[1] += (Py - y) * k >> 6
-        x = Px; y = Py
-    yoksa eğer Son < Su + 40 * KÖŞE
-        damlat(rastgele(EN << 4), rastgele(BOY << 4), 300 + rastgele(700))
-    ton(0); kutu(0, 22, EN, 490)
-    i = 0
-    döngü p = Su .. Son adım KÖŞE
-        ton([64, 64, 40, 0, 16, 0][i / 7])
-        boyala(p)
-        i += 1
+        eğer Px << 4 != x veya Py << 4 != y
+            çek(x, y, (Px << 4) - x, (Py << 4) - y)
+            x = Px << 4; y = Py << 4
+            boy = 0
+        yoksa: boy += 32
+    yoksa eğer r >= boy ve n < 40
+        x = rastgele(EN << 4); y = rastgele(BOY << 4)
+        r = 0; boy = 300 + rastgele(700)
+        n += 1
+        eğer rastgele(5) < 3: damlat(x, y, ARKA) yoksa: damlat(x, y, Gri)
+    eğer r < boy: r += 32; büyüt(x, y, r)
+    ebruyu_çiz()

@@ -6,7 +6,9 @@
 // (sina.mjs bunu denetler). Orada a[i] neyse burada B[a + i] odur, kesir_böl neyse kesirBöl o.
 // Kuramı ve işleyişi OKU.md anlatır.
 
-import { MAKAMLAR, KALIPLAR, PLANLAR, HÜCRELER, SÜSLER, ÇALGILAR } from './makamlar.mjs';
+import {
+  ALAN, MAKAMLAR, NAĞMELER, PLANLAR, HÜCRELER, SÜSLER, GÖVDELER, PERDELER,
+} from './makamlar.mjs';
 
 // ---------------------------------------------------------------- bellek ve sayılar
 
@@ -20,6 +22,7 @@ const kesir = (x, y) => (Math.imul(x >> 16, y) + Math.floor((x & 65535) * y / 65
 const K = (x) => Math.round(x * 65536);               // sabitler için: Kalem'de yalnızca 0.35
 const harf = (m, i) => m.charCodeAt(i) | 0;           // Kalem'de m{i}; metnin sonunda 0
 const arada = (x, a, b) => (x < a ? a : x > b ? b : x);
+const mutlak = (x) => (x < 0 ? -x : x);
 
 let Tohum = 1206;
 function rastgele(n) {
@@ -150,7 +153,7 @@ function telYürüt(s, i, son, h0, h1, h2) {
       b = B[o + 2 + i]; z = kesir(b, h0) + kesir(c, h1) + kesir(a, h2) | 0; B[y + 2 + i] = z; B[x + 2 + i] += z;
     }
   }
-  B[s + T_CAN] += (z < 0 ? -z : z) - B[s + T_CAN] >> 3;
+  B[s + T_CAN] += mutlak(z) - B[s + T_CAN] >> 3;
 }
 
 function telÖbek(s) {
@@ -201,11 +204,12 @@ export function telÇek(t, ince, şiddet, oynak, gecik) {
   B[s + T_TİTREK] = 0;
   B[s + T_EVRE] = 0;
   telAyar(s, ince + B[s + T_AYRI]);
-  B[s + T_SÖN] = ((B[s + T_BOY] + 4) / 3 | 0) * 3;
+  const n = B[s + T_BOY];
+  B[s + T_SÖN] = ((n + 4) / 3 | 0) * 3;
   B[s + T_VUR] = -gecik;
   B[s + T_SÜZ] = 0;
-  B[s + T_EN] = Dar + (B[s + T_BOY] * Oran >> 8) + rastgele(3) + 1;
-  B[s + T_GÜÇ] = şiddet * şiddet * (Gür + B[s + T_BOY] * Kalın) >> 7;
+  B[s + T_EN] = Dar + (n * Oran >> 8) + rastgele(3) + 1;
+  B[s + T_GÜÇ] = şiddet * şiddet * (Gür + n * Kalın) >> 7;
   B[s + T_PARLAK] = Uç + şiddet * 150;
 }
 
@@ -214,6 +218,12 @@ export function telKaydır(t, ince, hız) {
   const s = Teller + t * TEL_BOYU;
   B[s + T_HEDEF] = ince;
   B[s + T_KAYMA] = hız;
+}
+
+// Ezginin çift teli: ikincisi bir öbek geç ve hafif vurulur.
+export function ezgiÇek(ince, şiddet, oynak) {
+  telÇek(0, ince, şiddet, oynak, 0);
+  telÇek(1, ince, şiddet * 7 >> 3, oynak, ÖBEK);
 }
 
 // ---------------------------------------------------------------- yankı ve çıkış
@@ -227,8 +237,10 @@ let Yankı_yeri = 0, Yankı_loş = 0, Yankı_önce = 0, Çıkış_tabanı = 0, K
 
 // Tavana yaklaşan sesi yumuşakça büker: hiçbir örnek ±32767'yi aşamaz.
 function kırp(x) {
-  if (x > 16383) { x = arada(x - 16384, 0, 32766); return 16384 + x - (x * x >> 16); }
-  if (x < -16384) { x = arada(-16384 - x, 0, 32766); return (x * x >> 16) - 16384 - x; }
+  let a = arada(mutlak(x) - 16384, 0, 32766);
+  a -= a * a >> 16;
+  if (x > 16383) return 16384 + a;
+  if (x < -16384) return -16384 - a;
   return x;
 }
 
@@ -277,82 +289,47 @@ function sazÖbek(t) {
   yankıla(t);
 }
 
-// ---------------------------------------------------------------- makam
+// ---------------------------------------------------------------- nağme: yazıdan notalara
 
-const ENPES = 4;                                      // diziler durağın 4 perde altından başlar
-const Çıkan = yer(16), İnen = yer(16), Geçki = yer(16);
-let Makam = '', Asma = '', Durak = 0, Güçlü = 0, Tiz = 0;
+let Makam = 0, Asma = '', Güçlü = 0, Tiz = 0, Süs = '';   // Makam: kaydın MAKAMLAR'daki yeri
+const Çıkan = yer(16), İnen = yer(16), Geçki = yer(16);   // dizileri
 
-// m metninde n tane c harfini atladıktan sonraki yer
-function atlat(m, c, n) {
-  let i = 0;
-  for (; n > 0; i++) if (harf(m, i) === c) n--;
-  return m.slice(i);
-}
-
-// Bölük: '/' ile ayrılmış alanların içinde, boşlukla ayrılmış parça
+// Bölükler boşlukla ayrılır.
 function bölükBoyu(m) {
   let i = 0;
-  while (harf(m, i) > 32 && harf(m, i) !== 47) i++;
+  while (harf(m, i) > 32) i++;
   return i;
-}
-
-function bölükSayısı(m) {
-  let n = 1;
-  for (let i = 0; harf(m, i) && harf(m, i) !== 47; i++) if (harf(m, i) === 32) n++;
-  return n;
 }
 
 // Nağme yazısındaki perde harfi → derece
 const derece = (c) => (c < 58 ? c - 48 : c < 97 ? c - 55 : c - 123);
 
-// "2-1" gibi üçlüleri diziye işler; okumayı bitirdiği yeri verir.
-function farkları(m, dizi) {
-  let i = 0;
-  for (; harf(m, i) > 47; i += 3) {
-    let f = harf(m, i + 2) - 48 << 7;
-    if (harf(m, i + 1) === 45) f = -f;
-    B[dizi + ENPES + derece(harf(m, i))] += f;
-  }
-  return m.slice(i + 1);
+// Boşlukla ayrılmış bölüklerden birini seçer; hepsi çalınmadan hiçbirini yinelemez.
+const Seçilen = yer(16);
+function nağmeSeç(m, havuz) {
+  let n = 1;
+  for (let i = 0; i < m.length; i++) if (harf(m, i) === 32) n++;
+  let r = rastgele(n), s = B[Seçilen + havuz];
+  if (s === (1 << n) - 1) s = 0;
+  while (s >> r & 1) r = (r + 1) % n;
+  B[Seçilen + havuz] = s | 1 << r;
+  while (r) { if (harf(m, 0) === 32) r--; m = m.slice(1); }
+  return m;
 }
 
-function makamKur(m) {
-  Makam = m;
-  const y = atlat(m, 47, 1), d = atlat(m, 47, 2);
-  Durak = RAST + harf(y, 0) - 48 << 8;
-  Güçlü = harf(y, 1) - 48;
-  Tiz = harf(y, 2) - 48;
-  Asma = y.slice(5);
-  let k = 0;
-  for (let i = 0; i < 16; i++) {
-    B[Çıkan + i] = k << 8;
-    const c = harf(d, i);
-    k += c === 66 ? 4 : c === 83 ? 5 : c === 75 ? 8 : c === 84 ? 9 : 12;        // B S K T A
-  }
-  k = B[Çıkan + ENPES] - Durak;                       // durak kendi yerine otursun
-  for (let i = 0; i < 16; i++) B[Çıkan + i] -= k;
-  kopyala(İnen, Çıkan, 16);
-  farkları(farkları(atlat(m, 47, 3), Çıkan), İnen);
-  kopyala(Geçki, İnen, 16);
-  farkları(atlat(m, 47, 4), Geçki);
-}
-
-// ---------------------------------------------------------------- nağme: yazıdan notalara
-
-const NOTA = 320;
-const Nota_d = yer(NOTA), Nota_u = yer(NOTA), Nota_b = yer(NOTA);  // derece, uzunluk, bayrak
+// Bir nota üç sözcüktür: derece, uzunluk (4 bir birim), bayraklar.
+const NOTA = 960;
+const Notalar = yer(NOTA);
 const KALIŞ = 1, AKICI = 2, GEÇKİLİ = 4, VURGU = 8;
-let Nota_sayısı = 0, Geçkide = 0, Süs = '';
+let Nota_ucu = 0, Geçkide = 0;
 
-// Uzunluğun birimi çeyrektir: 4 = bir birim.
 function notaEkle(d, u, b) {
-  const n = Nota_sayısı;
-  if (n < NOTA) {
-    B[Nota_d + n] = arada(d, -4, 11);
-    B[Nota_u + n] = u;
-    B[Nota_b + n] = b | Geçkide;
-    Nota_sayısı = n + 1;
+  const n = Nota_ucu;
+  if (n < Notalar + NOTA) {
+    B[n] = arada(d, -4, 11);
+    B[n + 1] = u;
+    B[n + 2] = b | Geçkide;
+    Nota_ucu = n + 3;
   }
 }
 
@@ -364,40 +341,39 @@ function geçitEkle(a, b, hücre, tartı) {
   if ((b - a) * s > 4) { n = 1; u = 2; tartı = 0; }
   for (let i = 1; i < (b - a) * s; i++) {
     for (let j = 0; j < n; j++) {
-      notaEkle(a + (i + derece(harf(hücre, j))) * s, tartı === 1 && j === 0 || tartı === 2 && j === n - 1 ? 6 : u,
-        j ? AKICI : AKICI | VURGU);
+      notaEkle(a + (i + derece(harf(hücre, j))) * s, u, AKICI);
+      if (tartı === 1 && j === 0 || tartı === 2 && j === n - 1) B[Nota_ucu - 2] = 6;
+      if (j === 0) B[Nota_ucu - 1] |= VURGU;
     }
   }
 }
 
 // Nağme yazısını (makamlar.mjs) okur, notalara çevirir.
 function nağmeOku(m) {
-  const boy = bölükBoyu(m);
   let taban = 0, yol = 0, ilk = 0;
-  Nota_sayısı = 0; Geçkide = 0;
-  for (let i = 0; i < boy; i++) {
-    const c = harf(m, i), son = Nota_sayısı - 1;
+  Nota_ucu = Notalar; Geçkide = 0;
+  for (let i = 0; i < bölükBoyu(m); i++) {
+    const c = harf(m, i), son = Nota_ucu - 3;
     if (c === 68) taban = 0;                          // D
     else if (c === 71) taban = Güçlü;                 // G
     else if (c === 84) taban = Tiz;                   // T
-    else if (c === 81) taban = derece(harf(Asma, rastgele(bölükBoyu(Asma))));   // Q
-    else if (c === 46) B[Nota_u + son] += 4;          // .
-    else if (c === 39) B[Nota_u + son] = 2;           // '
-    else if (c === 58) { B[Nota_u + son] = 16; B[Nota_b + son] |= KALIŞ; }      // :
+    else if (c === 81) taban = derece(harf(Asma, rastgele(Asma.length)));       // Q
+    else if (c === 46) B[son + 1] += 4;               // .
+    else if (c === 39) B[son + 1] = 2;                // '
+    else if (c === 58) { B[son + 1] = 16; B[son + 2] |= KALIŞ; }                // :
     else if (c === 62) yol = 1;                       // >
-    else if (c === 40) ilk = son + 1;                 // (
+    else if (c === 40) ilk = Nota_ucu;                // (
     else if (c === 41) yol = 2;                       // )
     else if (c === 33) Geçkide ^= GEÇKİLİ;            // !
     else if (c === 38) {                              // &
-      const d = B[Nota_d + son];
-      for (let j = 0; j < bölükBoyu(Süs); j++) notaEkle(d + derece(harf(Süs, j)), 3, AKICI);
+      for (let j = 0; j < bölükBoyu(Süs); j++) notaEkle(B[son] + derece(harf(Süs, j)), 3, AKICI);
     } else {
       const d = taban + derece(c);
-      if (yol === 1) geçitEkle(B[Nota_d + son], d, rastgele(4) ? nağmeSeç(HÜCRELER, 14) : Süs, rastgele(3));
+      if (yol === 1) geçitEkle(B[son], d, rastgele(4) ? nağmeSeç(HÜCRELER, 14) : Süs, rastgele(3));
       if (yol === 2) {                                // motif, sonu hedefe varana dek kayar
-        const n = son + 1 - ilk, s = d < B[Nota_d + ilk] ? -1 : 1;
-        while ((d - B[Nota_d + Nota_sayısı - 1]) * s > 0 && Nota_sayısı < NOTA - 9) {
-          for (let j = 0; j < n; j++) notaEkle(B[Nota_d + Nota_sayısı - n] + s, 3, j ? AKICI : AKICI | VURGU);
+        const n = Nota_ucu - ilk, s = d < B[ilk] ? -1 : 1;
+        while ((d - B[Nota_ucu - 3]) * s > 0 && Nota_ucu < Notalar + NOTA - 30) {
+          for (let j = 0; j < n; j += 3) notaEkle(B[Nota_ucu - n] + s, 3, j ? AKICI : AKICI | VURGU);
         }
       }
       yol = 0;
@@ -406,38 +382,29 @@ function nağmeOku(m) {
   }
 }
 
-// Boşlukla ayrılmış bölüklerden birini seçer; hepsi çalınmadan hiçbirini yinelemez.
-const Seçilen = yer(16);
-function nağmeSeç(m, havuz) {
-  const n = bölükSayısı(m);
-  let r = rastgele(n), s = B[Seçilen + havuz];
-  if (s === (1 << n) - 1) s = 0;
-  while (s >> r & 1) r = (r + 1) % n;
-  B[Seçilen + havuz] = s | 1 << r;
-  return atlat(m, 32, r);
-}
-
 // ---------------------------------------------------------------- icra: notalardan olaylara
 
-const OLAY = 1500;
-const Olay_ne = yer(OLAY), Olay_ince = yer(OLAY), Olay_şiddet = yer(OLAY), Olay_süre = yer(OLAY);
+// Bir olay dört sözcüktür: ne, perde, şiddet, süre (öbek).
+const OLAY = 6000;
+const Olaylar = yer(OLAY);
 const ÇEK = 1, BAĞ = 2, DEM = 3, TİTRE = 4;
-let Olay_sayısı = 0, Olay_yeri = 0, Bekleme = 0;
+let Olay_ucu = 0, Olay_yeri = 0, Bekleme = 0;
 let Birim = 0;                                        // bir birimin süresi, öbek
 let Tavır = 0;                                        // son kalışın biçimi
 
 function olayEkle(ne, ince, şiddet, süre) {
-  const n = Olay_sayısı;
-  if (n < OLAY) {
-    B[Olay_ne + n] = ne;
-    B[Olay_ince + n] = ince;
-    B[Olay_şiddet + n] = şiddet;
-    B[Olay_süre + n] = süre;
-    Olay_sayısı = n + 1;
+  const o = Olay_ucu;
+  if (o < Olaylar + OLAY) {
+    B[o] = ne;
+    B[o + 1] = ince;
+    B[o + 2] = şiddet;
+    B[o + 3] = süre;
+    Olay_ucu = o + 4;
   }
 }
 
-// Kalış: bir seste oyalanma. süre öbek; oynak titremenin genişliği; komşu bir üstteki perde
+// Kalış: bir seste oyalanma. Art arda iki kalış aynı biçimde çalınmaz. süre öbek; oynak titremenin
+// genişliği; komşu bir üstteki perde
 function kalışEkle(ince, süre, ş, oynak, komşu) {
   let r = rastgele(5), a = Birim;
   if (r === Tavır) r = (r + 1) % 5;
@@ -448,7 +415,9 @@ function kalışEkle(ince, süre, ş, oynak, komşu) {
     olayEkle(TİTRE, 0, oynak, a * 2);
     olayEkle(DEM, 1, ş >> 1, 0);
     olayEkle(TİTRE, 0, oynak * 3 >> 1, arada(süre - a * 4, a, 620));
-  } else if (r === 1) {                               // hızlanıp yavaşlayan mızrap
+    return;
+  }
+  if (r === 1) {                                      // hızlanıp yavaşlayan mızrap
     olayEkle(DEM, 0, ş >> 1, 0);
     a = a * 7 >> 3;
     let kalan = süre;
@@ -459,82 +428,80 @@ function kalışEkle(ince, süre, ş, oynak, komşu) {
       else a = a * 9 >> 3;
       ş = arada(ş - 4, 70, 239);
     }
-    olayEkle(ÇEK, ince, ş + 10, a * 2);
-    olayEkle(TİTRE, 0, oynak, a);
   } else if (r === 2) {                               // ses, dem, ses, dem
-    for (let j = 0; süre > 0; j++) {
-      if (j & 1) olayEkle(DEM, j >> 1 & 1, ş * 5 >> 3, a);
-      else olayEkle(ÇEK, ince, ş - j * 5, a);
+    let j = 0;
+    while (süre > 0) {
+      if (j & 1) olayEkle(DEM, j >> 1, ş * 5 >> 3, a);
+      else olayEkle(ÇEK, ince, ş, a);
       süre -= a;
       a += a >> 4;
+      ş -= 5;
+      j = j + 1 & 3;
     }
-    olayEkle(ÇEK, ince, ş - 30, a);
-    olayEkle(TİTRE, 0, oynak, a * 2);
   } else if (r === 3) {                               // düz vuruşlar, sonra çınlama
     olayEkle(DEM, 0, ş >> 1, 0);
     for (let j = 3 + rastgele(3); j > 0; j--) { olayEkle(ÇEK, ince, ş - (j & 1) * 24, a); ş -= 6; }
-    olayEkle(ÇEK, ince, ş + 10, a);
-    olayEkle(TİTRE, 0, oynak, a * 3);
   } else {                                            // komşusuyla dalgalanma
     olayEkle(ÇEK, ince, ş, a);
     for (let j = 2 + rastgele(2); j > 0; j--) {
       olayEkle(BAĞ, komşu, 120, a >> 1);
       olayEkle(BAĞ, ince, 120, a >> 1);
     }
-    olayEkle(ÇEK, ince, ş - 20, a);
     olayEkle(DEM, 0, ş >> 1, 0);
-    olayEkle(TİTRE, 0, oynak, a * 3);
+    ş -= 20;
   }
+  olayEkle(ÇEK, ince, ş, a);
+  olayEkle(TİTRE, 0, oynak, a * 3);
 }
 
-// i. notanın çevresinde d derecesinin perdesi. Oynak perdeler çıkarken tizleşir, inerken pesleşir.
-function perdesi(i, d, yön) {
+// n notasının çevresinde d derecesi. Oynak perdeler çıkarken tizleşir, inerken pesleşir.
+function perdesi(n, d, yön) {
   let p = İnen;
-  if (B[Nota_b + i] & GEÇKİLİ) p = Geçki;
+  if (B[n + 2] & GEÇKİLİ) p = Geçki;
   else if (yön > 0) p = Çıkan;
-  return B[p + ENPES + arada(d, -4, 11)];
+  return B[p + 4 + arada(d, -4, 11)];
 }
 
-// Cümlede zaman: ağır girer, ortada akar, sona doğru yayılır (256: olduğu gibi).
-const EĞRİ = [330, 280, 244, 224, 216, 222, 240, 280, 350];
-
-// 0 .. son arasındaki notaları çalınacak olaylara çevirir. hız 256 olağan; güç: cümlenin şiddeti
+// Notalar .. son arasını çalınacak olaylara çevirir. Cümle ağır girer, akar, sona doğru yayılır.
+// hız 256 olağan (büyüğü ağır); güç: cümlenin şiddeti
 function icraEt(son, hız, güç) {
-  let önce = B[Nota_d];
-  for (let i = 0; i < son; i++) {
-    const d = B[Nota_d + i], u = B[Nota_u + i], b = B[Nota_b + i];
-    let s = i + 1;                                    // ezgi nereye gidiyor?
-    while (s < Nota_sayısı && B[Nota_d + s] === d) s++;
-    const yön = s < Nota_sayısı ? B[Nota_d + s] - d : -1;
-    const ince = perdesi(i, d, yön), üst = perdesi(i, d + 1, -1);
-    let süre = (u * Birim * EĞRİ[i * 9 / son | 0] >> 10) * hız >> 8;
+  let önce = B[Notalar];
+  for (let n = Notalar; n < son; n += 3) {
+    const d = B[n], u = B[n + 1], b = B[n + 2];
+    let s = n + 3, yön = -1;                          // ezgi nereye gidiyor?
+    while (s < Nota_ucu && B[s] === d) s += 3;
+    if (s < Nota_ucu) yön = B[s] - d;
+    const ince = perdesi(n, d, yön), üst = perdesi(n, d + 1, -1);
+    let k = ((n - Notalar) * 9 / (son - Notalar) | 0) - 4;
+    let süre = (u * Birim * (216 + k * k * 7) >> 10) * hız >> 8;
     if (b & AKICI) süre = süre * 7 >> 3;
     let ş = güç + d * 3 + rastgele(20);
     if (b & VURGU || u > 4) ş += 20;
-    else if (i & 1) ş -= 14;
+    else if (n - Notalar & 1) ş -= 14;
     ş = arada(ş, 60, 245);
     const duru = d === 0 || d === Güçlü || d === Tiz; // yapının direkleri dümdüz durur
     const oynak = duru ? 40 : 110 + rastgele(90);
     if (u > 4 && !rastgele(3)) olayEkle(DEM, rastgele(2), ş * 5 >> 3, 0);
-    if (b & KALIŞ || i === son - 1) { kalışEkle(ince, süre, ş, oynak, üst); continue; }
+    if (b & KALIŞ || n === son - 3) { kalışEkle(ince, süre, ş, oynak, üst); continue; }
     let kıvrım = 0;                                   // ötekiler bükülür, en çok da dönülen perde
     if (!duru && süre > 54) {
-      const k = yön > 0 ? 200 : önce < d ? 800 : 450;
+      k = yön > 0 ? 200 : önce < d ? 800 : 450;
       kıvrım = -((k + rastgele(k)) * Kıvrak >> 8) << 8;
     }
     const r = rastgele(7);
-    if (u > 4 && r === 0 || u < 5 && süre > 80 && önce > d && r === 0) {
+    if (r === 0 && (u > 4 || süre > 80 && önce > d)) {
       olayEkle(ÇEK, üst, ş, 23);                      // çarpma: üst komşudan bağla
       olayEkle(BAĞ, ince, 90, süre - 23);
     } else if (u < 5) olayEkle(ÇEK, ince, ş | kıvrım, süre);
     else if (r === 1 && önce < d) {                   // alttan kaydır
-      olayEkle(ÇEK, perdesi(i, d - 1, 1) + ince >> 1, ş, 11);
+      olayEkle(ÇEK, perdesi(n, d - 1, 1) + ince >> 1, ş, 11);
       olayEkle(BAĞ, ince, 18, süre - 11);
-    } else {
-      olayEkle(ÇEK, ince, ş | kıvrım, süre >> 1);     // uzun ses: ikinci yarısında
-      if (r < 4) olayEkle(ÇEK, ince, ş - 25 | kıvrım, süre >> 1);               // bir daha vur
-      else if (r === 4) olayEkle(DEM, rastgele(2), ş * 3 >> 2, süre >> 1);      // deme vur
-      else olayEkle(TİTRE, 0, oynak >> 1, süre >> 1);                           // titret
+    } else {                                          // uzun ses: bir daha vur, deme vur, titret
+      süre >>= 1;
+      olayEkle(ÇEK, ince, ş | kıvrım, süre);
+      if (r < 4) olayEkle(ÇEK, ince, ş - 25 | kıvrım, süre);
+      else if (r === 4) olayEkle(DEM, rastgele(2), ş * 3 >> 2, süre);
+      else olayEkle(TİTRE, 0, oynak >> 1, süre);
     }
     if (yön) önce = d;
   }
@@ -548,53 +515,85 @@ let Plan = '', Bölüm = 0, Taksim = 0;                 // Taksim: sürüyor mu?
 function cümleKur() {
   const c = harf(Plan, 0), soluk = harf(Plan, 1) < 33;
   let m = '', hız = 262, güç = 140;
-  Olay_sayısı = 0; Olay_yeri = 0; Bölüm = c;
+  Bölüm = c; Olay_yeri = Olaylar; Olay_ucu = Olaylar;
   if (!c) { Taksim = 0; return; }
-  Plan = Plan.slice(soluk && harf(Plan, 1) ? 2 : 1);
+  Plan = Plan.slice(harf(Plan, 1) === 32 ? 2 : 1);
   if (c === 97) {                                     // a: demler, sonra açılış
     for (let k = 0; k < 3; k++) olayEkle(DEM, k, 100 + k * 15, 370 - k * 50);
-    m = nağmeSeç(atlat(Makam, 47, 5), 0);
+    m = nağmeSeç(MAKAMLAR[Makam + 6], 0);
     hız = 290;
-  } else if (c === 99) m = nağmeSeç(atlat(Makam, 47, 6), 1);                    // c: özgü
-  else if (c === 109) m = nağmeSeç(atlat(Makam, 47, 7), 2);                     // m: meyan
-  else if (c === 114) { m = nağmeSeç(atlat(Makam, 47, 8), 3); hız = 300; }      // r: karar
+  } else if (c === 99) m = nağmeSeç(MAKAMLAR[Makam + 7], 1);                    // c: özgü
+  else if (c === 109) m = nağmeSeç(MAKAMLAR[Makam + 8], 2);                     // m: meyan
+  else if (c === 114) { m = nağmeSeç(MAKAMLAR[Makam + 9], 3); hız = 300; }      // r: karar
   else {
     let k = 0;                                        // ötekiler her makamda ortak
     while (harf('ZQGMNY', k) !== c) k++;
-    m = nağmeSeç(KALIPLAR[k], 4 + k);
+    m = nağmeSeç(NAĞMELER[k], 4 + k);
   }
   if (c === 109 || c === 77 || c === 78) { hız = 236; güç = 175; }              // meyan coşar
   nağmeOku(m);
-  const n = Nota_sayısı;
-  if (!soluk) B[Nota_u + n - 1] = 8;                  // sonraki nağmeye bağlanacak
+  const son = Nota_ucu;
+  let n = (son - Notalar) / 3;
+  if (!soluk) B[son - 2] = 8;                         // sonraki nağmeye bağlanacak
   if (c !== 114 && n > 9 && rastgele(5) < 2) {        // yarıda dur, baştan al
-    let k = n >> 1;
-    for (let i = n >> 2; i < n * 3 >> 2; i++) if (B[Nota_u + i] > B[Nota_u + k]) k = i;
-    icraEt(k + 1, hız, güç - 15);
+    let k = Notalar + (n >> 1) * 3;
+    for (let i = Notalar + (n >> 2) * 3; i < Notalar + (n * 3 >> 2) * 3; i += 3) if (B[i + 1] > B[k + 1]) k = i;
+    icraEt(k + 3, hız, güç - 15);
     olayEkle(DEM, 1, 80, 50 + rastgele(140));
   }
-  icraEt(n, hız, güç);
+  icraEt(son, hız, güç);
   if (!soluk) return;
   let r = rastgele(4);                                // demleri tara, soluk al
-  if (c === 114) { olayEkle(TİTRE, 0, 20, 270); r = 0; }
+  n = 230 + rastgele(410);
+  if (c === 114) { olayEkle(TİTRE, 0, 20, 270); r = 0; n = 3100; }
   if (r < 3) olayEkle(DEM, 0, 100, r * 54 + 23);
   if (r < 2) olayEkle(DEM, 1, 90, r * 54 + 23);
   if (r !== 1) olayEkle(DEM, 2, 85, 0);
-  olayEkle(TİTRE, 0, 0, c === 114 ? 3100 : 230 + rastgele(410));
+  olayEkle(TİTRE, 0, 0, n);
 }
 
 // Sıradaki olayı yapar.
 function olayYap() {
-  if (Olay_yeri === Olay_sayısı) cümleKur();
+  if (Olay_yeri === Olay_ucu) cümleKur();
   if (!Taksim) return;
-  const o = Olay_yeri, ne = B[Olay_ne + o], ince = B[Olay_ince + o], ş = B[Olay_şiddet + o], süre = B[Olay_süre + o];
-  if (İzle) İzle(ne, ince, ş, süre);
-  Olay_yeri = o + 1;
-  Bekleme += süre + (süre * (rastgele(41) - 20) >> 8);                          // insan eli
-  if (ne === ÇEK) { telÇek(0, ince, ş & 255, ş >> 8, 0); telÇek(1, ince, (ş & 255) * 7 >> 3, ş >> 8, ÖBEK); }
+  const o = Olay_yeri, ne = B[o], ince = B[o + 1], ş = B[o + 2];
+  if (İzle) İzle(ne, ince, ş, B[o + 3]);
+  Olay_yeri = o + 4;
+  Bekleme += B[o + 3] + (B[o + 3] * (rastgele(41) - 20) >> 8);                  // insan eli
+  if (ne === ÇEK) ezgiÇek(ince, ş & 255, ş >> 8);
   else if (ne === BAĞ) { telKaydır(0, ince, ş); telKaydır(1, ince, ş); }
   else if (ne === DEM) telÇek(2 + ince, B[Teller + (2 + ince) * TEL_BOYU + T_HEDEF], ş, 0, 0);
   else { B[Teller + T_OYNAK] = ş; B[Teller + TEL_BOYU + T_OYNAK] = ş; }         // TİTRE
+}
+
+// "2-1" gibi üçlüleri diziye işler: derece, işaret, yarım koma
+function perdeleriDeğiştir(dizi, m) {
+  for (let i = 0; i < m.length; i += 3) {
+    let f = harf(m, i + 2) - 48 << 7;
+    if (harf(m, i + 1) === 45) f = -f;
+    B[dizi + 4 + derece(harf(m, i))] += f;
+  }
+}
+
+// Diziler durağın dört perde altından başlar.
+function makamKur(m) {
+  Makam = m;
+  const y = MAKAMLAR[m + 1], a = MAKAMLAR[m + 2];
+  Güçlü = harf(y, 1) - 48;
+  Tiz = harf(y, 2) - 48;
+  Plan = PLANLAR[(harf(y, 4) - 48) * 2 + rastgele(2)];
+  Asma = y.slice(5);
+  let k = RAST + harf(y, 0) - 48;
+  for (let i = 0; i < 4; i++) k -= harf(a, i) - 48;
+  for (let i = 0; i < 16; i++) {
+    B[Çıkan + i] = k << 8;
+    k += harf(a, i) - 48;
+  }
+  kopyala(İnen, Çıkan, 16);
+  perdeleriDeğiştir(Çıkan, MAKAMLAR[m + 3]);
+  perdeleriDeğiştir(İnen, MAKAMLAR[m + 4]);
+  kopyala(Geçki, İnen, 16);
+  perdeleriDeğiştir(Geçki, MAKAMLAR[m + 5]);
 }
 
 // ---------------------------------------------------------------- dışarıya açılan işler
@@ -603,35 +602,35 @@ const Artık = yer(ÖBEK);
 let Artık_n = 0;                                      // çalınmayı bekleyen örnek
 let Susan = 0, İzle = null;                           // yalnızca sınamalar için
 
-// Çalgı seçer: 0 tanbur, 1 ud
-export function sazÇalgı(ç) {
-  if (ç) {
-    gövdeKur(ÇALGILAR[1], 14, 37);
-    Kayıp = 900; Hava = 4; Boğuk = 10000;
-    Dar = 0; Oran = 22; Uç = 30000; Gür = 380; Kalın = 0;
-    Kıvrak = 256;
-  } else {
-    gövdeKur(ÇALGILAR[0], 16, 15);
-    Kayıp = 229; Hava = 2; Boğuk = 5657;
-    Dar = 17; Oran = 11; Uç = 9000; Gür = 40; Kalın = 1;
-    Kıvrak = 120;
-  }
-}
-
-// Makamı kurar, telleri akort eder, taksimi başlatır. Aynı makam ve tohum aynı taksimi verir.
+// Makamı kurar, telleri akort eder, taksimi başlatır; çalgı 0 tanbur, 1 ud. Aynı makam, tohum ve
+// çalgı hep aynı taksimi verir.
 export function sazKur(makam, tohum, çalgı = 0) {
-  sazÇalgı(çalgı);
-  makamKur(MAKAMLAR[makam]);
+  if (çalgı) {
+    gövdeKur(GÖVDELER[1], 14, 37);
+    Kayıp = 900; Hava = 4; Boğuk = 10000;
+    Dar = 0; Oran = 22; Uç = 30000; Gür = 380; Kalın = 0; Kıvrak = 256;
+  } else {
+    gövdeKur(GÖVDELER[0], 16, 15);
+    Kayıp = 229; Hava = 2; Boğuk = 5657;
+    Dar = 17; Oran = 11; Uç = 9000; Gür = 40; Kalın = 1; Kıvrak = 120;
+  }
+  Tohum = tohum * 7919 + 1206 | 1;
+  for (let i = 0; i < 9; i++) rastgele(2);
+  sıfırla(Seçilen, 16);
+  makamKur(makam * ALAN);
+  Süs = nağmeSeç(SÜSLER, 15);
+  Birim = 82 + rastgele(22);
+  const durak = B[Çıkan + 4];
   for (let t = 0; t < TEL; t++) {
-    const s = Teller + t * TEL_BOYU, h = B[s + T_BANT];
-    sıfırla(h, GERİ + BANT);
+    const s = Teller + t * TEL_BOYU;
+    sıfırla(B[s + T_BANT], GERİ + BANT);
     sıfırla(s + 1, TEL_BOYU - 1);
     B[s + T_VUR] = GÖVDE;
-    if (t < 2) B[s + T_AYRI] = 6 - t * 12;            // çift tel ±6/256 koma ayrık: canlı durur
+    if (t < 2) B[s + T_AYRI] = 6 - t * 12;            // çift tel azıcık ayrık: ses canlı durur
     else if (t < 5) B[s + T_ETKİ] = 160;              // demler ezgiyle birlikte titreşir
-    let ince = Durak;
+    let ince = durak;
     if (t === 2) ince -= 53 << 8;
-    if (t === 3) ince += harf(atlat(Makam, 47, 1), 3) - 101 << 8;
+    if (t === 3) ince += harf(MAKAMLAR[Makam + 1], 3) - 101 << 8;
     B[s + T_PERDE] = ince;
     B[s + T_HEDEF] = ince;
     telAyar(s, ince + B[s + T_AYRI]);
@@ -639,20 +638,14 @@ export function sazKur(makam, tohum, çalgı = 0) {
   sıfırla(Yankı, YANKI + YANKI_YOLU);
   Bant_yeri = GERİ; Yankı_yeri = YANKI_YOLU; Yankı_loş = 0; Yankı_önce = 0; Çıkış_tabanı = 0;
   Kubbe = K(0.5);
-  Tohum = tohum * 7919 + 1206 | 1;
-  for (let i = 0; i < 9; i++) rastgele(2);
-  sıfırla(Seçilen, 16);
-  Birim = 82 + rastgele(22);
-  Süs = nağmeSeç(SÜSLER, 15);
-  Plan = PLANLAR[(harf(atlat(Makam, 47, 1), 4) - 48) * 2 + rastgele(2)];
-  Taksim = 1; Tavır = 0; Olay_sayısı = 0; Olay_yeri = 0; Bekleme = 27; Artık_n = 0;
+  Olay_yeri = Olaylar; Olay_ucu = Olaylar;
+  Taksim = 1; Tavır = 0; Bekleme = 27; Artık_n = 0;
 }
 
-// Taksimi bırakır; teller çınlamayı sürdürür, telÇek ile elle çalınabilir.
+// Taksimi bırakır; teller çınlamayı sürdürür, ezgiÇek ve telÇek ile elle çalınabilir.
 export function sazBırak() { Taksim = 0; }
 
-// t adresine n örnek yazar (−32767 .. 32767). Kalem'de t bir adrestir, burada bir dizi.
-// Taksim sürdükçe 1 döndürür.
+// t dizisine n örnek yazar (−32767 .. 32767). Taksim sürdükçe 1 döndürür.
 export function sazDoldur(t, n) {
   let y = 0;
   while (n > 0) {
@@ -669,23 +662,30 @@ export function sazDoldur(t, n) {
   return Taksim;
 }
 
-// Ezgi telinin şimdiki perdesi, rast perdesinden 1/256 koma (ekranda göstermek için)
-export const sazPerdesi = () => B[Teller + T_PERDE] - (RAST << 8);
+// Ezgi telinin şimdiki perdesi (ince), kulağa geldiği gibi: kayması içinde, titremesi dışında
+export const sazPerdesi = () => B[Teller + T_PERDE];
 
-// Makamın d derecesindeki perde, telÇek'in beklediği ölçüde
-export const makamPerdesi = (d) => B[İnen + ENPES + d];
+// Kurulu makamın d derecesindeki perde (ince): −4 .. 11
+export const makamPerdesi = (d) => B[İnen + 4 + arada(d, -4, 11)];
 
-export const makamAdları = () => MAKAMLAR.map((m) => m.slice(0, m.indexOf('/')));
+// En yakın perdenin adı
+export function perdeAdı(ince) {
+  const k = (ince + 128 >> 8) - RAST;
+  let p = 0;
+  while (PERDELER[p + 2] <= k || PERDELER[p + 2] - k < k - PERDELER[p]) p += 2;
+  return PERDELER[p + 1];
+}
+
+export const makamAdları = () => MAKAMLAR.filter((_, i) => i % ALAN === 0);
 
 perdeleriKur();
 
 // Sınamaların ve ölçümlerin içeriye bakabilmesi için
 export const sınama = {
-  B, RAST, TEL, TEL_BOYU, Teller, Gövde, Yankı, T_CAN, T_BOY,
-  yankıDurumu: () => [Yankı_yeri, Yankı_loş, Yankı_önce, Çıkış_tabanı],
-  bellek: () => Boş, bölüm: () => Bölüm, durak: () => (Durak >> 8) - RAST,
-  diziler: () => [Çıkan, İnen, Geçki], makamKur, nağmeOku,
-  notalar: () => Array.from({ length: Nota_sayısı }, (_, i) => [B[Nota_d + i], B[Nota_u + i], B[Nota_b + i]]),
+  B, RAST, ÖBEK, TEL, TEL_BOYU, Teller, Gövde, T_CAN, T_BOY,
+  bellek: () => Boş, bölüm: () => Bölüm, durak: () => (B[Çıkan + 4] >> 8) - RAST,
+  diziler: () => [Çıkan, İnen, Geçki], makamKur: (m) => makamKur(m * ALAN), nağmeOku,
+  notalar: () => Array.from({ length: (Nota_ucu - Notalar) / 3 }, (_, i) => [0, 1, 2].map((j) => B[Notalar + i * 3 + j])),
   izle: (f) => { İzle = f; }, telleriSustur: (m) => { Susan = m; },
   yalın: () => { Taksim = 0; Kubbe = 0; for (let t = 2; t < 5; t++) B[Teller + t * TEL_BOYU + T_ETKİ] = 0; },
 };

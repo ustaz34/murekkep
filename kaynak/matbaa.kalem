@@ -135,6 +135,7 @@ iş büyük_göze(x, y): büyük_bas(x, y, 6)
 iş arka_yüzü_bas(veri, uzun)
     ekran = yer(EKRAN_BOYU)
     kopyala(ekran, EKRAN, EKRAN_BOYU)
+    Dizgi = yer(8192); Bölüm_adı = yer(64)
     m = dosya("tarif")[D_METİN]
     döngü s = 0 .. kitabı_diz(m, 0, 0) + 1
         kitabı_diz(m, s, 0)

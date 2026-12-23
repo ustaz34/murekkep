@@ -260,14 +260,18 @@ function duraklar(k) {
 // ============================================================ 5. şiir
 
 // Bir dize adayı. Dize tersinden üretilir: önce son harfi. Döndürür: harfler (doğal sırada),
-// puan (harf başına ortalama log2 olasılık, 16.16) ve dize bitince ağın durumu.
+// puan (harf başına ortalama log2 olasılık, 16.16), en zayıf sözcüğün harf başına ortalaması
+// (uydurma sözcükleri ele vermesi için) ve dize bitince ağın durumu.
 //   on:  dizenin sonu (kafiye ya da ayak), ilk yazılır
 //   bas: dizenin başı (mahlas), en son yazılır
-function dizeUret(m, h0, ilk, hece, yer, tur, on, bas, sicaklik, r) {
+// Sözcüğün ilk harfi (ters yazımda: son harfi) sec.sicaklik ile, öbür harfleri daha düşük
+// sec.icSicaklik ile seçilir: çeşitlilik sözcük seçiminden gelsin, sözcüğün içi sağlam olsun.
+function dizeUret(m, h0, ilk, hece, yer, tur, on, bas, sec, r) {
   const h = h0.slice(), logit = new Int32Array(V), izin = new Uint8Array(V), g = new Int32Array(4);
   const zorOn = on.slice().reverse(), zorBas = bas.slice().reverse();
   const basHece = heceSay(bas);
   let kalan = hece, onceki = ilk, puan = 0, n = 0, basKipi = false;
+  let sozPuan = 0, sozN = 0, enZayif = 0x7fffffff;
   const ters = [];
   for (let adimNo = 0; adimNo < 64; adimNo++) {
     g[0] = onceki; g[1] = kalan > 12 ? 12 : kalan; g[2] = yer; g[3] = tur;
@@ -283,18 +287,24 @@ function dizeUret(m, h0, ilk, hece, yer, tur, on, bas, sicaklik, r) {
       if (bas.length && kalan === basHece) {               // mahlas yeri: ünlü yok, söz bitmeli
         for (let i = 0; i < V; i++) if (UNLU[i]) izin[i] = 0;
         izin[SON] = izin[KITA] = 0;
-        if (kalan === 0) izin[BOSLUK] = 1;
       }
       if (bas.length && kalan < basHece) return null;
-      c = ornekle(m, logit, izin, sicaklik, r);
+      const sozBasi = onceki === BOSLUK || onceki === SON || onceki === KITA;
+      c = ornekle(m, logit, izin, sozBasi ? sec.sicaklik : sec.icSicaklik, r);
       if (c < 0) return null;
     }
-    if (c === SON || c === KITA) {
-      puan += logOlasilik(m, logit, yer === 3 ? KITA : SON); n++;
-      if (kalan !== 0) return null;
-      return { k: ters.reverse(), puan: (puan / n) | 0, h };
+    const son = c === SON || c === KITA;
+    const lp = logOlasilik(m, logit, son ? (yer === 3 ? KITA : SON) : c);
+    puan += lp; n++; sozPuan += lp; sozN++;
+    if (son || c === BOSLUK) {                           // bir sözcük bitti
+      const o = (sozPuan / sozN) | 0;
+      if (o < enZayif) enZayif = o;
+      sozPuan = 0; sozN = 0;
     }
-    puan += logOlasilik(m, logit, c); n++;
+    if (son) {
+      if (kalan !== 0) return null;
+      return { k: ters.reverse(), puan: (puan / n) | 0, enZayif, h };
+    }
     ters.push(c);
     if (UNLU[c]) kalan--;
     if (kalan < 0) return null;
@@ -305,8 +315,8 @@ function dizeUret(m, h0, ilk, hece, yer, tur, on, bas, sicaklik, r) {
 }
 
 // Bir dizeyi değerlendirir: ağın olasılığına durak, kafiye ve yineleme payları eklenir.
-function degerle(aday, plan, dizeler, hece) {
-  let p = aday.puan;
+function degerle(aday, plan, dizeler, hece, sec) {
+  let p = aday.puan + ((Math.imul(aday.enZayif, sec.zayif) / 100) | 0);
   const d = duraklar(aday.k);
   const durak = hece === 7 ? [4] : hece === 8 ? [4] : hece === 11 ? [6, 4] : [];
   if (durak.length && durak.some(x => d.includes(x))) p += 6000;
@@ -336,9 +346,9 @@ function kitaUret(m, plan, tur, sec, r, kitaDizeleri) {
     let en = null, enPuan = -0x7fffffff;
     for (let dalga = 0; dalga < 4 && !en; dalga++) {
       for (let a = 0; a < sec.aday; a++) {
-        const d = dizeUret(m, h, ilk, p.hece, i, tur, on, p.bas || [], sec.sicaklik, r);
+        const d = dizeUret(m, h, ilk, p.hece, i, tur, on, p.bas || [], sec, r);
         if (!d) continue;
-        const puan = degerle(d, { kafiye: ref || null }, dizeler.concat(kitaDizeleri), p.hece);
+        const puan = degerle(d, { kafiye: ref || null }, dizeler.concat(kitaDizeleri), p.hece, sec);
         if (puan !== null && puan > enPuan) { en = d; enPuan = puan; }
       }
     }
@@ -354,7 +364,7 @@ const MAHLAS = { 11: "mürekkep der ki", 8: "mürekkep der" };
 // Şiir yazar. sec: { bicim: "mani" | "kosma" | "semai" | "ilahi", ayak: söz, tohum, sicaklik
 // (yüzde, öntanımlı 80), aday (dize başına aday, öntanımlı 12), mahlas (true) }
 export function siir(m, sec = {}) {
-  sec = { bicim: "mani", tohum: 1, sicaklik: 80, aday: 12, mahlas: true, ...sec };
+  sec = { bicim: "mani", tohum: 1, sicaklik: 80, icSicaklik: 80, zayif: 0, aday: 12, mahlas: true, ...sec };
   const r = rastgeleKur(sec.tohum);
   m.islem = 0;
   let ayak = sec.ayak ? kodla(temizle(sec.ayak)) : [];

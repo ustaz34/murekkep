@@ -14,7 +14,7 @@ iş kapak()
             # Mürekkebin buraya varacağı an: uzaklık, ama kâğıdın her lifi bir değil
             dx = x - EN / 2; dy = y - DAMLA_Y
             a = açı(dx, dy)
-            k = 256 + (sin(a * 5) + sin(a * 9 + 800) + sin(a * 16 + 300) >> 11)
+            k = 256 + (sin(a * 5) + sin(a * 9 + 800) + sin(a * 16 + 300) >> 12)
             p{0} = karekök(dx * dx + dy * dy << 8) * k >> 13
             p += 1
     Hedef = EKRAN
@@ -44,4 +44,4 @@ iş kapak()
             p -= 24
     yazı(Defter, EĞİK)
     ortala("sayfayı çevir", 484)
-    döngü kare() ve değil Dokundu ve değil Tuş: geç
+    döngü kare() ve değil Kalktı ve değil Tuş: geç
