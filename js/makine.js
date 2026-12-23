@@ -126,8 +126,12 @@ export class Makine {
           pc = (k & 31) === 27 ? k >>> 16 : x & 65535;
           f = a;
           if (d > YIĞIN_SINIRI || f > YAZMAÇ_SINIRI) {
+            this.pc = pc; this.f = f;
             this.#kesmeyeGit(2);
-            if (this.durum !== BÜTÇE) return this.durum;
+            if (this.durum !== BÜTÇE) {
+              this.sayaç += baş - n + 1;
+              return this.durum;
+            }
             pc = this.pc; f = this.f; d = 0;
           }
           break;

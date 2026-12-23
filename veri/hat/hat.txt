@@ -1,0 +1,114 @@
+# Hat: kesik uçlu bir kalemin izleyeceği yollar. Her satırda harf, eni ve boşlukla ayrılmış
+# çizgileri bulunur. Çizgi x y çiftleridir: kalem ilk noktadan sonuncuya, aradakilere doğru
+# bükülerek gider; yan yana iki aynı nokta köşe yapar. Her sayı bir karakterdir: ( 0, ) 1, * 2
+# ... ~ 85 (ters bölü atlanır); x bunun 16, y 30 eksiğidir. Taban çizgisi y = 0, küçük harf boyu
+# 24. &a x y: a harfini kaydırıp parça olarak kullan. ~ sözün son harfini uzatan keşidedir.
+# ^1 başlık altı, ^2 köşe, ^3 ayraç, ^4 yaprak, ^5 damla, ^6 üç nokta, ^7 lale, ^8 kırlangıç
+ 6
+a@ D_>a7]7N9E=DBMDUD_D_DRDJDEHFKJ
+b@ @{;y7r8c8T8I:DAEFMFXEa?`:W8N
+c: C[@a:`7X7M9E=DAFEJ
+d@ D_>a7]7N9E=DBMDUDe L{GyCrDcDRDJDEHFKJ
+e= 7P=RCVC_>a8^7T7M9E=DBFHJ
+f6 GvD{?z=q<c;N9:60/* 5];`?^D`
+g@ D_>a7]7O9G=FBNDUD_D_DNC??57/,*
+hA @{;y7r8c8F8F8N:W?`DaEYEREJEEIFLJ
+ı4 4Z9`9`8X8R8J8E<F?J
+i4 &ı8F &·8F
+j4 4Z9`9`8X8N7?35-/(, &·8F
+k> @{;y7r8c8F8F8N:W?`DaDY?S:P:P?LCEEEIJ
+l4 @{;y7r8c8R8J8E<F?J
+mN 4Z9`9`8X8F8F8N:W?`DaEYEREFEFENGWL`QaRYRRRJREVFYJ
+nA 4Z9`9`8X8F8F8N:W?`DaEYEREJEEIFLJ
+o? >`;`7X7M:E@EDLDWA`>`
+p@ 4Z9`9`8X8F8:62/* 8J9T=_CaFXFOCG>D8H
+q@ D_>a7]7N9E=DBMDUD_D_D<D2D,I1
+r9 4Z9`9`8X8F8F8N:W>_AaD^
+s9 C^@a:b8Z=SBM@E:D5E
+t5 9h8c8R8J8E<F@J 3]9`=^B`
+uA 4Z9`9`8X8R8J9E=EBKETE_E_EREJEEIFLJ
+v? 2Y7`9W;M<E<ECLGXAa
+wJ 2Y7`9W;M<E<EBNE_E_FRHEHEOLSXMa
+x; 3Z7a;]>RBFEEIJ GaA^:H3D
+yA 4Z9`9`8X8R8J9E=EBKETE_E_END?@58/-*
+z: 6Z8`=^E`E`6F6F<HBDGH
+·( 9j;g
+¨( 8j:g AjCg
+¯( 8i;e@eEj
+ˆ( 9f>kAf
+¸( >BB?@;97
+ç: &c8F &¸7F
+ğ@ &g8F &¯8F
+ö? &o8F &¨8F
+ş9 &s8F &¸6F
+üA &u8F &¨9F
+â@ &a8F &ˆ8F
+î4 &ı8F &ˆ4F
+ûA &u8F &ˆ9F
+AO ;e@lGqLlOXRJSEWFZJ KlEZ?K9C1> @QGSPT
+BJ ?m?Z>L=E 2e6l>pHoMhK_@Z@ZMZRPMFCD:E4B
+CB NjGq=m8a8P>DFDMJ
+DN ?m?Z>L=E 2e6l?pLnUdUTNHDD;E4B
+EA <m;Z:L:EADGELJ 1f5n?mDkKo ;ZA[H^
+F@ >m>Z=K:C2? 3f7nBmIkRp >ZD[K^
+GI OjHq=m8a8P>DGEONOXOXOFN9G0;+
+HO 4f9k=p<g;V:J7C1? [uTrRkRZRJREVFYJ 7T?YIXV^
+I5 1f6k:p9g8X8L8E<F@J
+J: 4g8m@nGp BnBTA@<42.
+KJ 4f9k=p<g;V:J7C1? UtMqEe<Y<YDTIJMCRCVI
+LA Du<r:g9V8F8F?HECLJ
+MZ 7c<kDpIkKZOHOHW]_m_m_X_J_EcFfJ HkCX>J8B/=
+NN 5c:k@pDkJXRFRFSZTk[t BmAZ?K<D4@
+OL Fn@n8c8P@ELETPTcLnFn
+PE Am@Z?K<C4? 3e7l?pIoPjO_IWBW
+QL Fn@n8c8P@ELETPTcLnFn @GHGO=Y<bB
+RJ Am@Z?K<C4? 3e7l?pIoPjO`HYBXBXHRMFQCVI
+SF PkKqAp>fD]LTLJDD;D3@
+TD 2f7nCmMkWq EmDZCL@D8@
+UJ 1f6k:p9e8T9EADJLNZNmNmNRNERFUJ
+VG 3e8m<m@]EFEFOXReNq
+WW 3e8m<m?]CFCFKXPmPmR]VFVFaXde`q
+XJ 4e9m?lFZLHPCVI VqNm>H3@
+YH 7e<m@l@aAXGUN_ [tUnKXDD<62/
+ZE 5f9oBlPnPn6F6F@HGCOJ
+ÇB &C8F &¸<F
+ĞI &G8F &¯>U
+İ5 &I8F &·8T
+ÖL &O8F &¨@T
+ŞF &S8F &¸=F
+ÜJ &U8F &¨>T
+ÂO &A8F &ˆFW
+Î5 &I8F &ˆ6U
+ÛJ &U8F &ˆ@U
+0> >`;`8X8M;E@EDLDWA`>`
+15 4X:_:_:F
+2< 8X:`AbE[BR8F8F>HCDHI
+3= 8Z;aBaCX<R<RDPDD<<3=
+4? Ba<R7H7H@GIH DTCFA:
+5= GbA`<`<`:S:SBUFLB@4<
+6> Gp>k8]8N;EAEEKDT>W9P
+7< 7Z9a?_G`G`AP;B:;
+8> Dk@p9l:bAZEQBF;D7L;VB_FgDk
+9> E_?b9_8V:N?NDUE_E_EPBB79
+.3 8I:F
+,3 8I<F;B5>
+:3 9Y;V 8I:F
+;3 9Y;V 8I<F;B5>
+!5 Av<t;i:P 8I:F
+?= 8g;pCqFhA_<Y<O ;I=F
+'0 8u<r;n6j
+"7 &'8F &'?F
+-9 8P=SDS
+—J 8QATLPUS
+…I &.8F &.CF &.NF
+(6 Cv;k8X:F@<
+)6 8v@k@X<F3;
+~W 3J;TFVNNXHeNmX
+^1a (H+C1I:RFTRO_GkCuGtPiS_PFD<A1D0M:QFMRE_@kBtKzQ}L
+^2p O<OBWBY8P6FA@QC`Bx9}1t7lOn]snozgy]o^nftg MnUoWebahg CbCYMXROMH KeOb
+^3a (B6LFNRI_DoF}P _RaO DCF@
+^4] FI?OBZNb[bfh FILAWE_P`^fh 8@ACNQ]_
+^5D Cp@e8Y8M=EFELMLXEdCp =V<NAJ
+^6@ AXCU 9L;I GLII
+^7Z LRGWJaUg^nc{c{bnZeS^ LRQMZObZicwgwgif_`WX _mfrptptmjhd LRCI=85.)( ?<68,:)F/R7X @AE:R8Z@cBmJ
+^8` kjdi^dZmPx=u)i kjjcd^mZxOt=h* ]cU[PQGJ<H c][UPQIHG=

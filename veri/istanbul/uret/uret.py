@@ -90,15 +90,13 @@ def izgara(su, Z):
     return satirlar
 
 # ---------------------------------------------------------------- 3. yapılar
-def rakam(v):
-    v = int(round(v)); assert 0 <= v < 92 and v != 57, v
-    return chr(35 + v)
+def rakam(v):                                # 0..90 -> '#'..'~', ters bölü atlanır
+    v = int(round(v)); assert 0 <= v < 91, v
+    return chr(35 + v + (v >= 57))
 def konum(m):                                # 2 m çözünürlük, iki rakam
-    v = int(round(m / 2)) + 4232
-    if v % 92 == 57: v += 1
-    if v // 92 == 57: v += 92 - 57 + 0
-    return rakam(v // 92) + rakam(v % 92)
-def yon(d): return rakam(round((d % 360) / 4))
+    v = int(round(m / 2)) + 4140
+    return rakam(v // 91) + rakam(v % 91)
+def yon(d): return rakam(round((d % 360) / 4) % 90)
 
 #  cami türleri: kubbe yarıçapı*4, tepe yüksekliği, yarı boy (kıble ekseni), yarı en, minare açıklığı,
 #  yarım kubbe maskesi (1 kıble, 2 karşısı, 4-8 yanlar), avlu boyu, minare maskesi
@@ -118,11 +116,29 @@ CAMILER = [
 ]
 #  dönel gövdeler: (yarıçap*4, yükseklik+10, ton) dizisi
 KULELER = [
- ('Galata Kulesi',   [36,4,0, 33,48,3, 37,51,4, 37,54,1, 32,54,0, 32,62,3, 38,62,5, 38,64,1, 3,81,5, 0,85,7]),
- ('Kız Kulesi',      [84,8,0, 66,13,5, 52,13,0, 50,18,3, 24,18,0, 22,30,3, 26,31,4, 26,33,1, 16,33,0, 16,37,2, 21,37,5, 2,46,5, 0,51,7]),
+ ('Galata Kulesi',   [36,4,0, 35,20,3, 34,30,27, 33,48,3, 37,51,4, 37,54,1, 32,54,0, 32,62,67, 38,62,5, 38,64,1, 3,81,5, 0,85,7]),
+ ('Kız Kulesi',      [84,8,0, 66,13,5, 52,13,0, 50,18,51, 24,18,0, 22,30,27, 26,31,4, 26,33,1, 16,33,0, 16,37,2, 21,37,5, 2,46,5, 0,51,7]),
  ('Adalet Kulesi',   [18,8,0, 17,34,3, 14,34,0, 14,42,1, 20,42,5, 1,56,5, 0,60,7]),
  ('Dikilitaş',       [10,10,0, 10,13,3, 5,14,0, 3,34,3, 0,37,5]),
  ('Çemberlitaş',     [16,8,0, 12,16,3, 6,16,0, 6,44,4, 8,46,3]),
+ ('Bâbüsselam burcu', [13,6,0, 13,26,3, 15,27,4, 15,29,1, 1,40,5, 0,43,7]),
+ ('Kıyı köşkü',      [28,6,0, 28,19,3, 40,20,5, 24,23,3, 14,23,0, 14,25,2, 2,31,4, 0,34,7]),
+]
+#  gemiler: çokgenler. [köşe sayısı, tarama (yön/22,5° * 8 + ton)] + (boyuna u, yükseklik z) çiftleri;
+#  köşe sayısı 50'den büyükse kırık çizgidir: [50 + nokta, desen 0 dolu 1 noktalı 2 kesik]
+GEMILER = [
+ ('Kalyon (üç direkli, demirli)', [
+   (6,5,  -17,6, 19,6, 17,3, 13,0, -12,0, -15,3), (4,0, -16,5, 18,5, 17,3, -16,3),
+   (4,28, -20,12, -11,10, -10,6, -18,6), (4,28, 10,8, 22,10, 19,6, 11,6),
+   (52,0, 19,8, 29,14), (52,0, -12,8, -12,22), (52,0, 0,6, 0,32), (52,0, 11,7, 11,26),
+   (4,0, -8,26, 8,26, 7,24, -7,24), (4,0, -10,17, 10,17, 9,15, -9,15), (4,0, 5,21, 17,21, 16,19, 6,19), (4,0, 4,14, 18,14, 17,12, 5,12),
+   (4,0, -17,17, -7,17, -8,15, -16,15), (53,1, -9,6, 0,29, 9,6), (53,1, 4,6, 11,24, 28,13), (53,1, -19,12, -12,21, -4,6),
+   (3,7, 0,32, -11,30, 0,29), (3,7, 11,26, 2,24, 11,24), (3,7, -12,23, -20,21, -12,21)]),
+ ('Kadırga (kürekli, latin yelkenli)', [
+   (4,6,  -22,3, 22,3, 18,0, -18,0), (4,0, -21,3, 22,3, 21,2, -20,2), (4,28, -27,8, -18,5, -18,3, -23,3), (52,0, 21,3, 29,4),
+   (52,0, 1,3, 1,22), (52,0, 14,3, 14,17), (3,33, -12,28, 10,4, -13,6), (3,33, 4,20, 21,4, 4,5),
+   (3,7, 1,29, -8,28, 1,26)]
+   + [(52,0, u,2, u-3,-1) for u in range(-15,18,3)]),
 ]
 #  yerler (metre, Wikidata CC0'dan çevrildi)
 YAPILAR = [  # tür, no, x, y, yön (kıble yönü)
@@ -146,11 +162,15 @@ YAPILAR = [  # tür, no, x, y, yön (kıble yönü)
  ('C',10,-1118,-870,150),('C',10,-740,-1320,150),('C',10,-120,-1500,150),('C',10,-2300,-1500,150),('C',10,-60,-1950,150),
  ('K',0,0,0,0),('K',1,2519,-504,0),('K',2,763,-1474,0),('K',3,102,-2176,0),('K',4,-257,-1892,0),
  ('T',0,880,-1600,0),      # Topkapı mutfakları (bacalar)
- ('B',0,-1340,-1200,122),  # Bozdoğan Kemeri
- ('Q',0,1090,-1754,0),     # Sinan Paşa (İncili) Köşkü, 1591
- ('Q',0,554,-1023,0),      # Yalı Köşkü
+ ('B',0,-1400,-1175,126),  # Bozdoğan Kemeri
+ ('K',5,742,-1584,0),('K',5,790,-1584,0), # Bâbüsselam'ın iki burcu
+ ('K',6,1100,-1754,0),     # Sinan Paşa (İncili) Köşkü, 1591
+ ('K',6,554,-1010,0),      # Yalı Köşkü
+ ('G',0,330,-640,70),('G',0,-120,-600,250),('G',0,760,-420,40),('G',1,1650,-900,200),('G',1,2050,250,30),('G',0,-900,300,150),('G',1,1500,-2700,60),
  ('D',0,3234,-749,0),      # Doğancılar Meydanı
 ]
+#  Galata surları (1632'de ayaktaydı; 1864'te yıkıldı): bugünkü kalıntıların yerlerinden geçen çevrim
+SURLAR = [(480,-60),(470,20),(428,93),(330,110),(213,15),(90,30),(20,22),(-20,-20),(-128,-60),(-240,30),(-345,68),(-480,62),(-505,0),(-516,-61),(-440,-150)]
 #  semtler: merkez x,y, yarıçap, ev yoğunluğu, ağaç yoğunluğu (0-9); ilk uyan geçerlidir
 SEMTLER = [
  (800,-1450,560,1,9),      # Topkapı Sarayı bahçeleri
@@ -181,6 +201,10 @@ def main():
     L.append('export const YAPILAR = ' + q(''.join(t + rakam(n) + konum(x) + konum(y) + yon(a) for t, n, x, y, a in YAPILAR)) + ';')
     L.append('export const CAMILER = ' + q(''.join(''.join(rakam(v) for v in p) for _, p in CAMILER)) + ';')
     L.append('export const KULELER = [' + ', '.join(q(''.join(rakam(v) for v in p)) for _, p in KULELER) + '];')
+    def gemi(p):
+        return ''.join(rakam(c[0]) + rakam(c[1]) + ''.join(rakam(v + 30) for v in c[2:]) for c in p)
+    L.append('export const GEMILER = [' + ', '.join(q(gemi(p)) for _, p in GEMILER) + '];')
+    L.append('export const SURLAR = ' + q(''.join(konum(x) + konum(y) for x, y in SURLAR)) + ';')
     L.append('export const SEMTLER = ' + q(''.join(konum(x) + konum(y) + rakam(r / 20) + rakam(e) + rakam(a) for x, y, r, e, a in SEMTLER)) + ';')
     yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dunya.mjs')
     m = '\n'.join(L) + '\n'

@@ -137,3 +137,11 @@ iş kesildi(neden)
     aygıt(9, 0)
     sus()
     içindekiler(neden)
+
+# Defter'i açar: kesmeleri karşılar, dosyaları ve hattatın harflerini hazırlar. Bundan sonra
+# alınan bellek, bir uygulamadan çıkınca Taban'a kadar geri verilir.
+iş defteri_aç()
+    (4)[0] = kesildi & 0xffff
+    dolabı_aç()
+    hat_kur(dosya("hat")[D_METİN])
+    Taban = Boş

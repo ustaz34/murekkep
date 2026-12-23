@@ -87,8 +87,9 @@ static int yürüt(int32_t n) {
             p = (k & 31) == 27 ? k >> 16 : (uint32_t)x & 65535;
             r = a;
             if (derinlik > 4096 || r - R > 65024) {
+                pc = p; f = (uint32_t)(r - R);
                 kesmeye_git(2);
-                if (durum != BÜTÇE) return durum;
+                if (durum != BÜTÇE) { sayaç += (uint64_t)(baş - n + 1); return durum; }
                 p = pc; r = R + f;
             }
             break;

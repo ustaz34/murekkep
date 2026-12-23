@@ -62,13 +62,15 @@ export function arşiv(sistemMetni) {
   return Buffer.concat([bayta(sistemMetni), [0], bayta(öteki), [0]].map((b) => Buffer.from(b)));
 }
 
-// Sistemi derler. "uygulama" verilirse yalnızca çekirdek ve verilen dosyalar derlenir, açılışta
-// o iş çağrılır: tek bir uygulama üzerinde çalışırken kullanılır.
-export function sistemiDerle({ ek = [], uygulama = null, sessiz = false } = {}) {
+// Sistemi derler. "uygulama" verilirse yalnızca çekirdek ve verilen dosyalar (ek: yollar,
+// ekMetin: doğrudan kaynak) derlenir, açılışta o iş çağrılır: tek bir uygulama üzerinde
+// çalışırken ve sınamalarda kullanılır.
+export function sistemiDerle({ ek = [], ekMetin = '', uygulama = null, sessiz = false } = {}) {
   const s = sıra();
-  const ekler = ek.map((y) => `#: ${y.replace(/^.*\//, '').replace(/\.kalem$/, '')}\n${kaynağıOku(y)}`).join('');
+  const ekler = ek.map((y) => `#: ${y.replace(/^.*\//, '').replace(/\.kalem$/, '')}\n${kaynağıOku(y)}`).join('')
+    + (ekMetin ? `#: ek\n${ekMetin}\n` : '');
   const metin = uygulama
-    ? birleştir(s.çekirdek) + ekler + `#: deneme\niş içindekiler(neden)\n    döngü: b = Boş; ${uygulama}(); Boş = b\n(4)[0] = kesildi & 0xffff\ndolabı_aç()\niçindekiler(0)\n`
+    ? birleştir(s.çekirdek) + ekler + `#: deneme\niş içindekiler(neden)\n    döngü: Boş = Taban; ${uygulama}()\ndefteri_aç()\niçindekiler(0)\n`
     : birleştir(s.sistem) + ekler;
   const sonuç = derleYaDaHata(metin);
   if (!sessiz) {

@@ -29,7 +29,7 @@ export function içeridenDerle(kaynak, derleyenSistem) {
   const d = new Derleyici();
   const giriş = d.derle(derleyenSistem + SINAMA);
   if (d.Hata) throw new Error(`${d.Hata.dosya}:${d.Hata.satır}: ${d.Hata.ileti}`);
-  const b = new Başsız({ derleyici: d, giriş });
+  const b = new Başsız({ metin: derleyenSistem + SINAMA });
   b.makine.bayt.set(bayta(kaynak), KAYNAK);
   b.kareYürüt(2e9);
   const w = b.makine.sözcük, y = 0x4ff000 >> 2;
@@ -41,7 +41,7 @@ export function içeridenDerle(kaynak, derleyenSistem) {
 }
 
 export function sistemKaynağı() { return birleştir(sıra().sistem); }
-export function derleyenKaynak() { return birleştir(sıra().sistem.filter((d) => /cekirdek|cizim|yazi|derleyici/.test(d.yol))); }
+export function derleyenKaynak() { return birleştir(sıra().sistem.filter((d) => /cekirdek|sayilar|cizim|yazi|derleyici/.test(d.yol))); }
 
 export function karşılaştır(kaynak) {
   const d = new Derleyici();

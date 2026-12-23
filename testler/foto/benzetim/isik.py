@@ -132,6 +132,46 @@ class Kabartı:
         return kapalı
 
 
+class KâğıtGölgesi:
+    """Kâğıdın masaya düşen gölgesi: yüzeyin karaltısı her kaynak noktasından masaya izdüşürülür.
+
+    Işın adımlamanın bıraktığı tarak izleri olmaz; kenar, kâğıdın gerçek kenar çizgisidir.
+    """
+
+    def __init__(self, kabartı, göz=6):
+        k = kabartı
+        iç = cv2.copyMakeBorder((k.iç > 0).astype(np.uint8), 1, 1, 1, 1, cv2.BORDER_CONSTANT)
+        çizgiler, _ = cv2.findContours(iç, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+
+        def uzayda(i, j):
+            i, j = np.asarray(i, float), np.asarray(j, float)
+            z = örnekle(k.z, i, j)
+            return np.stack([k.x0 + (i + 0.5) * k.adım, k.y0 - (j + 0.5) * k.adım, z], -1)
+
+        self.kenarlar = [uzayda(c[:, 0, 0] - 1.0, c[:, 0, 1] - 1.0) for c in çizgiler if len(c) > 8]
+        # iç bölge: kubbe gibi kabaran kâğıtta gölge kenar çizgisinin dışına taşabilir
+        self.dörtgen = np.zeros((0, 4, 3))
+        if k.z_en > 1.5:
+            j, i = np.mgrid[0:k.z.shape[0] - göz:göz, 0:k.z.shape[1] - göz:göz]
+            k4 = np.stack([uzayda((i + a).ravel(), (j + b).ravel()) for a, b in ((0, 0), (göz, 0), (göz, göz), (0, göz))], 1)
+            var = np.stack([k.iç[(j + b).ravel(), (i + a).ravel()] > 0 for a, b in ((0, 0), (göz, 0), (göz, göz), (0, göz))], 1).all(1)
+            self.dörtgen = k4[var]
+
+    def maske(self, l, x0, y0, adım, w, h):
+        """l noktasındaki ışığın masada bıraktığı gölge, 0/1 (h, w)."""
+        def düşür(p):
+            t = l[2] / np.maximum(l[2] - p[..., 2], 1e-3)
+            x, y = l[0] + (p[..., 0] - l[0]) * t, l[1] + (p[..., 1] - l[1]) * t
+            return np.rint(np.stack([(x - x0) / adım - 0.5, (y0 - y) / adım - 0.5], -1) * 16).clip(-2 ** 20, 2 ** 20).astype(np.int32)
+
+        m = np.zeros((h, w), np.uint8)
+        for k in self.kenarlar:
+            cv2.fillPoly(m, [düşür(k)], 1, cv2.LINE_8, 4)
+        for q in düşür(self.dörtgen):
+            cv2.fillConvexPoly(m, q, 1, cv2.LINE_8, 4)
+        return m
+
+
 def ggx(N, V, L, α):
     """Mikro yüzeyli düzgün yansıma: D·G/(4·n·v) (n·l içinde). F ayrıca çarpılır."""
     H = V + L
@@ -145,6 +185,44 @@ def ggx(N, V, L, α):
     k = α / 2
     G = nv / (nv * (1 - k) + k) * nl / (nl * (1 - k) + k)
     return D * G / (4 * nv), vh
+
+
+def ışık_topla(p, ayar, engeller=(), kabartı=None, n=24, gölge_adımı=0, gök=0, gölge=None):
+    """p (…, 3) noktalarına gelen ışık: G, ana ışığın vektör aydınlanması; A, dolgunun ölçeği.
+
+    G öyle ölçeklenir ki düz kâğıdın ortasında, gölgesiz, G·z = 1 olur. gölge(l) verilirse l kaynak
+    noktasından görülmeyen yerlerin 0/1 haritasını döndürmelidir (masadaki kâğıt gölgesi).
+    """
+    L = kaynak_noktaları(ayar, n)
+    ref = np.mean(L[:, 2] / np.linalg.norm(L, axis=1) ** 3)
+    G = np.zeros(p.shape, F)
+    for l in L:
+        d = l.astype(F) - p
+        r = np.linalg.norm(d, axis=-1)
+        g = 1.0 / (r * r * r) / ref / n
+        for e in engeller:
+            g = g * e.geçirme(p, l)
+        if kabartı is not None and gölge_adımı > 0:
+            g = g * (1 - kabartı.örtülü(p, l / np.linalg.norm(l), gölge_adımı))
+        if gölge is not None:
+            g = g * (1 - gölge(l))
+        G += g[..., None].astype(F) * d
+    # dolgu: yarım küre; kâğıdın ve telefonun kapattığı kadar azalır
+    a = np.deg2rad(ayar.dolgu_yön)
+    A = ayar.dolgu * np.clip(1 + ayar.dolgu_eğim * (p[..., 0] * np.cos(a) + p[..., 1] * np.sin(a)) / 150.0, 0.1, None)
+    if gök > 0:
+        açık = np.zeros(p.shape[:-1], F)
+        for d in gök_yönleri(gök):
+            q = 1.0
+            for e in engeller:
+                q = q * e.geçirme(p, d * 4000)
+            if kabartı is not None and gölge_adımı > 0:
+                q = q * (1 - kabartı.örtülü(p, d, max(4, gölge_adımı // 2)))
+            if gölge is not None:
+                q = q * (1 - gölge(d * 1e5))
+            açık += q / gök
+        A = A * açık
+    return G, A.astype(F)
 
 
 def aydınlat(P, N, C, ayar, engeller=(), kabartı=None, n=24, parlaklar=(), gölge_adımı=0, gök=0, seyrek=1,
@@ -161,8 +239,8 @@ def aydınlat(P, N, C, ayar, engeller=(), kabartı=None, n=24, parlaklar=(), gö
     P, N = np.asarray(P, F), np.asarray(N, F)
     H, W = P.shape[:2]
     ana, dol = karaisim_rengi(ayar.kelvin), karaisim_rengi(ayar.dolgu_kelvin)
+    a = np.deg2rad(ayar.dolgu_yön)
     L = kaynak_noktaları(ayar, n)
-    # ortada, düz kâğıtta birim aydınlanma verecek güç
     ref = np.mean(L[:, 2] / np.linalg.norm(L, axis=1) ** 3)
 
     def seyrelt(h, k):
@@ -174,31 +252,8 @@ def aydınlat(P, N, C, ayar, engeller=(), kabartı=None, n=24, parlaklar=(), gö
         M = np.array([[1 / k, 0, (0.5 - k // 2 - 0.5) / k], [0, 1 / k, (0.5 - k // 2 - 0.5) / k]])
         return cv2.warpAffine(h, M, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
 
-    p = seyrelt(P, seyrek)
-    G = np.zeros(p.shape, F)
-    for l in L:
-        d = l.astype(F) - p
-        r = np.linalg.norm(d, axis=-1)
-        g = 1.0 / (r * r * r) / ref / n
-        for e in engeller:
-            g = g * e.geçirme(p, l)
-        if kabartı is not None and gölge_adımı > 0:
-            g = g * (1 - kabartı.örtülü(p, l / np.linalg.norm(l), gölge_adımı))
-        G += g[..., None] * d
-    # dolgu: yarım küre; kâğıdın ve telefonun kapattığı kadar azalır
-    a = np.deg2rad(ayar.dolgu_yön)
-    A = ayar.dolgu * np.clip(1 + ayar.dolgu_eğim * (p[..., 0] * np.cos(a) + p[..., 1] * np.sin(a)) / 150.0, 0.1, None)
-    if gök > 0:
-        açık = np.zeros(p.shape[:-1], F)
-        for d in gök_yönleri(gök):
-            q = 1.0
-            for e in engeller:
-                q = q * e.geçirme(p, d * 4000)
-            if kabartı is not None and gölge_adımı > 0:
-                q = q * (1 - kabartı.örtülü(p, d, max(4, gölge_adımı // 2)))
-            açık += q / gök
-        A = A * açık
-    G, A = sıklaştır(G, seyrek), sıklaştır(A.astype(F), seyrek)
+    G, A = ışık_topla(seyrelt(P, seyrek), ayar, engeller, kabartı, n, gölge_adımı, gök)
+    G, A = sıklaştır(G, seyrek), sıklaştır(A, seyrek)
     E = np.clip((N * G).sum(-1), 0, None)
     A = A * (0.72 + 0.28 * N[..., 2]) * (1 + 0.22 * (N[..., 0] * np.cos(a) + N[..., 1] * np.sin(a)))
     renk_E = E[..., None] * ana + A[..., None] * dol

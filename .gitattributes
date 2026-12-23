@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.wasm binary
+*.gz binary
+*.bin binary
+*.img binary
+# GitHub, Kalem'i bilmez: renklendirmeyi Python'dan ödünç alalım, istatistiğe katmayalım.
+*.kalem linguist-language=Python -linguist-detectable

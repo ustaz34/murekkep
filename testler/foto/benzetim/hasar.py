@@ -15,88 +15,104 @@ KAHVE = np.array([0.27, 0.57, 1.0], F)       # sulu kahvenin R, G, B soğurma or
 
 # ---------------------------------------------------------------- kahve
 
-def _leke_alanı(rng, biçim, cx, cy, r, bozukluk=0.10, saçak=0.5):
-    """Lekenin kenarına işaretli uzaklık (mm, içeride eksi). Kenar düşük ve yüksek sıklıkta oynar."""
+def _iri_bulut(rng, biçim, ölçek_mm, oktav=3, sönüm=0.5):
+    """Yavaş değişen gürültüyü dörtte bir çözünürlükte üretip büyütür."""
+    H, W = biçim
+    b = bulut(rng, H // 4 + 1, W // 4 + 1, ölçek_mm / ADIM / 4, oktav, sönüm)
+    return cv2.resize(b, (W, H), interpolation=cv2.INTER_LINEAR)
+
+
+def _leke_alanı(rng, biçim, cx, cy, r):
+    """Dökülen sıvının kenarına işaretli uzaklık (mm, içeride eksi): birbirine kaynaşmış birkaç göl."""
     x, y = ızgara_mm(biçim)
-    X, Y = x - cx, y - cy
-    ρ, θ = np.hypot(X, Y), np.arctan2(Y, X)
-    R = np.full(θ.shape, r, F)
-    for k in range(2, 9):
-        R += r * bozukluk * rng.normal() / k ** 0.9 * np.cos(k * θ + rng.uniform(0, 6.28)).astype(F)
-    f = (ρ - R).astype(F)
-    f += saçak * 0.9 * bulut(rng, *biçim, 60, 3, 0.55)
-    f += saçak * 0.12 * bulut(rng, *biçim, 8, 2, 0.6)
-    return f
+    f = np.hypot(x - cx, y - cy) - r
+    a = rng.uniform(0, 6.28)
+    for i in range(int(rng.integers(2, 5))):
+        a += rng.uniform(0.8, 2.6)
+        rr = r * rng.uniform(0.28, 0.62)
+        u = r * rng.uniform(0.75, 1.15)
+        g = np.hypot((x - cx - u * np.cos(a)) * rng.uniform(0.85, 1.15), y - cy - u * np.sin(a)) - rr
+        k = r * 0.42
+        h = np.clip(k - np.abs(f - g), 0, None) / k
+        f = np.minimum(f, g) - h * h * k * 0.25                     # yumuşak birleşim
+    f = f + 0.075 * r * _iri_bulut(rng, biçim, r * 0.9, 3, 0.5) + 0.16 * _iri_bulut(rng, biçim, 1.6, 2, 0.6)
+    return f.astype(F)
 
 
 def _kahve_derinliği(rng, f, koyu, halka, genişlik):
     """Kahve lekesinin optik derinliği: kuruyan sıvı boyar maddeyi kenara taşır (kahve halkası olayı)."""
-    iç = yumuşak_basamak(0.12, -0.18, f)
+    iç = yumuşak_basamak(0.10, -0.16, f)
     d = iç * koyu
-    d += halka * np.exp(-np.clip(-f, 0, None) / genişlik) * iç * 0.55          # içe doğru sönen koyuluk
-    d += halka * np.exp(-(((f + 0.22) / 0.20) ** 2)) * 0.75                    # ince, keskin dış çizgi
+    d = d + halka * np.exp(-np.clip(-f, 0, None) / genişlik) * iç * 0.30          # içe doğru sönen koyuluk
+    d = d + halka * np.exp(-(((f + 0.20) / 0.17) ** 2)) * 0.70                    # ince, keskin dış çizgi
     return d.astype(F)
 
 
-def kahve(kâğıt, doku, yüzey, rng, güç=1.0, yer=None, tür=None):
+def kahve(kâğıt, doku, yüzey, rng, güç=1.0, yer=None, tür=None, yarıçap=None):
     """Bardak halkası, dökülen leke ve sıçrayan damlalar. güç 1: olağan, 2: ağır."""
-    H, W = kâğıt.biçim
+    biçim = H, W = kâğıt.biçim
     if yer is None:
         yer = (rng.uniform(0.15, 0.85) * kâğıt.en, rng.uniform(0.15, 0.85) * kâğıt.boy)
     tür = tür or ("halka", "leke", "ikisi")[int(rng.integers(0, 3))]
-    derin = np.zeros((H, W), F)
-    x, y = ızgara_mm((H, W))
+    derin = np.zeros(biçim, F)
+    x, y = ızgara_mm(biçim)
     if tür in ("halka", "ikisi"):
-        R = rng.uniform(33, 40)
-        cx, cy = yer
-        X, Y = x - cx, y - cy
+        R = yarıçap or rng.uniform(33, 40)
+        X, Y = x - yer[0], y - yer[1]
         ρ, θ = np.hypot(X, Y), np.arctan2(Y, X)
-        ρ = ρ + 0.35 * bulut(rng, H, W, 90, 3)
-        # halka boyunca değişen kalınlık ve yer yer kopukluk
-        kal = 1.35 + 0.0 * θ
-        yoğ = 0.62 + 0.0 * θ
-        for k in range(1, 7):
-            kal = kal + 0.55 / k ** 0.7 * rng.normal() * np.cos(k * θ + rng.uniform(0, 6.28))
-            yoğ = yoğ + 0.33 / k ** 0.5 * rng.normal() * np.cos(k * θ + rng.uniform(0, 6.28))
-        kal = np.clip(kal, 0.35, 4.0)
-        yoğ = np.clip(yoğ, 0.0, 1.35)
-        f = np.abs(ρ - R) - kal
-        d = yumuşak_basamak(0.15, -0.2, f) * 0.55 + 0.95 * np.exp(-((f + 0.2) / 0.22) ** 2)
-        d *= yoğ * (1 + 0.18 * bulut(rng, H, W, 25, 3))
-        # halkanın içinde kalan belli belirsiz film
-        d += 0.05 * yumuşak_basamak(0.0, -6.0, ρ - R)
-        derin += np.clip(d, 0, None).astype(F) * 0.95
+        ρ = ρ + 0.22 * _iri_bulut(rng, biçim, 14, 3)
+        # halka boyunca değişen kalınlık ve yer yer kopukluk; bir yanı hep daha ağırdır
+        t = np.linspace(-np.pi, np.pi, 1441)
+        ağır = rng.uniform(-np.pi, np.pi)
+        kal, yoğ = 1.05 + 0.75 * np.cos(t - ağır), 0.55 + 0.50 * np.cos(t - ağır)
+        for k in range(2, 9):
+            kal = kal + 0.42 / k ** 0.6 * rng.normal() * np.cos(k * t + rng.uniform(0, 6.28))
+            yoğ = yoğ + 0.30 / k ** 0.4 * rng.normal() * np.cos(k * t + rng.uniform(0, 6.28))
+        kal = np.interp(θ, t, np.clip(kal, 0.30, 3.2)).astype(F)
+        yoğ = np.interp(θ, t, np.clip(yoğ, 0.02, 1.30)).astype(F)
+        # dış kenar bardağın tabanıdır (düzgün), iç kenar sıvının çekildiği yerdir (dağınık)
+        dış = ρ - R
+        iç = -(ρ - R) - 2 * kal * (1 + 0.16 * _iri_bulut(rng, biçim, 5, 2))
+        f = np.maximum(dış, iç)
+        d = yumuşak_basamak(0.12, -0.16, f) * 0.40
+        d = d + 0.95 * np.exp(-((dış + 0.22) / 0.18) ** 2) + 0.55 * np.exp(-((iç + 0.22) / 0.20) ** 2)
+        d = d * yoğ * (1 + 0.16 * _iri_bulut(rng, biçim, 4, 3))
+        derin += np.clip(d, 0, None).astype(F)
     if tür in ("leke", "ikisi"):
-        r = rng.uniform(15, 27) * (0.8 + 0.35 * güç)
+        r = yarıçap or rng.uniform(13, 23) * (0.8 + 0.3 * güç)
+        m = yer
         if tür == "ikisi":
             a = rng.uniform(0, 6.28)
-            m = (yer[0] + np.cos(a) * 42, yer[1] + np.sin(a) * 42)
-        else:
-            m = yer
-        f = _leke_alanı(rng, (H, W), m[0], m[1], r)
-        d = _kahve_derinliği(rng, f, 0.42 * (1 + 0.25 * bulut(rng, H, W, 160, 3)), 1.15, 3.2)
-        # ikinci dalga: içeride eski bir kuruma çizgisi
-        f2 = f + rng.uniform(4, 7) + 1.2 * bulut(rng, H, W, 120, 2)
-        d += 0.22 * np.exp(-(f2 / 0.5) ** 2) + 0.12 * yumuşak_basamak(0.4, -0.4, f2)
+            r = rng.uniform(11, 18)
+            m = (yer[0] + np.cos(a) * 40, yer[1] + np.sin(a) * 40)
+        f = _leke_alanı(rng, biçim, m[0], m[1], r)
+        a = rng.uniform(0, 6.28)
+        göl = 1 + 0.30 * _iri_bulut(rng, biçim, 22, 3) + 0.45 * ((x - m[0]) * np.cos(a) + (y - m[1]) * np.sin(a)) / r
+        d = _kahve_derinliği(rng, f, 0.26 * np.clip(göl, 0.25, 2.4), 1.05, 2.4)
+        # içeride eski kuruma çizgileri
+        for _ in range(int(rng.integers(1, 3))):
+            f2 = f + rng.uniform(0.18, 0.5) * r + 0.10 * r * _iri_bulut(rng, biçim, 9, 2)
+            d += (0.16 * np.exp(-(f2 / 0.35) ** 2) + 0.09 * yumuşak_basamak(0.3, -0.3, f2)).astype(F)
         derin += d
     # sıçrayan damlalar
-    for _ in range(int(rng.integers(3, 11))):
-        a, u = rng.uniform(0, 6.28), rng.gamma(3, 16)
+    for _ in range(int(rng.integers(4, 13))):
+        a, u = rng.uniform(0, 6.28), rng.gamma(3, 15)
         cx, cy = yer[0] + np.cos(a) * u, yer[1] + np.sin(a) * u
-        r = rng.gamma(2.2, 0.55) + 0.35
+        r = rng.gamma(1.8, 0.50) + 0.30
         i0, i1 = int((cy - r - 2) / ADIM), int((cy + r + 2) / ADIM)
         j0, j1 = int((cx - r - 2) / ADIM), int((cx + r + 2) / ADIM)
         i0, j0, i1, j1 = max(i0, 0), max(j0, 0), min(i1, H), min(j1, W)
         if i1 - i0 < 4 or j1 - j0 < 4:
             continue
         X, Y = x[:, j0:j1] - cx, y[i0:i1] - cy
-        f = np.hypot(X, Y) - r * (1 + 0.06 * np.cos(3 * np.arctan2(Y, X) + a))
+        f = np.hypot(X, Y) - r * (1 + 0.07 * np.cos(3 * np.arctan2(Y, X) + a) + 0.04 * np.cos(5 * np.arctan2(Y, X)))
         f = (f + 0.05 * rng.standard_normal(f.shape)).astype(F)
-        derin[i0:i1, j0:j1] += _kahve_derinliği(rng, f, 0.45, 0.9, max(0.5, r / 3)) * rng.uniform(0.5, 1.1)
+        derin[i0:i1, j0:j1] += _kahve_derinliği(rng, f, 0.35, 0.8, max(0.4, r / 3)) * rng.uniform(0.4, 1.1)
     derin *= F(güç)
-    derin *= 1 + 0.05 * ince_gürültü(rng, H, W, 1.0)
+    derin *= 1 + 0.06 * ince_gürültü(rng, H, W, 1.0)
     kâğıt.renk *= np.exp(-derin[..., None] * KAHVE)
-    ıslak = np.clip(cv2.GaussianBlur(derin, (0, 0), 25) / 0.5, 0, 1)
+    ıslak = cv2.resize(derin, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
+    ıslak = np.clip(cv2.resize(cv2.GaussianBlur(ıslak, (0, 0), 4), (W, H)) / 0.4, 0, 1)
     kâğıt.ıslaklık = ıslak if kâğıt.ıslaklık is None else np.maximum(kâğıt.ıslaklık, ıslak)
     if doku is not None and doku.ayar.tür == "puskurtme":
         _mürekkep_dağıt(doku, cv2.GaussianBlur(derin, (0, 0), 3), güç)
@@ -166,16 +182,25 @@ def _karalama_yolu(rng, cx, cy, boyut):
 
 
 def _el_yazısı(rng, x, y, uzunluk, boy):
-    """Okunmayan ama el yazısı gibi duran bitişik bir satır."""
-    p, X = [], x
+    """Okunmayan ama el yazısı gibi duran bitişik bir satır: ileri kayan, sağa yatık ilmekler."""
+    parçalar, X, yük = [], x, 0.0
     while X < x + uzunluk:
-        h = boy * (rng.uniform(0.35, 0.6) if rng.random() < 0.72 else rng.uniform(0.9, 1.3))
-        w = boy * rng.uniform(0.22, 0.42)
-        p += [(X, y), (X + w * 0.45, y - h), (X + w * 0.75, y - h * 0.5), (X + w * 0.6, y + boy * (0.5 if rng.random() < 0.12 else 0.02))]
-        X += w * 1.05
-        if rng.random() < 0.13:
-            X += boy * 0.55
-    return _eğri(p, 0.25) + rng.normal(0, 0.02, 2)
+        p = []
+        for _ in range(int(rng.integers(3, 9))):                    # bir sözcük
+            uzun = rng.random()
+            üst = boy * (0.42 if uzun < 0.68 else rng.uniform(0.95, 1.2)) * rng.uniform(0.85, 1.15)
+            alt = boy * (0.02 if rng.random() < 0.85 else -0.55)
+            w = boy * rng.uniform(0.24, 0.40)
+            t = np.linspace(0, 1, 9)[:-1]
+            q = 2 * np.pi * t - np.pi / 2
+            px = X + w * t + w * 0.32 * np.cos(q)
+            py = (üst - alt) * (np.sin(q) + 1) / 2 + alt
+            p.append(np.stack([px + 0.28 * py, y - yük - py], 1))
+            X += w
+            yük += rng.normal(0, boy * 0.012)
+        parçalar.append(_eğri(np.vstack(p), 0.2))
+        X += boy * rng.uniform(0.45, 0.75)
+    return parçalar
 
 
 def kalem(kâğıt, doku, yüzey, rng, güç=1.0, renk=None):
@@ -193,7 +218,8 @@ def kalem(kâğıt, doku, yüzey, rng, güç=1.0, renk=None):
         y0 = rng.uniform(0.08, 0.92) * kâğıt.boy
         orta = [(a, y0), ((a + b) / 2, y0 + rng.normal(0, 4)), (b, y0 + rng.normal(0, 7))]
         çiz(katman, _eğri(orta), 0.5)
-    çiz(katman, _el_yazısı(rng, rng.uniform(0.1, 0.4) * kâğıt.en, rng.choice([8.5, kâğıt.boy - 9]), rng.uniform(40, 80), 6.0), 0.45)
+    for p in _el_yazısı(rng, rng.uniform(0.08, 0.4) * kâğıt.en, rng.choice([10.0, kâğıt.boy - 9]), rng.uniform(40, 80), 5.5):
+        çiz(katman, p, 0.42)
     # bilyenin bıraktığı boşluklar ve basınç dalgası
     iz = np.clip(0.93 + 0.10 * ince_gürültü(rng, H, W, 1.1) + 0.05 * bulut(rng, H, W, 40, 2), 0, 1.0)
     k = np.clip(katman * iz, 0, 1)[..., None]

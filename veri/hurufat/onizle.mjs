@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Hurufat önizleyicisi: defter.txt ile daktilo.txt dosyalarını okur, denetler, örnek
+// Hurufat önizleyicisi: defter.txt ile daktilo.txt dosyalarını okur, denetler ve örnek
 // sayfaları PNG olarak basar. Dış kütüphane gerekmez.
 //
-//   node veri/hurufat/onizle.mjs [çıktı dizini]
+//   node veri/hurufat/onizle.mjs [dizin]              örnek sayfalar (olağan dizin: ornek/)
+//   node veri/hurufat/onizle.mjs --yaz "metin" a.png  denemek istediğin metin, iki yazıyla
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
@@ -13,53 +14,75 @@ const BURASI = dirname(fileURLToPath(import.meta.url));
 
 // ---------------------------------------------------------------- karakter kümesi
 
-// Windows-1254'ün 128–159 arasında kullandığımız işaretler; gerisi Latin-1 ile aynıdır.
-const WINDOWS_1254 = {
-  '…': 133, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151,
-  'Ğ': 208, 'İ': 221, 'Ş': 222, 'ğ': 240, 'ı': 253, 'ş': 254,
-};
-const KODDAN_HARFE = new Map(Object.entries(WINDOWS_1254).map(([h, k]) => [k, h]));
+// Windows-1254'ün 128–159 arasındaki işaretlerinden kullandıklarımız ve Latin-1'den ayrılan
+// altı Türkçe harf. Geri kalan bütün kodlar Unicode ile aynıdır.
+const WINDOWS_1254 = new Map([
+  ['…', 133], ['‘', 145], ['’', 146], ['“', 147], ['”', 148], ['•', 149], ['–', 150], ['—', 151],
+  ['Ğ', 208], ['İ', 221], ['Ş', 222], ['ğ', 240], ['ı', 253], ['ş', 254],
+]);
 
 export function koda(harf) {
-  const kod = WINDOWS_1254[harf] ?? harf.codePointAt(0);
-  if (kod > 255 || (kod !== WINDOWS_1254[harf] && KODDAN_HARFE.has(kod))) {
-    throw new Error(`Windows-1254'te yok: ${harf}`);
-  }
+  const kod = WINDOWS_1254.get(harf) ?? harf.codePointAt(0);
+  if (kod > 255) throw new Error(`hurufatta olmayan harf: ${harf}`);
   return kod;
 }
+export const kodlara = (metin) => (typeof metin === 'string' ? [...metin].map(koda) : metin);
 
-export function harfe(kod) {
-  return KODDAN_HARFE.get(kod) ?? String.fromCodePoint(kod);
-}
+// Her yazıda bulunması gereken kodlar.
+const GEREKLİ = [
+  ...Array.from({ length: 126 }, (_, i) => i + 1).filter((k) => k !== 10 && k !== 13),
+  ...kodlara('…‘’“”•–—§«°·»½×÷ÂÇĞÎİÖŞÛÜâçğıîöşûü'),
+];
 
 // ---------------------------------------------------------------- hurufat dosyası
 
 export function hurufatOku(yol) {
   const hurufat = { harfler: new Map() };
   let harf = null;
-  const satirlar = readFileSync(yol, 'utf8').split(/\r?\n/);
-  satirlar.forEach((ham, no) => {
-    const satir = ham.trimEnd();
+  readFileSync(yol, 'utf8').split(/\r?\n/).forEach((ham, no) => {
+    const satır = ham.trimEnd();
     const hata = (ileti) => new Error(`${yol}:${no + 1}: ${ileti}`);
-    if (satir === '' || satir.startsWith(';')) return;
-    if (/^[.#]+$/.test(satir)) {
-      if (!harf) throw hata('harf satırından önce resim');
-      harf.satirlar.push(satir);
+    if (satır === '' || satır.startsWith(';')) return;
+    if (/^[.#]+$/.test(satır)) {
+      if (!harf) throw hata('"harf" satırından önce resim var');
+      harf.satırlar.push(satır);
       return;
     }
-    const [sozcuk, ...gerisi] = satir.split(/ +/);
-    if (sozcuk !== 'harf') {
-      if (harf) throw hata(`anlaşılmadı: ${satir}`);
-      hurufat[sozcuk] = /^-?\d+$/.test(gerisi[0]) ? Number(gerisi[0]) : gerisi.join(' ');
-      return;
+    const [sözcük, ...gerisi] = satır.split(/ +/);
+    if (sözcük === 'harf') {
+      const [kod, ad, ilerleme, sol = '0'] = gerisi;
+      harf = { kod: Number(kod), ad, ilerleme: Number(ilerleme), sol: Number(sol), satırlar: [] };
+      if (![harf.kod, harf.ilerleme, harf.sol].every(Number.isInteger)) throw hata('sayı bekleniyordu');
+      if (hurufat.harfler.has(harf.kod)) throw hata(`${kod} kodu ikinci kez çiziliyor`);
+      hurufat.harfler.set(harf.kod, harf);
+    } else if (!harf) {
+      hurufat[sözcük] = /^\d+$/.test(gerisi[0]) ? Number(gerisi[0]) : gerisi.join(' ');
+    } else {
+      throw hata(`anlaşılmadı: ${satır}`);
     }
-    const [kod, ad, ilerleme, sol = '0'] = gerisi;
-    harf = { kod: Number(kod), ad, ilerleme: Number(ilerleme), sol: Number(sol), satirlar: [] };
-    if (![harf.kod, harf.ilerleme, harf.sol].every(Number.isInteger)) throw hata('sayı bekleniyordu');
-    if (hurufat.harfler.has(harf.kod)) throw hata(`${kod} ikinci kez tanımlanıyor`);
-    hurufat.harfler.set(harf.kod, harf);
   });
   return hurufat;
+}
+
+function harfiBul(hurufat, kod) {
+  const h = hurufat.harfler.get(kod);
+  if (!h) throw new Error(`${hurufat.ad} yazısında ${kod} kodlu harf yok`);
+  return h;
+}
+
+// Bir yazının kurallara uymayan yanlarını listeler (liste boşsa yazı sağlamdır).
+export function denetle(hurufat) {
+  const sorunlar = GEREKLİ.filter((k) => !hurufat.harfler.has(k)).map((k) => `${k} kodu eksik`);
+  for (const h of hurufat.harfler.values()) {
+    const kim = `${h.kod} (${h.ad})`;
+    if (h.satırlar.length !== hurufat.yükseklik) sorunlar.push(`${kim}: ${h.satırlar.length} satır`);
+    const ilk = Math.min(...h.satırlar.map((s) => s.indexOf('#')).filter((x) => x >= 0));
+    const son = Math.max(...h.satırlar.map((s) => s.lastIndexOf('#')));
+    if (son >= 0 && (ilk + h.sol < 0 || son + h.sol >= h.ilerleme)) sorunlar.push(`${kim}: gözesinden taşıyor`);
+    if (hurufat.sabit && h.ilerleme !== hurufat.sabit) sorunlar.push(`${kim}: eni ${h.ilerleme}`);
+  }
+  if (new Set(kodlara('0123456789').map((k) => hurufat.harfler.get(k)?.ilerleme)).size > 1) sorunlar.push('rakamların eni farklı');
+  return sorunlar;
 }
 
 // ---------------------------------------------------------------- bir bitlik sayfa
@@ -71,43 +94,47 @@ export class Sayfa {
     this.noktalar = new Uint8Array(en * boy);
   }
 
-  koy(x, y, murekkep = 1) {
-    if (x >= 0 && y >= 0 && x < this.en && y < this.boy) this.noktalar[y * this.en + x] = murekkep;
+  koy(x, y, mürekkep = 1) {
+    if (x >= 0 && y >= 0 && x < this.en && y < this.boy) this.noktalar[y * this.en + x] = mürekkep;
   }
 
   al(x, y) {
     return x >= 0 && y >= 0 && x < this.en && y < this.boy ? this.noktalar[y * this.en + x] : 0;
   }
 
-  dikdortgen(x, y, en, boy, murekkep = 1) {
-    for (let j = 0; j < boy; j++) for (let i = 0; i < en; i++) this.koy(x + i, y + j, murekkep);
+  kutu(x, y, en, boy, mürekkep = 1) {
+    for (let j = 0; j < boy; j++) for (let i = 0; i < en; i++) this.koy(x + i, y + j, mürekkep);
   }
 
-  // Tek harf basar, kalemin yeni yerini döndürür. (x, y) harf gözesinin sol üst köşesidir.
-  // Kalın yazı bir nokta sağa bulaştırılarak, eğik yazı satırlar kaydırılarak elde edilir.
-  harf(hurufat, kod, x, y, { kalin = false, egik = false, murekkep = 1 } = {}) {
-    const h = hurufat.harfler.get(kod);
-    if (!h) throw new Error(`${hurufat.ad}: ${kod} kodlu harf yok`);
-    h.satirlar.forEach((satir, j) => {
-      const kayma = egik ? ((hurufat.yukseklik - j) >> 2) - 1 : 0;
-      for (let i = 0; i < satir.length; i++) {
-        if (satir[i] !== '#') continue;
-        this.koy(x + h.sol + kayma + i, y + j, murekkep);
-        if (kalin) this.koy(x + h.sol + kayma + i + 1, y + j, murekkep);
+  yapıştır(resim, x, y) {
+    for (let j = 0; j < resim.boy; j++) {
+      for (let i = 0; i < resim.en; i++) if (resim.al(i, j)) this.koy(x + i, y + j);
+    }
+  }
+
+  // Bir harf basar, kalemin yeni yerini döndürür. (x, y) harf gözesinin sol üst köşesidir.
+  // Kalın yazı bir nokta sağa bulaştırarak, eğik yazı satırları kademe kademe kaydırarak elde edilir.
+  harf(hurufat, kod, x, y, { kalın = false, eğik = false, mürekkep = 1 } = {}) {
+    const h = harfiBul(hurufat, kod);
+    h.satırlar.forEach((satır, j) => {
+      const kayma = eğik ? (j < 5) + (j < 9) + (j < 12) - 1 : 0;
+      for (let i = 0; i < satır.length; i++) {
+        if (satır[i] !== '#') continue;
+        this.koy(x + h.sol + kayma + i, y + j, mürekkep);
+        if (kalın) this.koy(x + h.sol + kayma + i + 1, y + j, mürekkep);
       }
     });
-    return x + h.ilerleme + (kalin ? 1 : 0);
+    return x + h.ilerleme + (kalın ? 1 : 0);
   }
 
-  yaz(hurufat, metin, x, y, { aralik = 0, ...ayar } = {}) {
-    for (const m of metin) x = this.harf(hurufat, typeof m === 'number' ? m : koda(m), x, y, ayar) + aralik;
+  yaz(hurufat, metin, x, y, { aralık = 0, ...ayar } = {}) {
+    for (const kod of kodlara(metin)) x = this.harf(hurufat, kod, x, y, ayar) + aralık;
     return x;
   }
 
-  yapistir(baska, x, y) {
-    for (let j = 0; j < baska.boy; j++) {
-      for (let i = 0; i < baska.en; i++) if (baska.al(i, j)) this.koy(x + i, y + j);
-    }
+  ortala(hurufat, metin, y, { orta = this.en / 2, ...ayar } = {}) {
+    const en = ölç(hurufat, metin, ayar) - (ayar.aralık ?? 0);
+    return this.yaz(hurufat, metin, Math.round(orta - en / 2), y, ayar);
   }
 
   // Scale2x (EPX): iki kat büyütürken köşegenleri yumuşatır.
@@ -115,41 +142,44 @@ export class Sayfa {
     const s = new Sayfa(this.en * 2, this.boy * 2);
     for (let y = 0; y < this.boy; y++) {
       for (let x = 0; x < this.en; x++) {
-        const p = this.al(x, y);
-        const ust = this.al(x, y - 1), sag = this.al(x + 1, y);
-        const sol = this.al(x - 1, y), alt = this.al(x, y + 1);
-        const degisir = ust !== alt && sol !== sag;
-        s.koy(2 * x, 2 * y, degisir && sol === ust ? ust : p);
-        s.koy(2 * x + 1, 2 * y, degisir && ust === sag ? sag : p);
-        s.koy(2 * x, 2 * y + 1, degisir && alt === sol ? sol : p);
-        s.koy(2 * x + 1, 2 * y + 1, degisir && sag === alt ? alt : p);
+        const orta = this.al(x, y);
+        const üst = this.al(x, y - 1), alt = this.al(x, y + 1);
+        const sol = this.al(x - 1, y), sağ = this.al(x + 1, y);
+        const yumuşat = üst !== alt && sol !== sağ;
+        s.koy(2 * x, 2 * y, yumuşat && sol === üst ? üst : orta);
+        s.koy(2 * x + 1, 2 * y, yumuşat && sağ === üst ? üst : orta);
+        s.koy(2 * x, 2 * y + 1, yumuşat && sol === alt ? alt : orta);
+        s.koy(2 * x + 1, 2 * y + 1, yumuşat && sağ === alt ? alt : orta);
       }
     }
     return s;
   }
 
-  png(yol, olcek = 1) {
-    writeFileSync(yol, pngYap(this, olcek));
+  png(yol, ölçek = 1) {
+    writeFileSync(yol, pngYap(this, ölçek));
   }
 }
 
-export function olc(hurufat, metin, { aralik = 0, kalin = false } = {}) {
-  let en = 0;
-  for (const m of metin) {
-    const kod = typeof m === 'number' ? m : koda(m);
-    en += (hurufat.harfler.get(kod)?.ilerleme ?? 0) + aralik + (kalin ? 1 : 0);
-  }
-  return en;
+export function ölç(hurufat, metin, { aralık = 0, kalın = false } = {}) {
+  return kodlara(metin).reduce((en, kod) => en + harfiBul(hurufat, kod).ilerleme + aralık + (kalın ? 1 : 0), 0);
+}
+
+// Metni 2, 4… kat büyütülmüş küçük bir sayfa olarak verir.
+export function büyük(hurufat, metin, kat, ayar = {}) {
+  let s = new Sayfa(ölç(hurufat, metin, ayar), hurufat.yükseklik);
+  s.yaz(hurufat, metin, 0, 0, ayar);
+  for (; kat > 1; kat /= 2) s = s.ikiKat();
+  return s;
 }
 
 // ---------------------------------------------------------------- PNG
 
-const CRC = new Uint32Array(256).map((_, n) => {
+const CRC = Uint32Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1;
-  return n;
+  return n >>> 0;
 });
 
-function parca(tur, veri) {
+function parça(tur, veri) {
   const p = Buffer.alloc(veri.length + 12);
   p.writeUInt32BE(veri.length, 0);
   p.write(tur, 4, 'latin1');
@@ -160,267 +190,289 @@ function parca(tur, veri) {
   return p;
 }
 
-// İki renkli (kâğıt, mürekkep), paletli, 1 bitlik PNG.
-function pngYap(sayfa, olcek) {
-  const en = sayfa.en * olcek, boy = sayfa.boy * olcek;
-  const adim = 1 + ((en + 7) >> 3);
-  const ham = Buffer.alloc(adim * boy);
+// Paletinde iki renk (kâğıt ve mürekkep) olan 1 bitlik PNG.
+function pngYap(sayfa, ölçek) {
+  const en = sayfa.en * ölçek, boy = sayfa.boy * ölçek;
+  const enine = 1 + ((en + 7) >> 3); // her satırın başında bir süzgeç baytı (0) vardır
+  const ham = Buffer.alloc(enine * boy);
   for (let y = 0; y < boy; y++) {
-    const kaynak = Math.floor(y / olcek) * sayfa.en;
     for (let x = 0; x < en; x++) {
-      if (sayfa.noktalar[kaynak + Math.floor(x / olcek)]) ham[y * adim + 1 + (x >> 3)] |= 128 >> (x & 7);
+      if (sayfa.al(Math.floor(x / ölçek), Math.floor(y / ölçek))) ham[y * enine + 1 + (x >> 3)] |= 128 >> (x & 7);
     }
   }
-  const baslik = Buffer.alloc(13);
-  baslik.writeUInt32BE(en, 0);
-  baslik.writeUInt32BE(boy, 4);
-  baslik.set([1, 3, 0, 0, 0], 8);
+  const başlık = Buffer.alloc(13);
+  başlık.writeUInt32BE(en, 0);
+  başlık.writeUInt32BE(boy, 4);
+  başlık.set([1, 3, 0, 0, 0], 8);
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
-    parca('IHDR', baslik),
-    parca('PLTE', Buffer.from([0xFB, 0xF8, 0xF0, 0x16, 0x14, 0x12])),
-    parca('IDAT', deflateSync(ham, { level: 9 })),
-    parca('IEND', Buffer.alloc(0)),
+    parça('IHDR', başlık),
+    parça('PLTE', Buffer.from([0xFB, 0xF8, 0xF0, 0x16, 0x14, 0x12])),
+    parça('IDAT', deflateSync(ham, { level: 9 })),
+    parça('IEND', Buffer.alloc(0)),
   ]);
 }
 
 // ---------------------------------------------------------------- dizgi
 
-// Metindeki "*" eğik, "_" kalın yazıyı açıp kapar (Defter'in paragraf işi de böyle yapar).
-function harflere(hurufat, metin) {
-  let kalin = false, egik = false;
-  const harfler = [];
-  for (const m of metin) {
-    if (m === '*') egik = !egik;
-    else if (m === '_') kalin = !kalin;
-    else {
-      const kod = koda(m);
-      harfler.push({ kod, kalin, egik, en: hurufat.harfler.get(kod).ilerleme + (kalin ? 1 : 0) });
-    }
+const ÜNLÜ = new Set(kodlara('aeıioöuüâîûAEIİOÖUÜÂÎÛ'));
+const harfMi = (kod) => /[a-z]/i.test(String.fromCharCode(kod)) || (kod >= 192 && kod !== 215 && kod !== 247);
+
+// Sözcüğün satır sonunda bölünebileceği yerler. Türkçede her hecede tek ünlü vardır ve hece,
+// ünlüden hemen önceki ünsüzle başlar. Ne satır sonunda ne satır başında tek harf bırakılır;
+// kesme işaretinden sonraki ek de bölünmez.
+export function heceYerleri(kodlar) {
+  const ilk = kodlar.findIndex(harfMi);
+  let son = ilk;
+  while (harfMi(kodlar[son])) son++;
+  const yerler = [];
+  for (let i = ilk + 1, ünlüVar = ÜNLÜ.has(kodlar[ilk]); i < son; i++) {
+    if (!ÜNLÜ.has(kodlar[i])) continue;
+    const bas = ÜNLÜ.has(kodlar[i - 1]) ? i : i - 1;
+    if (ünlüVar && bas - ilk > 1 && son - bas > 1) yerler.push(bas);
+    ünlüVar = true;
   }
-  return harfler;
+  return yerler;
 }
 
-// İki yana yaslı paragraf; altında kalan y'yi döndürür. `kucuk` satır boyunca metin `icerlek`
-// kadar içeriden başlar (büyük ilk harfe yer açmak için).
-function paragraf(sayfa, hurufat, metin, x, y, en, { girinti = 0, icerlek = 0, kucuk = 0, yasla = true } = {}) {
-  let satir = [], genislik = 0, kacinci = 0;
-  const bosluk = hurufat.harfler.get(32).ilerleme;
-  const bas = () => x + (kacinci === 0 ? girinti : 0) + (kacinci < kucuk ? icerlek : 0);
-  const dok = (son) => {
-    let k = bas();
-    const ek = son || !yasla ? 0 : en - (k - x) - genislik;
-    satir.forEach((sozcuk, i) => {
-      for (const h of sozcuk) k = sayfa.harf(hurufat, h.kod, k, y, h);
-      k += bosluk + Math.floor((ek * (i + 1)) / (satir.length - 1)) - Math.floor((ek * i) / (satir.length - 1));
-    });
-    y += hurufat.yukseklik;
-    kacinci++;
-    satir = [];
-    genislik = 0;
-  };
-  const sozcukler = [[]];
-  for (const h of harflere(hurufat, metin)) h.kod === 32 ? sozcukler.push([]) : sozcukler.at(-1).push(h);
-  for (const sozcuk of sozcukler) {
-    const w = sozcuk.reduce((t, h) => t + h.en, 0);
-    if (satir.length && bas() - x + genislik + bosluk + w > en) dok(false);
-    genislik += (satir.length ? bosluk : 0) + w;
-    satir.push(sozcuk);
+// İki yana yaslı, heceleyen paragraf; altında kalan y'yi döndürür. Metindeki "*" eğik, "_" kalın
+// yazıyı açıp kapar. İlk `kaç` satır `içerlek` kadar içeriden başlar (büyük ilk harfe yer açar).
+export function paragraf(sayfa, hurufat, metin, x, y, en, { girinti = 0, içerlek = 0, kaç = 0, yasla = true } = {}) {
+  const boşluk = hurufat.harfler.get(32).ilerleme;
+  const genişlik = (sözcük) => sözcük.reduce((t, h) => t + h.en, 0);
+  const sözcükler = [[]];
+  let kalın = false, eğik = false;
+  for (const m of metin) {
+    if (m === '*') eğik = !eğik;
+    else if (m === '_') kalın = !kalın;
+    else if (m === ' ') sözcükler.push([]);
+    else {
+      const kod = koda(m);
+      sözcükler.at(-1).push({ kod, kalın, eğik, en: harfiBul(hurufat, kod).ilerleme + (kalın ? 1 : 0) });
+    }
   }
-  dok(true);
+  for (let no = 0; sözcükler.length; no++) {
+    const bas = x + (no === 0 ? girinti : 0) + (no < kaç ? içerlek : 0);
+    const satır = [];
+    let kalan = x + en - bas;
+    while (sözcükler.length) {
+      const sözcük = sözcükler[0], ara = satır.length ? boşluk : 0;
+      if (ara + genişlik(sözcük) <= kalan) {
+        kalan -= ara + genişlik(sözcük);
+        satır.push(sözcükler.shift());
+        continue;
+      }
+      const tire = { ...sözcük[0], kod: 45, en: hurufat.harfler.get(45).ilerleme };
+      const yer = heceYerleri(sözcük.map((h) => h.kod)).findLast((i) => ara + genişlik(sözcük.slice(0, i)) + tire.en <= kalan);
+      if (yer) {
+        satır.push([...sözcük.slice(0, yer), tire]);
+        kalan -= ara + genişlik(satır.at(-1));
+        sözcükler[0] = sözcük.slice(yer);
+      } else if (!satır.length) satır.push(sözcükler.shift());
+      break;
+    }
+    const ek = yasla && sözcükler.length ? kalan : 0, araSayısı = Math.max(1, satır.length - 1);
+    let k = bas;
+    satır.forEach((sözcük, i) => {
+      for (const h of sözcük) k = sayfa.harf(hurufat, h.kod, k, y, h);
+      k += boşluk + Math.floor((ek * (i + 1)) / araSayısı) - Math.floor((ek * i) / araSayısı);
+    });
+    y += hurufat.yükseklik;
+  }
   return y;
 }
 
-function ortala(sayfa, hurufat, metin, y, { orta = sayfa.en / 2, ...ayar } = {}) {
-  sayfa.yaz(hurufat, metin, Math.round(orta - (olc(hurufat, metin, ayar) - (ayar.aralik ?? 0)) / 2), y, ayar);
-}
-
-// Metni EPX ile 2, 4… kat büyütülmüş küçük bir sayfa olarak verir.
-function buyuk(hurufat, metin, kat, ayar = {}) {
-  let s = new Sayfa(olc(hurufat, metin, ayar), hurufat.yukseklik);
-  s.yaz(hurufat, metin, 0, 0, ayar);
-  for (; kat > 1; kat /= 2) s = s.ikiKat();
-  return s;
-}
-
-// Süslü çizgi: sol uç, `kac` orta parça, sağ uç.
-function sus(sayfa, hurufat, y, kac) {
-  ortala(sayfa, hurufat, [28, ...Array(kac).fill(29), 30], y);
-}
+// Süslü çizgi: sol uç, `kaç` orta parça, sağ uç.
+const süs = (kaç) => [28, ...Array(kaç).fill(29), 30];
 
 // ---------------------------------------------------------------- örnek sayfalar
 
 const EN = 360, BOY = 512; // Mürekkep'in ekranı
-const DUZ = Array.from({ length: 95 }, (_, i) => i + 32);
-const TURKCE = 'ÂÇĞÎİÖŞÛÜâçğıîöşûü';
 
-function defterSayfasi(defter) {
+function yapıştırOrtala(sayfa, resim, y, orta = sayfa.en / 2) {
+  sayfa.yapıştır(resim, Math.round(orta - resim.en / 2), y);
+}
+
+function defterSayfası(defter) {
   const s = new Sayfa(EN, BOY);
-  ortala(s, defter, 'MÜREKKEP HURUFATI', 8, { aralik: 2 });
-  s.dikdortgen(24, 27, 312, 2);
-  s.dikdortgen(24, 30, 312, 1);
-  const ad = buyuk(defter, 'Defter', 4);
-  s.yapistir(ad, (EN - ad.en) >> 1, 34);
-  ortala(s, defter, 'on altı noktalık kitap yazısı', 98, { egik: true });
-  sus(s, defter, 118, 9);
-  ortala(s, defter, 'abcçdefgğhıijklmnoöpqrsştu', 144, { aralik: 3 });
-  ortala(s, defter, 'üvwxyzâîû', 162, { aralik: 3 });
-  ortala(s, defter, 'ABCÇDEFGĞHIİJKLMNOÖ', 184, { aralik: 4 });
-  ortala(s, defter, 'PQRSŞTUÜVWXYZÂÎÛ', 204, { aralik: 4 });
-  const rakam = buyuk(defter, '1234567890', 2);
-  s.yapistir(rakam, (EN - rakam.en) >> 1, 224);
-  ortala(s, defter, '.,:;!?…’‘”“«»\'"()[]{}-–—/\\|_~^`', 262, { aralik: 3 });
-  ortala(s, defter, '&@#$%§°½·•*+×÷=<>', 280, { aralik: 6 });
-  ortala(s, defter, [9, 32, 17, 32, 11, 32, 12, 32, 18, 32, 19, 32, 20, 32, 21, 32, 26, 32, 27, 32, 22, 23, 24, 25], 302, { aralik: 1 });
-  ortala(s, defter, [1, 32, 2, 32, 3, 32, 4, 32, 5, 32, 6, 32, 7, 32, 8, 32, 14, 32, 15, 32, 16, 32, 31], 322, { aralik: 1 });
-  s.dikdortgen(24, 346, 312, 1);
-  ['Pijamalı hasta yağız', 'şoföre çabucak', 'güvendi.'].forEach((m, i) => {
-    const b = buyuk(defter, m, 2);
-    s.yapistir(b, (EN - b.en) >> 1, 352 + i * 32);
-  });
-  s.dikdortgen(24, 456, 312, 1);
-  ortala(s, defter, 'düz yazı, 1884–1920', 464, { orta: 84 });
-  ortala(s, defter, 'eğik yazı, 1884–1920', 464, { orta: 180, egik: true });
-  ortala(s, defter, 'kalın yazı, 1884', 464, { orta: 282, kalin: true });
-  sus(s, defter, 488, 1);
+  s.ortala(defter, 'MÜREKKEP HURUFATI', 8, { aralık: 2 });
+  s.kutu(24, 27, 312, 2);
+  s.kutu(24, 30, 312, 1);
+  yapıştırOrtala(s, büyük(defter, 'Defter', 4), 34);
+  s.ortala(defter, 'on altı noktalık kitap yazısı', 98, { eğik: true });
+  s.ortala(defter, süs(9), 118);
+  s.ortala(defter, 'abcçdefgğhıijklmn', 144, { aralık: 5 });
+  s.ortala(defter, 'oöpqrsştuüvwxyzâîû', 162, { aralık: 5 });
+  s.ortala(defter, 'ABCÇDEFGĞHIİJKLMNOÖ', 184, { aralık: 4 });
+  s.ortala(defter, 'PQRSŞTUÜVWXYZÂÎÛ', 204, { aralık: 4 });
+  yapıştırOrtala(s, büyük(defter, '1234567890', 2), 224);
+  s.ortala(defter, '.,:;!?…‘’“”«»\'"()[]{}-–—/\\|_~^`', 262, { aralık: 3 });
+  s.ortala(defter, '&@#$%§°½·•*+×÷=<>', 280, { aralık: 6 });
+  s.ortala(defter, [9, 17, 11, 12, 18, 19, 20, 21, 26, 27, 22, 23, 24, 25], 303, { aralık: 6 });
+  s.ortala(defter, [1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 16, 31], 324, { aralık: 7 });
+  s.kutu(24, 347, 312, 1);
+  ['Pijamalı hasta yağız', 'şoföre çabucak', 'güvendi.'].forEach((m, i) => yapıştırOrtala(s, büyük(defter, m, 2), 352 + i * 32));
+  s.kutu(24, 456, 312, 1);
+  const biçimler = [['düz', {}], ['eğik', { eğik: true }], ['kalın', { kalın: true }], ['kalın eğik', { kalın: true, eğik: true }], ['ARALIKLI', { aralık: 2 }]];
+  let x = biçimler.reduce((kalan, [m, ayar]) => kalan - ölç(defter, m, ayar), EN - 15 * 4) >> 1;
+  for (const [m, ayar] of biçimler) x = s.yaz(defter, m, x, 464, ayar) + 15;
+  s.ortala(defter, süs(1), 488);
   return s;
 }
 
-const KASAGI = [
-  'HIRIN avlusunda oynarken aşağıda, gümüş söğütler altında görünmeyen derenin hazin şırıltısını işitirdik. Evimiz iç çitin büyük kestane ağaçları arkasında kaybolmuş gibiydi. Annem, İstanbul’a gittiği için benden bir yaş küçük olan kardeşim Hasan’la artık Dadaruh’un yanından hiç ayrılmıyorduk. Bu, babamın seyisi, ihtiyar bir adamdı. Sabahleyin erkenden ahıra koşuyorduk. En sevdiğimiz şey atlardı.',
-  'Dadaruh’la beraber onları suya götürmek, çıplak sırtlarına binmek, ne doyulmaz bir zevkti. Hasan korkar, yalnız binemezdi. Dadaruh onu kendi önüne alırdı. Torbalara arpa koymak, yemliklere ot doldurmak, gübreleri kaldırmak eğlenceli bir oyundan ziyade, bizim hoşumuza gidiyordu. Hele _tımar…_ Bu en zevkli şeydi. Dadaruh eline kaşağıyı alıp işe başladı mı, *tıpkı… tık… tık… tık… tıpkı bir saat gibi…* yerimde duramaz:',
+// Ömer Seyfettin (1884–1920), "Kaşağı". Kaynak: Vikikaynak.
+const KAŞAĞI = [
+  'HIRIN avlusunda oynarken aşağıda, gümüş söğütler altında görünmeyen derenin hazin şırıltısını işitirdik. Evimiz iç çitin büyük kestane ağaçları arkasında kaybolmuş gibiydi. Annem, İstanbul’a gittiği için benden bir yaş küçük olan kardeşim Hasan’la artık Dadaruh’un yanından hiç ayrılmıyorduk. Bu, babamın seyisi, ihtiyar bir adamdı. Sabahleyin erkenden ahıra koşuyorduk. En sevdiğimiz şey atlardı. Dadaruh’la beraber onları suya götürmek, çıplak sırtlarına binmek, ne doyulmaz bir zevkti. Hasan korkar, yalnız binemezdi. Dadaruh onu kendi önüne alırdı. Torbalara arpa koymak, yemliklere ot doldurmak, gübreleri kaldırmak eğlenceli bir oyundan ziyade, bizim hoşumuza gidiyordu. Hele _tımar…_ Bu en zevkli şeydi. Dadaruh eline kaşağıyı alıp işe başladı mı, *tıpkı… tık… tık… tık… tıpkı bir saat gibi…* yerimde duramaz:',
   '— Ben de yapacağım! diye tuttururdum.',
+  'O vakit Dadaruh, beni Tosun’un sırtına koyar, elime kaşağıyı verir,',
+  '— Hadi yap! derdi.',
 ];
 
-function metinSayfasi(defter) {
+function metinSayfası(defter) {
   const s = new Sayfa(EN, BOY);
-  s.yaz(defter, 'Ömer Seyfettin', 24, 8, { egik: true });
-  s.yaz(defter, '47', 336 - olc(defter, '47'), 8);
-  s.dikdortgen(24, 27, 312, 1);
-  const baslik = buyuk(defter, 'Kaşağı', 2);
-  s.yapistir(baslik, (EN - baslik.en) >> 1, 38);
-  sus(s, defter, 74, 1);
-  const ilk = buyuk(defter, 'A', 4);
-  s.yapistir(ilk, 22, 92);
-  let y = paragraf(s, defter, KASAGI[0], 24, 100, 312, { icerlek: 42, kucuk: 3 });
-  y = paragraf(s, defter, KASAGI[1], 24, y, 312, { girinti: 14 });
-  y = paragraf(s, defter, KASAGI[2], 24, y, 312, { girinti: 14 });
-  s.dikdortgen(24, y + 12, 72, 1);
-  paragraf(s, defter, 'Kaşağı: atları tımar etmeye yarayan, dişli demir alet.', 24, y + 16, 312, { yasla: false });
+  s.yaz(defter, 'Ömer Seyfettin', 24, 8, { eğik: true });
+  s.yaz(defter, '47', 336 - ölç(defter, '47'), 8);
+  s.kutu(24, 27, 312, 1);
+  yapıştırOrtala(s, büyük(defter, 'Kaşağı', 2), 36);
+  s.ortala(defter, süs(1), 70);
+  s.yapıştır(büyük(defter, 'A', 4), 23, 91);
+  let y = 95;
+  KAŞAĞI.forEach((m, i) => {
+    y = paragraf(s, defter, m, 24, y, 312, i ? { girinti: 14 } : { içerlek: 42, kaç: 3 });
+  });
+  s.kutu(24, y + 14, 72, 1);
+  paragraf(s, defter, '*Kaşağı:* atların tüylerini temizlemeye yarayan, sacdan yapılmış, dişli alet.', 24, y + 18, 312);
   return s;
 }
 
-const KALEM = `# Mürekkep damlası: sayfaya yağmur gibi halkalar çizer.
-sabit KAÇ = 0x1F
-Damla = yer(3 * KAÇ)          # x, y, yarıçap
+const YAĞMUR = String.raw`# Yağmur: göle düşen damlaların büyüyen halkaları.
+sabit KAÇ = 0x18, GENİŞ = 60
+Damla = yer(KAÇ * 12)            # her damla: x, y, yarıçap
 
-iş halka(mx, my, r)
-    x = r; y = 0; hata = 1 - r
-    döngü x >= y
-        nokta(mx + x, my - y); nokta(mx - y, my + x)
-        y += 1
-        eğer hata < 0: hata += 2 * y + 1
-        yoksa: x -= 1; hata += 2 * (y - x) + 1
+iş düşür(d)
+    d[0] = rastgele(EN)
+    d[1] = 26 + rastgele(BOY - 26)
+    d[2] = 1 + rastgele(GENİŞ)
 
-iş yağdır()
-    döngü i = 0 .. KAÇ
-        d = Damla + i * 12
-        eğer d[2] > 40 veya d[2] == 0
-            d[0] = rastgele(EN); d[1] = rastgele(BOY); d[2] = 1
-        halka(d[0], d[1], d[2] *. 1.5)
-        d[2] += 1
+iş yağmur()
+    sayfa("Yağmur")
+    döngü i = 0 .. KAÇ: düşür(Damla + i * 12)
+    döngü kare()
+        ton(0); kutu(0, 26, EN, BOY - 26)
+        döngü i = 0 .. KAÇ
+            d = Damla + i * 12
+            eğer d[2] < GENİŞ: d[2] += 1
+            yoksa: düşür(d); d[2] = 1
+            ton(64 - d[2]); çember(d[0], d[1], d[2])
+        ton(64); konum(12, 488)
+        yaz "{KAÇ} damla: \"şıp, şıp!\""`;
 
-sayfa("Yağmur")
-döngü kare(): sil(); yağdır()
-yaz "{KAÇ} damla düştü, {süre():kesir} sn. \"İyi geceler!\"\n"`;
-
-function daktiloSayfasi(defter, daktilo) {
+function daktiloSayfası(defter, daktilo) {
   const s = new Sayfa(EN, BOY);
-  const ad = buyuk(daktilo, 'Daktilo', 4);
-  s.yapistir(ad, (EN - ad.en) >> 1, 2);
-  ortala(s, defter, 'altıya on iki noktalık kod yazısı', 48, { egik: true });
-  s.dikdortgen(0, 68, EN, 13);
-  s.yaz(daktilo, 'yağmur.kalem', 3, 69, { murekkep: 0 });
-  s.yaz(daktilo, '21 satır', 309, 69, { murekkep: 0 });
-  KALEM.split('\n').forEach((satir, i) => s.yaz(daktilo, satir, 1, 86 + i * 12));
-  s.dikdortgen(0, 372, EN, 1);
-  const hepsi = [...DUZ.slice(1), ...[...'…‘’“”•–—§«°·»½×÷' + TURKCE].map(koda)];
-  for (let i = 0; i < hepsi.length; i++) s.harf(daktilo, hepsi[i], 6 + (i % 29) * 12, 380 + Math.floor(i / 29) * 16);
-  const simgeler = Array.from({ length: 31 }, (_, i) => i + 1).filter((k) => daktilo.harfler.has(k) && (k < 28 || k > 30));
-  simgeler.forEach((k, i) => s.harf(daktilo, k, 6 + i * 12, 464));
-  s.dikdortgen(0, 480, EN, 1);
-  ortala(s, daktilo, '0 O o   1 l I ı i İ   { ( [ ] ) }   8 B   5 S   2 Z   u v', 486);
-  ortala(s, daktilo, 'Pijamalı hasta yağız şoföre çabucak güvendi.', 499, { kalin: false });
+  yapıştırOrtala(s, büyük(daktilo, 'Daktilo', 4), 2);
+  s.ortala(defter, 'altıya on iki noktalık kod yazısı', 48, { eğik: true });
+  s.kutu(0, 68, EN, 13);
+  s.yaz(daktilo, 'yağmur.kalem', 3, 69, { mürekkep: 0 });
+  s.yaz(daktilo, '21 satır', 309, 69, { mürekkep: 0 });
+  YAĞMUR.split('\n').forEach((satır, i) => s.yaz(daktilo, satır, 1, 87 + i * 12));
+  s.kutu(0, 346, EN, 1);
+  const harfler = GEREKLİ.filter((k) => k > 32);
+  harfler.forEach((k, i) => s.harf(daktilo, k, 9 + (i % 26) * 13, 354 + Math.floor(i / 26) * 17));
+  GEREKLİ.filter((k) => k < 28 || k === 31).forEach((k, i) => s.harf(daktilo, k, 9 + i * 13, 441));
+  s.kutu(0, 460, EN, 1);
+  s.ortala(daktilo, '0 O o   1 l I ı i İ   { ( [ ] ) }   8 B   5 S   2 Z   ü ö', 467);
+  s.ortala(daktilo, 'Pijamalı hasta yağız şoföre çabucak güvendi.', 482);
+  s.ortala(daktilo, süs(12), 497);
   return s;
 }
 
-function boylarSayfasi(defter, daktilo) {
+function boylarSayfası(defter, daktilo) {
   const s = new Sayfa(EN, BOY);
-  ortala(s, defter, 'BİRİNCİ BÖLÜM', 10, { aralik: 3 });
-  const bas = buyuk(defter, 'Kâğıttan Bilgisayar', 2);
-  s.yapistir(bas, (EN - bas.en) >> 1, 28);
-  sus(s, defter, 62, 3);
-  ortala(s, defter, 'İÇİNDEKİLER', 88, { kalin: true, aralik: 2 });
-  [['Giriş', 'I'], ['Makine: otuz iki komut', '9'], ['Kalem, dil ve derleyici', '24'], ['Yaprak: noktadan bayta', '58'], ['Matbaa', '103']].forEach(([m, n], i) => {
-    const y = 108 + i * 18;
-    const x = s.yaz(defter, m, 40, y, { egik: i === 2, kalin: i === 4 }) + 6;
-    const son = 320 - olc(defter, n);
+  s.ortala(defter, 'BİRİNCİ BÖLÜM', 10, { aralık: 3 });
+  yapıştırOrtala(s, büyük(defter, 'Kâğıttan Bilgisayar', 2), 28);
+  s.ortala(defter, süs(3), 62);
+  s.ortala(defter, 'İÇİNDEKİLER', 88, { kalın: true, aralık: 2 });
+  [['Giriş', 'I'], ['Makine: otuz iki komut', '9'], ['Kalem, dil ve derleyici', '24'], ['Yaprak: noktadan bayta', '58'], ['Matbaa', '103']].forEach(([m, sayfa], i) => {
+    const y = 108 + i * 18, son = 320 - ölç(defter, sayfa);
+    const x = s.yaz(defter, m, 40, y, { eğik: i === 2, kalın: i === 4 }) + 6;
     for (let k = son - 8; k >= x; k -= 5) s.koy(k, y + 11);
-    s.yaz(defter, n, son, y);
+    s.yaz(defter, sayfa, son, y);
   });
-  s.dikdortgen(24, 206, 312, 1);
-  [['Defter, düz iki kat', 0], ['Defter, EPX iki kat', 1]].forEach(([m, epx], i) => {
-    const t = new Sayfa(170, 16);
-    t.yaz(defter, m, 0, 0);
-    if (epx) s.yapistir(t.ikiKat(), 24, 212 + i * 34);
-    else for (let y = 0; y < 32; y++) for (let x = 0; x < 340; x++) if (t.al(x >> 1, y >> 1)) s.koy(24 + x, 212 + i * 34 + y);
-  });
-  const kalin = buyuk(defter, 'Kalın başlık 1923', 2, { kalin: true });
-  s.yapistir(kalin, 24, 280);
-  const egik = buyuk(defter, 'Eğik başlık, §12', 2, { egik: true });
-  s.yapistir(egik, 24, 314);
-  s.dikdortgen(24, 350, 312, 1);
-  const dev = buyuk(defter, 'Ağaç', 4);
-  s.yapistir(dev, 24, 350);
-  const dev2 = buyuk(daktilo, 'iş', 4, { kalin: true });
-  s.yapistir(dev2, 176, 362);
-  const dev3 = buyuk(defter, [9], 4);
-  s.yapistir(dev3, 250, 354);
-  s.dikdortgen(0, 430, EN, 24);
-  ortala(s, defter, [...'Kâğıt beyazı, mürekkep karası '].map(koda).concat(18), 434, { murekkep: 0 });
-  ortala(s, defter, 'ŞİMDİ OKU', 464, { orta: 90, aralik: 1 });
-  ortala(s, defter, 'ŞİMDİ OKU', 464, { orta: 270, aralik: 1, kalin: true });
-  ortala(s, defter, 'Kemal, Ayşe’ye “Ağzından çıkanı kulağın duysun!” dedi.', 486);
+  s.kutu(24, 206, 312, 1);
+  // Aynı satır: önce noktalar iki katına çıkarılarak, sonra EPX ile yumuşatılarak.
+  const tek = büyük(defter, 'Defter, iki kat: 1923', 1);
+  for (let y = 0; y < 32; y++) for (let x = 0; x < tek.en * 2; x++) if (tek.al(x >> 1, y >> 1)) s.koy(24 + x, 212 + y);
+  s.yapıştır(tek.ikiKat(), 24, 246);
+  s.yapıştır(büyük(defter, 'Kalın başlık 1923', 2, { kalın: true }), 24, 280);
+  s.yapıştır(büyük(defter, 'Eğik başlık, §12', 2, { eğik: true }), 24, 314);
+  s.kutu(24, 350, 312, 1);
+  s.yapıştır(büyük(defter, 'Göğe', 4), 22, 353);
+  s.yapıştır(büyük(daktilo, 'iş', 4, { kalın: true }), 172, 365);
+  s.yapıştır(büyük(defter, [9], 4), 250, 356);
+  s.kutu(0, 430, EN, 24);
+  s.ortala(defter, [...kodlara('Kâğıt beyazı, mürekkep karası  '), 18], 434, { mürekkep: 0 });
+  s.ortala(defter, 'ŞİMDİ OKU', 464, { orta: 90, aralık: 1 });
+  s.ortala(defter, 'ŞİMDİ OKU', 464, { orta: 270, aralık: 1, kalın: true });
+  s.ortala(defter, 'Kemal, Ayşe’ye “Ağzından çıkanı kulağın duysun!” dedi.', 486);
   return s;
 }
 
 // 16 × 16 kod çizelgesi: her gözede harf ve kodu.
-function cizelge(hurufat, daktilo) {
+function çizelge(hurufat, daktilo) {
   const s = new Sayfa(EN, BOY);
   for (const h of hurufat.harfler.values()) {
-    const x = 4 + (h.kod & 15) * 22, y = 2 + (h.kod >> 4) * 32;
-    s.harf(hurufat, h.kod, x + ((20 - h.ilerleme) >> 1), y + ((18 - hurufat.yukseklik) >> 1));
-    const no = String(h.kod);
-    s.yaz(daktilo, no, x + 10 - no.length * 3, y + 19);
+    const x = 15 + (h.kod & 15) * 22, y = 2 + (h.kod >> 4) * 32;
+    s.ortala(hurufat, [h.kod], y + ((18 - hurufat.yükseklik) >> 1), { orta: x });
+    s.ortala(daktilo, String(h.kod), y + 19, { orta: x });
   }
   return s;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const cikti = process.argv[2] ?? join(BURASI, 'ornek');
-  mkdirSync(cikti, { recursive: true });
+function denemeSayfası(metin, defter, daktilo) {
+  const s = new Sayfa(EN, BOY);
+  let y = 12;
+  for (const ayar of ['', '*', '_']) y = paragraf(s, defter, ayar + metin, 24, y, 312) + 10;
+  y = paragraf(s, daktilo, metin, 24, y, 312, { yasla: false }) + 10;
+  yapıştırOrtala(s, büyük(defter, metin.split(' ').slice(0, 2).join(' '), 2), y);
+  return s;
+}
+
+// ---------------------------------------------------------------- komut satırı
+
+function başla([ilk, metin, yol = 'deneme.png']) {
   const defter = hurufatOku(join(BURASI, 'defter.txt'));
   const daktilo = hurufatOku(join(BURASI, 'daktilo.txt'));
+  for (const h of [defter, daktilo]) {
+    const sorunlar = denetle(h);
+    console.log(`${h.ad}: ${h.harfler.size} harf, ${sorunlar.length ? 'sorunlar:' : 'sağlam'}`);
+    for (const sorun of sorunlar) console.log(`  ${sorun}`);
+    if (sorunlar.length) process.exitCode = 1;
+  }
+  if (ilk === '--yaz') {
+    if (!metin) throw new Error('kullanım: node onizle.mjs --yaz "metin" [resim.png]');
+    denemeSayfası(metin, defter, daktilo).png(yol, 3);
+    return;
+  }
+  const dizin = ilk ?? join(BURASI, 'ornek');
   const sayfalar = {
-    defter: defterSayfasi(defter),
-    metin: metinSayfasi(defter),
-    daktilo: daktiloSayfasi(defter, daktilo),
-    boylar: boylarSayfasi(defter, daktilo),
-    'cizelge-defter': cizelge(defter, daktilo),
-    'cizelge-daktilo': cizelge(daktilo, daktilo),
+    defter: defterSayfası(defter),
+    metin: metinSayfası(defter),
+    daktilo: daktiloSayfası(defter, daktilo),
+    boylar: boylarSayfası(defter, daktilo),
+    'cizelge-defter': çizelge(defter, daktilo),
+    'cizelge-daktilo': çizelge(daktilo, daktilo),
   };
+  mkdirSync(dizin, { recursive: true });
   for (const [ad, sayfa] of Object.entries(sayfalar)) {
-    sayfa.png(join(cikti, `${ad}-1x.png`), 1);
-    sayfa.png(join(cikti, `${ad}-3x.png`), 3);
+    for (const ölçek of [1, 3]) sayfa.png(join(dizin, `${ad}-${ölçek}x.png`), ölçek);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    başla(process.argv.slice(2));
+  } catch (hata) {
+    console.error(hata.message);
+    process.exitCode = 1;
   }
 }
