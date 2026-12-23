@@ -25,9 +25,56 @@ Geçen = 0                    # önceki kareden beri geçen milisaniye (en çok 
 Eğim_x = 0; Eğim_y = 0       # aygıtın eğimi, 1/10 derece
 Başlıklı = 0
 Düğme_no = 0; Düğme_sayısı = 0; Seçili_düğme = 0         # sekme tuşu düğmeden düğmeye geçer
+Çevrilen = 0                 # yeni sayfa yaprak çevrilerek açılacaksa yönü
+Alt_yaprak = yer(EKRAN_BOYU * 2); Üst_yaprak = Alt_yaprak + EKRAN_BOYU
 Kesilince = 0                # bir iş: üstte çalışan program yarıda kesilince önce ona gidilir
 
+# Üst_yaprak'ı sağ alt köşesinden tutup sola çevirir, altından Alt_yaprak çıkar. f kıvrımın alt
+# kenardaki yeridir: EN iken yaprak kapalıdır, 0'a varınca bütünüyle çevrilmiş olur.
+iş kıvır(f)
+    e = büyüğü(f, 0) / 5 + 1                                       # kıvrımın eğikliği, 1/256
+    döngü y = 0 .. BOY
+        h = BOY - y
+        k = f + (h * e >> 8)                                       # kıvrım bu satırda nerede
+        u = büyüğü(2 * f - EN + (h * e >> 7), f - h * 128 / e)     # çevrilen yaprağın kenarı
+        p = EKRAN + y * ENİNE
+        q = Alt_yaprak + y * ENİNE
+        kopyala(p, Üst_yaprak + y * ENİNE, ENİNE)
+        eğer u < k
+            w = arada(k, 0, EN) >> 5
+            p[w] ^= (p[w] ^ q[w]) & -1 << (büyüğü(k, 0) & 31)
+            w = w * 4 + 4
+            kopyala(p + w, q + w, ENİNE - w)
+            Kip = EKLER                                            # gölgesi
+            ton(32); yatay(k, k + 6, y); ton(12); yatay(k + 6, k + 16, y); yatay(u - 6, u, y)
+            Kip = ÖRTER
+            ton(0); yatay(u, k, y)
+            ton(12); yatay(büyüğü(u, k - 10), k, y)
+            ton(64); yatay(u, u + 1, y); yatay(k - 1, k, y)
+
+# Bundan sonra çizilecek sayfa bir yaprak çevrilerek gelsin: yön -1 ileri, 1 geri.
+iş çevir(yön): Çevrilen = yön; kopyala(Alt_yaprak + (yön < 0) * EKRAN_BOYU, EKRAN, EKRAN_BOYU)
+
+iş yaprağı_oynat()
+    yön = Çevrilen; Çevrilen = 0
+    desen = Desen; kip = Kip; hedef = Hedef
+    Hedef = EKRAN
+    yeni = Alt_yaprak + (yön > 0) * EKRAN_BOYU
+    kopyala(yeni, EKRAN, EKRAN_BOYU)
+    f = EN
+    eğer yön > 0: f = -28
+    hız = 0
+    döngü f >= -28 ve f <= EN
+        kıvır(f)
+        z = Zaman
+        Zaman = aygıt(1, EKRAN)
+        hız += küçüğü(Zaman - z, 40) * yön
+        f += hız * küçüğü(Zaman - z, 40) >> 7
+    kopyala(EKRAN, yeni, EKRAN_BOYU)
+    Desen = desen; Kip = kip; Hedef = hedef
+
 iş kare()
+    eğer Çevrilen: yaprağı_oynat()
     sesi_besle()
     z = aygıt(1, EKRAN)
     Geçen = küçüğü(z - Zaman, 100)
@@ -141,7 +188,7 @@ iş sor(m, tampon, n)
 
 # Makine kesilince buraya gelir: 1 okur DUR'a bastı, 2 iş kendini sonsuza dek çağırdı.
 iş kesildi(neden)
-    Tampon = 0; Hedef = EKRAN; Kip = ÖRTER
+    Tampon = 0; Hedef = EKRAN; Kip = ÖRTER; Çevrilen = 0
     doldur(Basılı, 0, 256)
     aygıt(9, 0)
     sus()

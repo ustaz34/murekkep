@@ -1,0 +1,62 @@
+/* Röntgen sayfası; renkler, harfler ve düğmeler stil.css'ten gelir. */
+
+#röntgen { padding: env(safe-area-inset-top) var(--kenar) calc(48px + env(safe-area-inset-bottom)); }
+#röntgen header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: var(--n2) solid; font-style: italic; }
+#röntgen header .bağ { background-image: none; }
+@media (hover: hover) { #röntgen header .bağ:hover { background-image: linear-gradient(currentColor, currentColor); } }
+
+.levha { position: relative; align-self: start; margin-top: 16px; }
+.levha .a4 { margin: 0 auto; cursor: crosshair; touch-action: none; width: min(100%, 58svh * .7071); }
+.levha .a4 canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.levha .a4 .büyüteç { inset: auto; left: 0; top: 0; width: 200px; height: 200px; transition: opacity .15s; }
+.levha .a4:focus-visible { outline-offset: calc(5 * var(--n2)); }
+.ipler { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.adlar button { position: absolute; font-size: calc(16 * var(--n1)); line-height: calc(16 * var(--n1)); padding: 0; background-image: none; white-space: nowrap; }
+.adlar button.seçili { font-weight: 700; }
+@media (hover: hover) { .adlar button:hover { font-style: italic; background-image: none; } }
+
+.bulgu h1 { font-size: inherit; margin-inline: calc(-2 * var(--n2)); }
+.bulgu h1 canvas { display: block; }
+.yer { display: flex; justify-content: space-between; border-bottom: var(--n2) solid; padding-bottom: 5px; margin-top: 18px; }
+.satırlar { position: relative; overflow: hidden; margin-top: 10px; min-height: calc(7 * 32 * var(--n1)); }
+.satırlar canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.satırlar pre { font: calc(16 * var(--n1)) / calc(32 * var(--n1)) Daktilo, monospace; }
+.satırlar pre div { height: calc(32 * var(--n1)); line-height: calc(16 * var(--n1)); white-space: pre; }
+.satırlar .seçili, mark { background: var(--mürekkep); color: var(--kâğıt); }
+.satırlar .seçili { width: max-content; padding-right: 1ch; }
+.satırlar span { opacity: 1; }
+.ne { margin-top: 6px; font-size: calc(16 * var(--n1)); line-height: calc(19 * var(--n1)); min-height: calc(38 * var(--n1)); }
+.kaynak[hidden] + .ne { margin-top: 18px; font-size: inherit; line-height: inherit; }
+.yol { counter-reset: s; margin-top: 14px; border-top: var(--n2) solid; padding-top: 12px; }
+.yol li { counter-increment: s; position: relative; padding-left: calc(16 * var(--n2)); font-size: calc(16 * var(--n1)); line-height: calc(19 * var(--n1)); }
+.yol li + li { margin-top: calc(8 * var(--n1)); }
+.yol li::before { content: counter(s) '.'; position: absolute; left: 0; font-style: italic; }
+.yol table { border-collapse: collapse; font: calc(16 * var(--n1)) / calc(16 * var(--n1)) Daktilo, monospace; margin: 2px 0 6px; }
+.yol td { width: calc(18 * var(--n1)); height: calc(18 * var(--n1)); text-align: center; }
+.yol td.bu { background: var(--mürekkep); color: var(--kâğıt); }
+.yol td.bu i.dolu { background: var(--kâğıt); }
+.yol td.bu i.boş { background: radial-gradient(circle, var(--kâğıt) 0 calc(1 * var(--n1)), transparent calc(1 * var(--n1))); }
+.hesap { font: calc(16 * var(--n1)) / calc(18 * var(--n1)) Daktilo, monospace; }
+.yol th { font: italic calc(16 * var(--n1)) / calc(16 * var(--n1)) Defter, serif; text-align: left; padding-left: 12px; }
+.yol td i { display: inline-block; width: calc(10 * var(--n1)); height: calc(10 * var(--n1)); border-radius: 50%; vertical-align: middle; }
+.yol td i.dolu { background: var(--mürekkep); }
+.yol td i.boş { background: radial-gradient(circle, var(--mürekkep) 0 calc(1 * var(--n1)), transparent calc(1 * var(--n1))); }
+.bulgu .işler { grid-column: auto; margin-top: 22px; flex-wrap: wrap; }
+.bulgu .düğme { color: inherit; text-decoration: none; }
+.dizin { margin-top: 44px; }
+.dizin h2 { font: inherit; font-weight: 700; border-bottom: var(--n2) solid; padding-bottom: 6px; margin-bottom: 8px; }
+.dizin div { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.dizin i { font-size: calc(16 * var(--n1)); }
+
+/* Yan yana: solda levha, sağda bulgu */
+@media (min-width: 1180px) {
+  #röntgen { max-width: 1560px; margin: 0 auto; padding-inline: 40px; display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); column-gap: 48px; }
+  #röntgen header { grid-column: 1 / -1; }
+  .levha { padding: 0 132px; margin-top: 28px; }
+  .levha .a4 { width: min(42vw, (100svh - 116px) * .7071); }
+  .bulgu { margin-top: 12px; }
+  .dizin { display: none; }
+}
+@media (min-width: 700px) and (max-width: 1179px) {
+  .levha .a4 { width: min(100%, 70svh * .7071); }
+}

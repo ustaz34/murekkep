@@ -34,7 +34,7 @@ export function birleştir(dosyalar) {
 
 // Bellekte neyin nerede durduğu (kaynak/cekirdek.kalem ile aynı)
 export const TOHUM_YERİ = { kod: 0x38000, veri: 0x78000, genel: 0xe00 };
-export const DOLAP = 0x400000, ÖZ = 0x7f0000;
+export const DOLAP = 0x400000, ÖZ = 0x7e0000;
 
 export function derleYaDaHata(metin, yerleşim) {
   const d = new Derleyici(yerleşim);

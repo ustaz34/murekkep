@@ -140,7 +140,8 @@ async function kâğıdıOku(dosyalar) {
 async function yaprakTara() {
   git('okuma');
   makine.kap.inert = true;
-  const sonuç = await okuma.oku({ tür: 1 });
+  // Kâğıdı olmayan, arkasındaki şairi sayfadan alabilir.
+  const sonuç = await okuma.oku({ tür: 1, hazır: dolap.içinde('şair') ? null : baytlar(gömülü.şair) });
   okuma.kapat();
   makine.kap.inert = false;
   if (history.state?.yer === 'okuma') history.back();

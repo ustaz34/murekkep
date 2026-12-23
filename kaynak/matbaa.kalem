@@ -42,11 +42,29 @@ iş ayrı_derle(adlar, n, kod, veri, genel, hedef)
     kopyala(0x40, değişkenler, g)
     Boş = değişkenler
 
-# Kâğıda basılacak açılış belleğini kurar, adresini döndürür; boyu üçüncü sözcüğündedir.
+# Kâğıda basılacak açılış belleğini dolaptaki kaynaklardan kurar, adresini döndürür; boyu üçüncü
+# sözcüğündedir. Baştaki sözcükleri tohum.kalem anlatır. Bellek yetmezse 0 döner.
 iş görüntüyü_kur()
     g = yer(0x20000)
-    ayrı_derle(["çekirdek", "derleyici", "açılış"], 3, 0x38000, 0x78000, 0xe00, g + 16)
-    g[3] = 16 + 8 + g[4] + g[5] + 3 & -4
+    d = yer(0x8000)
+    ayrı_derle(["çekirdek", "derleyici", "açılış"], 3, 0x38000, 0x78000, 0xe00, d)
+    kod = d + 8
+    yazı = yer(Kayıtlar + Kayıtlar[1] - DOLAP + d[1])
+    kopyala(yazı, kod + d[0], d[1])
+    son = dosyaları_diz(yazı + d[1])
+    ayrı_derle(["model", "tohum"], 2, 40, 0x4000, 7, g + 32)
+    n = 40 + g[8]
+    ayrı_derle(["model", "tohum"], 2, 40, n, 7, g + 32)            # verisi kodunun ardında
+    n += g[9]
+    g[0] = 10 << 16 | 27
+    g[4] = 0x200000 - d[1]
+    g[5] = g[4] + son - yazı
+    g[6] = 0x38000 + d[0]
+    g[7] = 1; g[8] = 0; g[9] = n
+    boy = sıkıştır(g + n, yazı, son, kod, kod + d[0])
+    Boş = d
+    eğer değil boy: dön 0
+    g[3] = n + boy + 3 & -4
     dön g
 
 # ---------------------------------------------------------------- baskı

@@ -13,22 +13,25 @@ iş tarih_yaz(gün)
     günler = ["Perşembe", "Cuma", "Cumartesi", "Pazar", "Pazartesi", "Salı", "Çarşamba"]
     yaz "{g - (a * 153 + 2) / 5 + 1} {aylar[a]:metin} {y * 100 + b + (a > 9)}, {günler[gün % 7]:metin}",
 
+# Kâğıda henüz girmemiş bölümlerin yerinde durur.
 iş boş_sayfa()
-    sayfa("Boş")
+    sayfa(Bölümler[Bölüm_no * 3])
+    yazı(Defter, EĞİK)
+    ortala("Bu yaprak daha yazılmadı.", 236)
     döngü kare(): geç
 
 # Bölümler: adı, ne olduğu, işi
 Bölümler = [
-    "Kâtip", "yazı, program ve sistemin kendisi", boş_sayfa,
+    "Kâtip", "yazı, program ve sistemin kendisi", kâtip,
     "Hattat", "kamış kalem, is mürekkebi", hattat,
     "Sazende", "makamlardan taksim", boş_sayfa,
     "Hezarfen", "Galata'dan Üsküdar'a uçuş", boş_sayfa,
-    "Mangala", "kırk sekiz taş, on iki kuyu", boş_sayfa,
-    "Meddah", "kâğıttan bir şair", boş_sayfa,
-    "Matbaa", "bu bilgisayarı yeniden bas", boş_sayfa,
-    "Örnekler", "kısa programlar", boş_sayfa,
-    "Kılavuz", "Kalem dilini öğren", boş_sayfa,
-    "Önsöz", "kâğıdın kendi sözü", boş_sayfa]
+    "Mangala", "kırk sekiz taş, on iki kuyu", mangala,
+    "Meddah", "kâğıttan bir şair", meddah,
+    "Matbaa", "bu bilgisayarı yeniden bas", matbaa,
+    "Örnekler", "kısa programlar", örnekler,
+    "Kılavuz", "Kalem dilini öğren", kılavuz,
+    "Önsöz", "kâğıdın kendi sözü", önsöz]
 Bölüm_no = 0
 sabit BÖLÜM = 10, BÖLÜM_BAŞI = 104, BÖLÜM_BOYU = 34
 
@@ -72,7 +75,11 @@ iş içindekiler(neden)
             harf_bas(11, 6, BÖLÜM_BAŞI + Bölüm_no * BÖLÜM_BOYU + 4)
         Bölüm_no = seçilen
         f = Bölümler[seçilen * 3 + 2]
+        çevir(-1)
         f()
+        çevir(1)
 
 defteri_aç()
+kapak()
+çevir(-1)
 içindekiler(0)

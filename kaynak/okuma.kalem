@@ -112,29 +112,6 @@ iş kitabı_diz(s, ara)
     Yazılan = 0
     dön son
 
-# Üst_yaprak'ı sağ alt köşesinden tutup sola çevirir, altından Alt_yaprak çıkar. f kıvrımın alt
-# kenardaki yeridir: EN iken yaprak kapalıdır, 0'a varınca bütünüyle çevrilmiş olur.
-iş kıvır(f)
-    e = büyüğü(f, 0) / 5 + 1                                       # kıvrımın eğikliği, 1/256
-    döngü y = 0 .. BOY
-        h = BOY - y
-        k = f + (h * e >> 8)                                       # kıvrım bu satırda nerede
-        u = büyüğü(2 * f - EN + (h * e >> 7), f - h * 128 / e)     # çevrilen yaprağın kenarı
-        p = EKRAN + y * ENİNE
-        q = Alt_yaprak + y * ENİNE
-        kopyala(p, Üst_yaprak + y * ENİNE, ENİNE)
-        eğer u < k
-            w = arada(k, 0, EN) >> 5
-            p[w] ^= (p[w] ^ q[w]) & -1 << (büyüğü(k, 0) & 31)
-            w = w * 4 + 4
-            kopyala(p + w, q + w, ENİNE - w)
-            Kip = EKLER                                            # gölgesi
-            ton(32); yatay(k, k + 6, y); ton(12); yatay(k + 6, k + 16, y); yatay(u - 6, u, y)
-            Kip = ÖRTER
-            ton(0); yatay(u, k, y)
-            ton(12); yatay(büyüğü(u, k - 10), k, y)
-            ton(64); yatay(u, u + 1, y); yatay(k - 1, k, y)
-
 # s. sayfadan ötekine geçer. Okur yaprağı parmağıyla tutmuşsa yaprak parmağı izler, az çekip
 # bırakırsa geri döner. Açık kalan sayfayı döndürür.
 iş yaprağı_çevir(s, yeni)
@@ -179,8 +156,6 @@ iş oku(ad)
     Kitap = ad
     Dizgi = yer(8192)
     Bölüm_adı = yer(64)
-    Üst_yaprak = yer(EKRAN_BOYU)
-    Alt_yaprak = yer(EKRAN_BOYU)
     Program_y = 0
     x0 = 0
     s = 0

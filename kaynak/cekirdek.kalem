@@ -8,11 +8,11 @@
 #   0x0C0000  ekran, ardından onun bir kopyalık yeri (ARKA) ve küçük tamponlar
 #   0x100000  yer() ile dağıtılan bellek
 #   0x400000  dolap: kâğıttan gelen dosyalar, ardından okurunkiler
-#   0x7F0000  kâğıttan okunan veri, olduğu gibi (matbaa bunu yeniden basar)
+#   0x7E0000  kâğıttan okunan veri, olduğu gibi (matbaa bunu yeniden basar)
 
 sabit EKRAN = 0x0C0000, ARKA = 0x0C6000, TAMPONLAR = 0x0CC000
 sabit EN = 360, BOY = 512, ENİNE = 48, EKRAN_BOYU = 24576
-sabit YER_BAŞI = 0x100000, YER_SONU = 0x400000, DOLAP = 0x400000, ÖZ = 0x7F0000
+sabit YER_BAŞI = 0x100000, YER_SONU = 0x400000, DOLAP = 0x400000, ÖZ = 0x7E0000
 
 Boş = YER_BAŞI
 

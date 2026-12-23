@@ -66,6 +66,7 @@ input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height
 .kapılar { display: flex; gap: 12px; margin-top: 18px; }
 .kapılar .düğme { flex: 1 1 0; }
 .yollar { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: 8px; }
+.önizleme { font-style: italic; }
 
 .a4 { position: relative; aspect-ratio: 210 / 297; width: 100%; margin-top: 16px; background: var(--kâğıt); cursor: none; touch-action: pan-y; }
 .a4::before { content: ''; position: absolute; inset: 0; outline: var(--n2) solid var(--mürekkep); pointer-events: none; }

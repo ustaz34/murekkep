@@ -101,6 +101,7 @@ export class Okuma {
     });
     this.düğmeler = Object.fromEntries([...kap.querySelectorAll('[data-iş]')].map((d) => [d.dataset.iş, d]));
     this.düğmeler.vazgeç.addEventListener('click', () => this.vazgeç());
+    this.düğmeler.hazır.addEventListener('click', () => { if (this.açık && !this.bitiyor) this.#bitir({ veri: this.hazır, levhalar: [] }); });
     // Sayfadan tam boy fotoğraf çekilemeyen telefonlarda (iPhone) telefonun kendi kamerası açılır.
     this.düğmeler.çek.addEventListener('click', () => { if (this.kamera.fotoğrafÇekebilir || !this.dokunmatik) this.çekilsin = true; else this.telefon.click(); });
     this.düğmeler.kamera.addEventListener('click', () => this.#kamerayıAç());
@@ -123,9 +124,12 @@ export class Okuma {
   get açık() { return !this.kap.hidden; }
 
   // Kâğıdı okutur. → { veri, levhalar } ya da vazgeçildiyse null.
-  // tür 0: bilgisayar, 1: ek yaprak. dosyalar verilirse kamera açılmaz.
-  oku({ tür = 0, dosyalar = null } = {}) {
+  // tür 0: bilgisayar, 1: ek yaprak. dosyalar verilirse kamera açılmaz. hazır: kâğıdı olmayana
+  // verilecek yaprağın baytları
+  oku({ tür = 0, dosyalar = null, hazır = null } = {}) {
     this.tür = tür;
+    this.hazır = hazır;
+    this.düğmeler.hazır.hidden = !hazır;
     this.çerçeveler = [];
     this.ilerleme = null;
     this.okunan = new Map();

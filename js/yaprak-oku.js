@@ -469,8 +469,8 @@ function taslaklariBul(gozler, { boylar = BOYLAR } = {}) {
 // 4. Kafes: gözlerden ve pullardan kâğıt → piksel dönüşümü
 // =============================================================================================
 
-/** Yerinde Cholesky çözümü: M (n × n, alt üçgeni dolu) · x = h; sonuç h'ye yazılır. */
-function choleskyCoz(M, h, n) {
+/** M (n × n, alt üçgeni dolu) = G·Gᵀ; G, M'nin yerine yazılır. */
+function choleskyAyir(M, n) {
   for (let i = 0; i < n; i++) {
     for (let j = 0; j <= i; j++) {
       let s = M[i * n + j];
@@ -478,6 +478,10 @@ function choleskyCoz(M, h, n) {
       M[i * n + j] = i === j ? Math.sqrt(Math.max(s, 1e-12)) : s / M[j * n + j];
     }
   }
+}
+
+/** Ayrılmış M ile M · x = h; sonuç h'ye yazılır. */
+function ayrikCoz(M, h, n) {
   for (let i = 0; i < n; i++) {
     let s = h[i];
     for (let k = 0; k < i; k++) s -= M[i * n + k] * h[k];
@@ -488,6 +492,12 @@ function choleskyCoz(M, h, n) {
     for (let k = i + 1; k < n; k++) s -= M[k * n + i] * h[k];
     h[i] = s / M[i * n + i];
   }
+}
+
+/** M · x = h (M yerinde ayrılır, sonuç h'ye yazılır). */
+function choleskyCoz(M, h, n) {
+  choleskyAyir(M, n);
+  ayrikCoz(M, h, n);
 }
 
 /** Noktalara [X, Y, x, y, ağırlık] en iyi uyan izdüşüm (düzlem → düzlem). */
@@ -1295,30 +1305,99 @@ class EnKucukKareler {
   }
 }
 
+/** İlk `uc` ağırlığı ve sonda sabit terimi olan çözümü, tam boy süzgece çevirir. */
+function suzgecYap(h, uc) {
+  const w = new Float32Array(TAPS + 1);
+  for (let t = 0; t < uc; t++) w[t] = h[t];
+  w[TAPS] = h[uc];
+  return w;
+}
+
 /**
- * Süzgeci yalnız kendi kararlarıyla eğitir. `sabitler`: bitleri kesin bilinen yerler; `uc`:
- * süzgecin kaç örneğe bakacağı (ortadan dışa).
+ * Süzgeci kendi kararlarıyla eğitir. `uc`: süzgecin kaç örneğe bakacağı (ortadan dışa).
+ * `kunye` ({ yer, bit }) verilirse sonuç, bitleri kesin bilinen künye gözeleriyle ayarlanır.
  */
-function kararlaEgit(A, W, w, yerler, tekrar, sabitler = null, uc = TAPS) {
+function kararlaEgit(A, W, w, yerler, tekrar, uc = TAPS, kunye = null) {
   const kay = tapKaymasi(W);
+  const K = uc + 1;
   const z = new Float32Array(yerler.length);
   for (let tur = 0; tur < tekrar; tur++) {
     suz(A, W, w, yerler, z);
-    const e = new EnKucukKareler(uc + 1, uc);
-    const ekle = (p, hedef) => {
-      const o = e.dolu * e.K;
-      for (let t = 0; t < uc; t++) e.f[o + t] = A[p + kay[t]];
+    const e = new EnKucukKareler(K, uc);
+    for (let i = 0; i < yerler.length; i++) {
+      const o = e.dolu * K;
+      for (let t = 0; t < uc; t++) e.f[o + t] = A[yerler[i] + kay[t]];
       e.f[o + uc] = 1;
-      e.bitir(hedef, 1);
-    };
-    for (let i = 0; i < yerler.length; i++) ekle(yerler[i], z[i] > 0 ? 1 : -1);
-    if (sabitler) for (let i = 0; i < sabitler.yer.length; i++) ekle(sabitler.yer[i], sabitler.bit[i]);
+      e.bitir(z[i] > 0 ? 1 : -1, 1);
+    }
     const h = e.coz();
-    w = new Float32Array(TAPS + 1);
-    w.set(h.subarray(0, uc));
-    w[TAPS] = h[uc];
+    w = tur === tekrar - 1 && kunye ? kunyeyleAyarla(A, kay, h, e.M, uc, kunye) : suzgecYap(h, uc);
   }
   return w;
+}
+
+// Damla izinin olası biçimleri: Gauss çanı ve ikinci dereceden bükülmeleri (yarım göze birimi).
+const IZ_BICIMLERI = [[0, 0], [2, 0], [1, 1], [0, 2]];
+const IZ_YAYILMALARI = [0.8, 1, 1.2, 1.6, 2];
+
+/**
+ * Kendi kararlarıyla eğitilen süzgeç, kararları yanlışsa yanlışı öğrenir. Künyenin 512 biti ise
+ * kesindir ama 62 bilinmeyene azdır. Bu yüzden süzgeç beş temel süzgecin karışımı olarak aranır:
+ * kendi eğittiği h ile, pürüzsüz iz biçimlerine göre kurulmuş dört süzgeç (C⁻¹·iz). Künye yalnız
+ * karışımın altı katsayısını belirler. `ayrik`: örneklerin ortak değişintisinin Cholesky çarpanı.
+ */
+function kunyeyleAyarla(A, kay, h, ayrik, uc, { yer, bit }) {
+  const K = uc + 1;
+  const n = yer.length;
+  const X = new Float32Array(n * K);
+  for (let i = 0; i < n; i++) {
+    for (let t = 0; t < uc; t++) X[i * K + t] = A[yer[i] + kay[t]];
+    X[i * K + uc] = 1;
+  }
+  // Temel süzgeç, künyedeki çıktısının gücü 1 olacak biçimde ölçeklenir.
+  const temelKur = (w) => {
+    const z = new Float64Array(n);
+    let guc = 0;
+    for (let i = 0; i < n; i++) {
+      let v = 0;
+      for (let t = 0; t < K; t++) v += w[t] * X[i * K + t];
+      z[i] = v;
+      guc += v * v;
+    }
+    const k = Math.sqrt(n / (guc + 1e-12));
+    return { w: w.map((v) => v * k), z: z.map((v) => v * k) };
+  };
+  const ilk = temelKur(Float64Array.from(h));
+  let enIyi = null;
+  let enAz = Infinity;
+  for (const s of IZ_YAYILMALARI) {
+    const temeller = [ilk, ...IZ_BICIMLERI.map(([a, b]) => {
+      const iz = new Float64Array(K);
+      for (let t = 0; t < uc; t++) {
+        const [x, y] = TAP[t];
+        iz[t] = Math.exp(-(x * x + y * y) / (2 * s * s)) * (x / s) ** a * (y / s) ** b;
+      }
+      ayrikCoz(ayrik, iz, K);
+      return temelKur(iz);
+    })];
+    const L = temeller.length + 1;
+    const e = new EnKucukKareler(L, L - 1);
+    for (let i = 0; i < n; i++) {
+      const o = e.dolu * L;
+      temeller.forEach(({ z }, j) => { e.f[o + j] = z[i]; });
+      e.f[o + L - 1] = 1;
+      e.bitir(bit[i], 1);
+    }
+    const c = e.coz(0.01);
+    let artik = 0;
+    for (let i = 0; i < n; i++) artik += (temeller.reduce((v, { z }, j) => v + c[j] * z[i], c[L - 1]) - bit[i]) ** 2;
+    if (artik >= enAz) continue;
+    enAz = artik;
+    enIyi = new Float64Array(K);
+    temeller.forEach(({ w }, j) => { for (let t = 0; t < K; t++) enIyi[t] += c[j] * w[t]; });
+    enIyi[uc] += c[L - 1];
+  }
+  return suzgecYap(enIyi, uc);
 }
 
 // =============================================================================================
@@ -1752,6 +1831,7 @@ class Kestirim {
     for (let t = 0; t < TAPS; t++) mu += w[t] * iz[t];
     const cikti = new Float32Array(TAPS + 1);
     for (let t = 0; t < TAPS; t++) cikti[t] = w[t] / mu;
+    this.sonMu = mu;
     return cikti;
   }
 
@@ -2097,7 +2177,6 @@ function yaprakOku(katlar, yaprak, tanidik, { hizli = false, toplayici = null, b
   const suzerekAra = (w) => kunyeAra(m, n, (gozeler, z) => suz(A, W, w, ornekSirasi(gozeler, S2), z), tanidik);
   let bulgu = null;
   let suzgec;
-  let kestirim = null;
   for ({ w: suzgec } of adaylar.slice(0, hizli ? 2 : 5)) if ((bulgu = suzerekAra(suzgec))) break;
   if (!bulgu && kor < 0.65 && kafes.bulunan > 0.4 * kafes.toplam) {
     // Olağan süzgeçler yetmediyse süzgeç künyesiz, yalnız kararlarla eğitilir.
@@ -2105,7 +2184,7 @@ function yaprakOku(katlar, yaprak, tanidik, { hizli = false, toplayici = null, b
     bulgu = suzerekAra(suzgec);
     if (!bulgu && !hizli && kafes.bulunan > 0.8 * kafes.toplam) {
       // Son çare: bütün sayfa künyesiz kestirilir.
-      kestirim = new Kestirim(A, m, n);
+      const kestirim = new Kestirim(A, m, n);
       kestirim.dogrusal(suzgec);
       for (let t = 0; t < 3; t++) kestirim.yinele();
       const { L } = kestirim;
@@ -2114,14 +2193,14 @@ function yaprakOku(katlar, yaprak, tanidik, { hizli = false, toplayici = null, b
   }
   if (!bulgu) return false;
   const { kunye, sozcuk, bakisim } = bulgu;
-  if (!kestirim) {
-    const { kunyeGoze } = yerHaritasi(m, n, bakisim);
-    const sabitler = { yer: ornekSirasi(kunyeGoze, S2), bit: Int8Array.from({ length: 512 }, (_, i) => ((sozcuk[i >> 3] >> (i & 7)) & 1 ? 1 : -1)) };
-    // Olağan süzgeç zaten iyi uyduysa küçük bir düzeltme yeter.
-    const [ornek, tekrar, uc] = kor < 0.08 ? [2500, 1, IC_TAPS] : kor < 0.2 ? [3500, 2, IC_TAPS] : [6000, 2, TAPS];
-    suzgec = kararlaEgit(A, W, suzgec, ornekYerler(harita, S2, ornek), tekrar, sabitler, uc);
-    kestirim = new Kestirim(A, m, n);
-  }
+  const bilinen = {
+    yer: ornekSirasi(yerHaritasi(m, n, bakisim).kunyeGoze, S2),
+    bit: Int8Array.from({ length: 512 }, (_, i) => ((sozcuk[i >> 3] >> (i & 7)) & 1 ? 1 : -1)),
+  };
+  // Olağan süzgeç zaten iyi uyduysa küçük bir düzeltme yeter.
+  const [ornek, tekrar, uc] = kor < 0.08 ? [2500, 1, IC_TAPS] : kor < 0.2 ? [3500, 2, IC_TAPS] : [6000, 2, TAPS];
+  suzgec = kararlaEgit(A, W, suzgec, ornekYerler(harita, S2, ornek), tekrar, uc, bilinen);
+  const kestirim = new Kestirim(A, m, n);
   const sayfa = new Sayfa(kat, kafes, bulgu, kestirim);
   const { govde } = sayfa;
   const onceki = toplayici?.govdesi(sayfa.m, sayfa.n, kunye);
@@ -2316,4 +2395,4 @@ function birlestir({ D, E, B, k, uzunluk, crc, yapraklar }) {
 }
 
 /** Yalnız sınamalar için. */
-export const _ic = { piramitKur, gozAdaylari, gozUydur, gozleriBul, taslaklariBul, koseleriSina, kafesKur, kafesOku, choleskyCoz, izgara, TAP, yatayTara, duseyBak, halkaPuani, KESITLER, suzgecSec, kararlaEgit, suz, yerHaritasi, EnKucukKareler, BAKISIM, ornekYerler, tapKaymasi, dagilim, PAY, TAPS, kunyeDene, hazirla, Kestirim };
+export const _ic = { piramitKur, gozAdaylari, gozUydur, gozleriBul, taslaklariBul, koseleriSina, kafesKur, kafesOku, choleskyCoz, izgara, TAP, yatayTara, duseyBak, halkaPuani, KESITLER, suzgecSec, kararlaEgit, suz, yerHaritasi, EnKucukKareler, BAKISIM, ornekYerler, tapKaymasi, dagilim, PAY, TAPS, kunyeDene, hazirla, Kestirim, suzHepsi, hazirla2: (kat, kafes) => { const S = 28 * kafes.m + 5, T = 28 * kafes.n + 5; return duzle(ornekle(kat, kafes, S, T), S, T, izgara(kafes.m, kafes.n).harita); } };

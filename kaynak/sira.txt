@@ -12,10 +12,21 @@ dolap.kalem         dolap
 hat.kalem           hat_yazısı
 sayfa.kalem         sayfa
 yaprak.kalem        yaprak
+model.kalem         model
+sikistirma.kalem    sıkıştırma
 +
+../veri/gravur/gravur.kalem gravür_ustası
 hattat.kalem        hattat
+katip.kalem         kâtip
+okuma.kalem         okuma
+ornekler.kalem      örnekler
+mangala.kalem       mangala
+matbaa.kalem        matbaa
+kapak.kalem         kapak
+meddah.kalem meddah
 icindekiler.kalem   içindekiler
 --
+tohum.kalem         tohum
 acilis.kalem        açılış
 ../veri/hat/hat.txt hat
 ../veri/gravur/gravur.txt gravür
