@@ -79,18 +79,20 @@ export class Okuma {
     const bul = (s) => kap.querySelector(s);
     Object.assign(this, {
       kap, boylar, vizör: bul('.vizör'), video: bul('video'), foto: bul('.foto'), yaprakKabı: bul('.yapraklar'),
-      çizgiler: bul('.çizgiler'), özet: bul('.özet'), söz: bul('.söz'), dosya: bul('input[type=file]'),
+      çizgiler: bul('.çizgiler'), özet: bul('.özet'), söz: bul('.söz'), dosya: bul('label input'), telefon: bul('.telefon'),
       izci: new İşçi(işçiMetni), çözücü: new İşçi(işçiMetni), kamera: new Kamera(bul('video')),
     });
     this.düğmeler = Object.fromEntries([...kap.querySelectorAll('[data-iş]')].map((d) => [d.dataset.iş, d]));
     this.düğmeler.vazgeç.addEventListener('click', () => this.vazgeç());
-    this.düğmeler.çek.addEventListener('click', () => { this.çekilsin = true; });
+    // Sayfadan tam boy fotoğraf çekilemeyen telefonlarda (iPhone) telefonun kendi kamerası açılır.
+    this.düğmeler.çek.addEventListener('click', () => { if (this.kamera.fotoğrafÇekebilir || !this.dokunmatik) this.çekilsin = true; else this.telefon.click(); });
     this.düğmeler.kamera.addEventListener('click', () => this.#kamerayıAç());
     this.düğmeler.ışık.addEventListener('click', async (e) => {
       this.yanan = await this.kamera.ışık(!this.yanan) && !this.yanan;
       e.currentTarget.setAttribute('aria-pressed', !!this.yanan);
     });
-    this.dosya.addEventListener('change', () => { this.dosyalar([...this.dosya.files]); this.dosya.value = ''; });
+    this.dokunmatik = matchMedia('(pointer: coarse)').matches;
+    for (const d of [this.dosya, this.telefon]) d.addEventListener('change', () => { this.dosyalar([...d.files]); d.value = ''; });
     addEventListener('resize', () => { if (!kap.hidden) { this.#ölçüAl(); this.#tazele(); } });
     document.addEventListener('visibilitychange', () => { if (this.açık && this.kamera.açık && !document.hidden) this.video.play().catch(() => {}); });
   }
@@ -144,7 +146,8 @@ export class Okuma {
     this.yanan = false;
     this.kaynak = { en: kamera.en, boy: kamera.boy, canlı: true };
     this.#ölçüAl();
-    this.#de(this.tür ? 'okuma.ekAra' : 'okuma.ara');
+    this.sonSöz = null;
+    this.#yolGöster();
     this.#izle();
     this.#çöz();
   }
@@ -435,7 +438,7 @@ export class Okuma {
       else if (gerek - dolu > 1) { ad = 'okuma.eksikler'; d = { n: sayı(gerek - dolu) }; }
       else { ad = 'okuma.eksik'; d = { yer: this.#yerAdı(yarım[0].no) }; }
       if (this.göze && this.göze < YETER_GÖZE) ad = 'okuma.yaklaş';
-    } else if (!(this.gözSayısı >= 3)) ad = this.tür ? 'okuma.ekAra' : 'okuma.ara';
+    } else if (!(this.gözSayısı >= 3)) ad = this.tür ? 'okuma.ekAra' : this.#tekTek() ? 'okuma.araTek' : 'okuma.ara';
     else if (this.göze < YETER_GÖZE) ad = 'okuma.yaklaş';
     else if (this.kayma * 12 > Math.max(1, this.göze * 0.6)) ad = 'okuma.netleş';
     else ad = 'okuma.sabit';
@@ -446,6 +449,9 @@ export class Okuma {
     this.sonYer = d.yer;
     this.#de(ad, d);
   }
+
+  // Kâğıdın tamamı kadraja sığınca gözeler okunamayacak kadar küçük mü kalır?
+  #tekTek() { return !this.kamera.fotoğrafÇekebilir && Math.min(this.kaynak.en, this.kaynak.boy) < 900 * YETER_GÖZE; }
 
   #yerAdı(no) {
     return (this.ilerleme?.yapraklar.length ?? 4) === 4 ? sözcük(`yer.${no}`) : sözcük('yer.n', { n: no + 1 });

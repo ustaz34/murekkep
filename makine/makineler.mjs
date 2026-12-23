@@ -14,6 +14,7 @@ export const MAKİNELER = [
   { ad: 'Go', dosya: 'go/makine.go', derle: 'go build -o $D/makine $K', çalıştır: '$D/makine' },
   { ad: 'Java', dosya: 'java/Makine.java', derle: 'javac -encoding UTF-8 -d $D $K', çalıştır: 'java -cp $D Makine' },
   { ad: 'Python', dosya: 'python/makine.py', çalıştır: 'python3 $K' },
+  { ad: 'Ruby', dosya: 'ruby/makine.rb', çalıştır: 'ruby --yjit $K' },
 ].map((m) => ({ ...m, dizin: dirname(m.dosya) }));
 
 const kurulu = (araç) => (process.env.PATH ?? '').split(delimiter).some((d) => existsSync(join(d, araç)));

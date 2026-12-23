@@ -9,7 +9,7 @@
 // kalemiyle kazınmış gibi kalınlaşıp incelen çizgilere döner. Şeritler gravur.txt dosyasındadır;
 // onu eskiz.mjs üretir, bu dosyanın sonuna da yazar.
 
-// Tuval, kâğıttaki dört yapraktır, aralarındaki boşlukla birlikte. Birim: göze.
+// Resmin eni ile boyu (birim). Kâğıda da ekrana da kendi ölçeğinde kazınır.
 export const EN = 703, BOY = 927;
 
 // ---- makinede hazır bulunan işler (kaynak/cekirdek.kalem, kaynak/sayilar.kalem)
@@ -43,7 +43,7 @@ const sin = a => Sinüs[a & 4095], kos = a => Sinüs[a + 1024 & 4095];
 // Malzemeler: 0 kâğıt, 1 mürekkep, 2 göz akı; ötekiler taranır. 4 ve 5, vantuzlu koldur.
 const KOL = 3, YÜZGEÇ = 6, TÜY = 7, MANTO = 8, KAPAK = 9, YAPRAK = 10, UÇ = 11;
 
-let Tuval, Tuval_eni, Tuval_sonu, Ölçek;   // ölçek 256 iken bir göze bir noktadır
+let Tuval, Tuval_eni, Tuval_sonu, Ölçek;   // ölçek 256 iken bir birim bir noktadır
 let Enine_adım;
 let Yol, Işık, Dip, Kıvrım, Kırışık;       // fırçanın her adımda değişen değerleri
 
@@ -60,9 +60,9 @@ function oyma(ton, evre) {
 }
 
 // Şeridin bir noktasının koyuluğu, 0 … 255; eksiyse tuvale dokunulmaz.
-// m: malzeme; t: enine yer, kenarlar ±256; w: yarı genişlik (1/256 göze).
+// m: malzeme; t: enine yer, kenarlar ±256; w: yarı genişlik (1/256 birim).
 function boyası(m, t, w) {
-  const a = t < 0 ? -t : t, s = Yol;       // s: şeridin başından uzaklık (1/16 göze)
+  const a = t < 0 ? -t : t, s = Yol;       // s: şeridin başından uzaklık (1/16 birim)
   let k = w * (256 - a) >> 8, f;           // k: kenara uzaklık, dışarıda eksi
   if (m < KOL) {
     if (k < 0) return (m >> 1) * 256 - 1;
@@ -114,7 +114,7 @@ function boyası(m, t, w) {
   return oyma(20 - (g >> 1), s * 7 >> 2);
 }
 
-const Noktalar = new Int32Array(300);      // şeridin noktaları: x, y, yarı genişlik (1/256 göze)
+const Noktalar = new Int32Array(300);      // şeridin noktaları: x, y, yarı genişlik (1/256 birim)
 const Katsayı = new Int32Array(12);
 
 // Eğri parçasının u'daki yeri ve gidişi (0 <= u < 1.0); k: 0 x, 1 y, 2 genişlik.
@@ -180,7 +180,7 @@ function bulut() {
   const g = (Tuval_eni >> 2) + 2, n = (böl(Tuval_sonu, Tuval_eni) >> 2) * g + g * 2;
   const d = new Int32Array(n * 2);         // her dört noktada bir ton ve evre
   for (let i = 0; i < n; i++) {
-    let x = böl(i % g << 16, Ölçek) - 351 * 64, y = böl(böl(i, g) << 16, Ölçek);       // 1/64 göze
+    let x = böl(i % g << 16, Ölçek) - 351 * 64, y = böl(böl(i, g) << 16, Ölçek);       // 1/64 birim
     const yan = 1 - 2 * (x > 0);
     x *= yan;
     let alt = 0;                                                // kolların altı ak kalsın
@@ -217,12 +217,13 @@ function bulut() {
 
 const adımı = h => (h - 80) * (mutlak(h - 80) + 14) * 10;
 
-// Gravürü çizer. Tuval, en × boy bayttır ve resmin sol üst köşesinden başlar; en = 703 · ölçek / 256
-// olmalıdır, boy küçük olursa resmin altı kesilir.
+// Gravürü çizer. Tuval, en × boy bayttır (0 kâğıt … 255 mürekkep) ve resmin sol üst köşesinden başlar.
+// Verilen ene en çok en · 256 / 703 ölçeği sığar (ekranda 131). Boy küçükse resmin altı kesilir,
+// büyükse altta kâğıt kalır.
 //
 // Çizimin her satırı bir şerittir: malzemesi ("0" … ";" ya da aynadaki eşiyle birlikte "@" … "K"),
-// ilk noktanın x ve y'si (ikişer harf, yarım göze), genişliği; sonra her nokta için dx, dy, genişlik.
-// Her harf bir sayıdır: "#" 0, "}" 90. Adımlar küçükken ince, büyürken kabadır.
+// ilk noktanın x ve y'si (ikişer harf, yarım birim) ile genişliği, sonra her noktanın dx, dy ve
+// genişliği. Her harf bir sayıdır: "#" 0, "}" 90. Adımlar küçükken ince, büyürken kabadır.
 export function gravür(tuval, en, boy, ölçek, çizim = ÇİZİM) {
   Tuval = tuval; Tuval_eni = en; Tuval_sonu = en * boy; Ölçek = ölçek;
   Enine_adım = böl(47104, ölçek);
@@ -251,7 +252,7 @@ export function gravür(tuval, en, boy, ölçek, çizim = ÇİZİM) {
 // ==== çekirdek sonu ====
 
 let hazır = null;
-// Kâğıttaki (x, y) gözesinin koyuluğu, 0 … 255. Yaprak aralarındaki boşluk da tuvalin parçasıdır.
+// Resmin (x, y) noktasındaki koyuluk, 0 … 255 (ölçek 256).
 export function koyuluk(x, y) {
   if (!hazır) { hazır = new Uint8Array(EN * BOY); gravür(hazır, EN, BOY, 256); }
   return hazır[y * EN + x];

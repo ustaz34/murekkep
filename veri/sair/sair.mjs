@@ -17,7 +17,7 @@
 //   node sair.mjs --ayak kalem             ilk dizesi "kalem" ile biten, ona kafiyeli mani
 //   node sair.mjs --bicim kosma --tohum 7  üç kıtalık koşma (11 hece), son kıtada mahlas
 //   node sair.mjs --bicim semai | ilahi    8 heceli koşma (âşık ya da tekke ağzıyla)
-//   node sair.mjs --adet 5 --sicaklik 75   beş mani, daha temkinli örnekleme
+//   node sair.mjs --adet 5 --sicaklik 80   beş mani, daha temkinli örnekleme (öntanımlı 100)
 //
 // Kütüphane olarak:
 //   import { yukle, siir } from "./sair.mjs";
@@ -166,8 +166,10 @@ export function adim(m, h, g, logit) {
     for (let j = 0; j < H; j++, wo++) t += Math.imul(Wo[wo], h[j]);
     logit[c] = kesir(t | 0, m.So[c]) + m.Bo[c];
   }
-  // işlem sayısı: her çarp-topla 2, her kapı ~14, her çıktı 3 işlem sayılır
-  m.islem += G * (2 * H + 8) + H * 3 * 14 + V * (2 * H + 3);
+  // Basit işlem sayısı (her yükleme, çarpma, toplama, kaydırma, karşılaştırma, çizelge okuma
+  // bir sayılır; döngü denetimi sayılmaz): çarp-topla başına 4 (iki yükleme, çarpma, toplama),
+  // girdi satırı başına 10, gizli birim başına 50 (iki σ, bir tanh, iki kesir).
+  m.islem += G * 10 + G * (4 * H + 2) + H * 50 + V * (4 * H + 2);
 }
 
 // ============================================================ 3. örnekleme
@@ -188,6 +190,7 @@ export function ornekle(m, logit, izin, sicaklik, r, esik = 0) {
     if (w[c] < alt) w[c] = 0;
     top += w[c];
   }
+  m.islem += V * 14;
   if (top <= 0) return -1;
   let u = rastgele(r) % top;
   for (let c = 0; c < V; c++) { u -= w[c]; if (u < 0) return c; }
@@ -200,6 +203,7 @@ export function logOlasilik(m, logit, c) {
   for (let i = 0; i < V; i++) if (logit[i] > en) en = logit[i];
   let top = 0;
   for (let i = 0; i < V; i++) top += us2(m, kesir(logit[i] - en, LOG2E));
+  m.islem += V * 12 + 40;
   return kesir(logit[c] - en, LOG2E) - log2_16(m, top);
 }
 
@@ -387,8 +391,15 @@ function kitaUret(m, plan, tur, sec, r, oncekiKitalar) {
 
 const MAHLAS = { 11: "mürekkep der ki", 8: "mürekkep der" };
 
-// Şiir yazar. sec: { bicim: "mani" | "kosma" | "semai" | "ilahi", ayak: söz, tohum, sicaklik
-// (yüzde, öntanımlı 80), aday (dize başına aday, öntanımlı 12), mahlas (true) }
+// Şiir yazar. sec: {
+//   bicim: "mani" (7 hece, aaba) | "kosma" (11 hece, 3 kıta) | "semai" (8 hece, 3 kıta) | "ilahi",
+//   ayak: ilk dizenin son sözü (en çok 5 hece; mani dışında hece − 3),
+//   tohum: rastgele sayı üretecinin tohumu (aynı tohum → aynı şiir),
+//   sicaklik: sözcüğün ilk seçilen harfinin sıcaklığı, yüzde (öntanımlı 100),
+//   icSicaklik: sözcüğün öbür harflerinin sıcaklığı (öntanımlı 80),
+//   esik: en olası harfin yüzde kaçından az olası harfler atılır (öntanımlı 10),
+//   aday: dize başına aday sayısı (öntanımlı 12), mahlas: koşmanın son kıtasında (true) }
+// Döndürür: { metin, kitalar: [[dize, …], …], ayak: ayak kullanıldı mı, islem: basit işlem sayısı }
 export function siir(m, sec = {}) {
   sec = { bicim: "mani", tohum: 1, sicaklik: 100, icSicaklik: 80, esik: 10, aday: 12, mahlas: true, ...sec };
   const r = rastgeleKur(sec.tohum);
@@ -399,15 +410,18 @@ export function siir(m, sec = {}) {
     ayak = kodla(s[s.length - 1]);                     // yalnızca son sözcük
   }
   const kitalar = [];
+  let ayakVar = false;
   if (sec.bicim === "mani") {
-    const ay = ayak.length && heceSay(ayak) <= 5 ? [BOSLUK, ...ayak] : null;
+    const ay = heceSay(ayak) >= 1 && heceSay(ayak) <= 5 ? [BOSLUK, ...ayak] : null;
+    ayakVar = !!ay;
     const plan = [{ hece: 7, on: ay }, { hece: 7, kafiye: [0] }, { hece: 7 }, { hece: 7, kafiye: [0, 1] }];
     let k = null;
     for (let deneme = 0; deneme < 4 && !k; deneme++) k = kitaUret(m, plan, 0, sec, r, []);
     if (k) kitalar.push(k);
   } else {
     const hece = sec.bicim === "kosma" ? 11 : 8, tur = sec.bicim === "ilahi" ? 2 : 1;
-    const ay = ayak.length && heceSay(ayak) <= hece - 3 ? [BOSLUK, ...ayak] : null;
+    const ay = heceSay(ayak) >= 1 && heceSay(ayak) <= hece - 3 ? [BOSLUK, ...ayak] : null;
+    ayakVar = !!ay;
     const kavusturak = [];          // ilk kıtanın 2. ve 4. dizesi; sonraki kıtaların son dizeleri
     for (let n = 0; n < 3; n++) {
       const plan = n === 0
@@ -425,7 +439,7 @@ export function siir(m, sec = {}) {
     }
   }
   const metin = kitalar.map(k => k.map(d => buyut(coz(d))).join("\n")).join("\n\n");
-  return { metin, kitalar: kitalar.map(k => k.map(coz)), islem: m.islem };
+  return { metin, kitalar: kitalar.map(k => k.map(coz)), ayak: ayakVar, islem: m.islem };
 }
 
 function buyut(s) {
@@ -440,18 +454,20 @@ if (typeof process !== "undefined" && process.argv[1] && import.meta.url.endsWit
   const { readFileSync } = await import("node:fs");
   const { fileURLToPath } = await import("node:url");
   const a = process.argv.slice(2), sec = { tohum: Date.now() % 100000 };
-  let adet = 1;
+  let adet = 1, tohumVerildi = false;
   for (let i = 0; i < a.length; i++) {
     const k = a[i].replace(/^--/, ""), v = a[i + 1];
     if (k === "adet") { adet = +v; i++; }
     else if (k === "ayak" || k === "bicim") { sec[k] = v; i++; }
-    else if (["tohum", "sicaklik", "aday"].includes(k)) { sec[k] = +v; i++; }
+    else if (k === "tohum") { sec.tohum = +v; tohumVerildi = true; i++; }
+    else if (k === "sicaklik") { sec.sicaklik = +v; sec.icSicaklik = (+v * 4 / 5) | 0; i++; }
+    else if (k === "aday") { sec.aday = +v; i++; }
     else if (k === "mahlassiz") sec.mahlas = false;
     else { console.log("kullanım: node sair.mjs [--bicim mani|kosma|semai|ilahi] [--ayak söz] [--tohum n] [--adet n] [--sicaklik 80] [--aday 12] [--mahlassiz]"); process.exit(1); }
   }
   const m = yukle(new Uint8Array(readFileSync(fileURLToPath(new URL("sair.bin", import.meta.url)))));
   for (let i = 0; i < adet; i++) {
     const s = siir(m, { ...sec, tohum: sec.tohum + i });
-    console.log(s.metin + "\n");
+    console.log(s.metin + (tohumVerildi ? "" : `\n\n(tohum ${sec.tohum + i})`) + "\n");
   }
 }

@@ -3,9 +3,10 @@
 //
 //   node veri/gravur/eskiz.mjs
 //
-// Şerit = malzeme, noktalar, ayna mı. Noktalar x, y, yarı genişlik üçlüleridir (birim: göze;
-// tuval 703 × 927, sol üst köşe 0,0). Eğri her noktanın üstünden geçer. Aynalı şerit, dikey
-// eksenin (x = 351) öbür yanına da çekilir. Şeritler tuvalin dışına taşmamalıdır.
+// Şerit = malzeme, noktalar, ayna mı. Noktalar x, y, yarı genişlik üçlüleridir (resim 703 × 927
+// birimdir, sol üst köşesi 0,0). Eğri her noktanın üstünden geçer. Aynalı şerit, dikey eksenin
+// (x = 351) öbür yanına da çekilir. Şeritler resmin yanlarından ve üstünden taşmamalıdır. Kâğıtta
+// dört yaprağın arası boş kalır: önemli ayrıntılar x = 351 ve y = 480 çizgilerinden uzak durur.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -113,7 +114,7 @@ const adım = v => v * (Math.abs(v) + 14) * 10;
 function enYakın(uzaklık) {
   let iyi = 0;
   for (let v = -45; v <= 45; v++) if (Math.abs(adım(v) - uzaklık) < Math.abs(adım(iyi) - uzaklık)) iyi = v;
-  if (Math.abs(adım(iyi) - uzaklık) > 512) throw new Error(`adım çok uzun: ${uzaklık / 256} göze`);
+  if (Math.abs(adım(iyi) - uzaklık) > 512) throw new Error(`adım çok uzun: ${uzaklık / 256} birim`);
   return iyi;
 }
 function çevir([malzeme, p, ayna]) {

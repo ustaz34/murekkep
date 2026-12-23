@@ -33,9 +33,9 @@ public class Makine {
     int derinlik, pc, f;
     long sayaç;
     boolean durdu;
-    final Başsız aygıtlar;
+    final Sessiz aygıtlar;
 
-    Makine(String görüntü, Başsız aygıtlar) throws IOException {
+    Makine(String görüntü, Sessiz aygıtlar) throws IOException {
         W.put(0, Files.readAllBytes(Path.of(görüntü)));
         this.aygıtlar = aygıtlar;
     }
@@ -118,8 +118,10 @@ public class Makine {
 
     // ------------------------------------------------------------ aygıtlar
 
+    // Java her sınıfa bir dosya ayırdığından, sınıf adları Türkçeye özgü harf içermeyen sözcüklerdir.
+
     /** Ekransız çalışmanın aygıtları: olay yoktur, her kare 20 milisaniye sürer. */
-    static class Başsız {
+    static class Sessiz {
         int kare, sonKare;
         byte[] resim = {}, saklanan = {};
 
@@ -159,7 +161,7 @@ public class Makine {
     // ------------------------------------------------------------ uçbirim
 
     /** Ekranı Braille harfleriyle çizer; tuşları ve fareyi olaya, basılan kâğıdı SVG'ye çevirir. */
-    static class Uçbirim extends Başsız {
+    static class Terminal extends Sessiz {
         static final PrintStream ÇIKTI = new PrintStream(new FileOutputStream(FileDescriptor.out), false, UTF_8);
         static final int[][] BRAILLE = {{1, 8}, {2, 16}, {4, 32}, {64, 128}};    // bir harf 2 × 4 noktadır
         static final Pattern TUŞ = Pattern.compile("\u001b\\[[<\\d;]*[A-Za-z~]|[\\s\\S]");
@@ -178,7 +180,7 @@ public class Makine {
         long sıradaki;
         boolean kes, kapat;
 
-        Uçbirim(String yol) throws IOException {
+        Terminal(String yol) throws IOException {
             dolap = Path.of(yol + ".dolap");
             if (Files.exists(dolap)) saklanan = Files.readAllBytes(dolap);
         }
@@ -321,7 +323,7 @@ public class Makine {
     }
 
     static void uyum(String yol, long sınır) throws IOException {
-        var m = new Makine(yol, new Başsız());
+        var m = new Makine(yol, new Sessiz());
         m.yürüt(sınır);
         var yazmaçlar = ByteBuffer.allocate(4 * 65536).order(ByteOrder.LITTLE_ENDIAN);
         yazmaçlar.asIntBuffer().put(m.R);
@@ -330,7 +332,7 @@ public class Makine {
     }
 
     static void başsız(String yol, int kare, String çıktı) throws IOException {
-        var m = new Makine(yol, new Başsız());
+        var m = new Makine(yol, new Sessiz());
         m.aygıtlar.sonKare = kare;
         while (!m.durdu) m.yürüt(1 << 20);
         try (var d = new BufferedOutputStream(new FileOutputStream(çıktı))) {
@@ -341,11 +343,11 @@ public class Makine {
     }
 
     static void uçbirimde(String yol) throws IOException {
-        var u = new Uçbirim(yol);
+        var u = new Terminal(yol);
         var m = new Makine(yol, u);
-        String eski = Uçbirim.stty("-g");
-        Uçbirim.stty("raw", "-echo");
-        Uçbirim.ÇIKTI.print("\u001b[?1049h\u001b[?25l\u001b[?1002;1006h");
+        String eski = Terminal.stty("-g");
+        Terminal.stty("raw", "-echo");
+        Terminal.ÇIKTI.print("\u001b[?1049h\u001b[?25l\u001b[?1002;1006h");
         while (!m.durdu) {
             m.yürüt(1000000);
             u.tuşlaraBak();
@@ -353,9 +355,9 @@ public class Makine {
             if (u.kapat) break;
             u.kes = false;
         }
-        Uçbirim.ÇIKTI.print("\u001b[0m\u001b[?1002;1006l\u001b[?25h\u001b[?1049l");
-        Uçbirim.ÇIKTI.flush();
-        Uçbirim.stty(eski);
+        Terminal.ÇIKTI.print("\u001b[0m\u001b[?1002;1006l\u001b[?25h\u001b[?1049l");
+        Terminal.ÇIKTI.flush();
+        Terminal.stty(eski);
     }
 
     public static void main(String[] d) throws IOException {

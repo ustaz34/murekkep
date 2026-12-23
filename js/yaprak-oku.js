@@ -1932,6 +1932,14 @@ export function yapraklariBul(gri, en, boy, secenek = {}) {
   return cikti;
 }
 
+/** Kafesi bulunmuş yaprağın düzleştirilmiş resmi ve ölçeği. */
+function hazirla(katlar, kafes) {
+  const S2 = 28 * kafes.m + 5;
+  const T2 = 28 * kafes.n + 5;
+  const { kat, dar, orta } = katSec(katlar, kafes);
+  return { A: duzle(ornekle(kat, kafes, S2, T2), S2, T2, izgara(kafes.m, kafes.n).harita), S2, T2, kat, dar, piksel: orta };
+}
+
 /** Yaprağın ne kadarı fotoğrafın içinde (0 … 1)? */
 function gorunenPay(kafes, en, boy) {
   const o = [0, 0];
@@ -2079,4 +2087,4 @@ function birlestir({ D, E, B, k, uzunluk, crc, yapraklar }) {
 }
 
 /** Yalnız sınamalar için. */
-export const _ic = { piramitKur, gozAdaylari, gozUydur, gozleriBul, taslaklariBul, koseleriSina, kafesKur, kafesOku, choleskyCoz, izgara, TAP, yatayTara, duseyBak, halkaPuani, KESITLER };
+export const _ic = { piramitKur, gozAdaylari, gozUydur, gozleriBul, taslaklariBul, koseleriSina, kafesKur, kafesOku, choleskyCoz, izgara, TAP, yatayTara, duseyBak, halkaPuani, KESITLER, suzgecSec, kararlaEgit, suz, yerHaritasi, EnKucukKareler, BAKISIM, ornekYerler, tapKaymasi, dagilim, PAY, TAPS, kunyeDene, hazirla };

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { Makine, DURDU } from '../../js/makine.js';
 import { Derleyici } from '../../js/derleyici.js';
 import { gravür, EN, BOY } from './gravur.mjs';
+import { kâğıtBiçimi } from '../../okuyucu/araclar/bas.mjs';
 
 const KAYNAK = new URL('../../kaynak/', import.meta.url), TUVAL = 0x200000, ÇİZİM = 0x3f0000;
 const oku = (ad, kök = KAYNAK) => `#: ${ad}\n${readFileSync(new URL(ad, kök), 'utf8')}`;
@@ -24,8 +25,10 @@ function makinede(en, boy, ölçek) {
   return { resim: m.bayt.slice(TUVAL, TUVAL + en * boy), komut: m.sayaç, ms: performance.now() - t, d, m };
 }
 
+const { m, n, ara } = kâğıtBiçimi(), kâğıtEni = 56 * m + 10 + ara;
+const BOYLAR = [[EN, BOY, 256], [kâğıtEni, 56 * n + 10 + ara, kâğıtEni * 256 / EN | 0], [360, 474, 131]];   // aslı, kâğıtta, ekranda
 let kötü = 0;
-for (const [en, boy, ölçek] of [[EN, BOY, 256], [360, 474, 131]]) {
+for (const [en, boy, ölçek] of BOYLAR) {
   const { resim, komut, ms } = makinede(en, boy, ölçek), beklenen = new Uint8Array(en * boy);
   gravür(beklenen, en, boy, ölçek);
   const farklı = resim.reduce((n, v, i) => n + (v !== beklenen[i]), 0);
