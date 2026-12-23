@@ -86,13 +86,13 @@ def algıla(ışık, telefon, ayar, tohum, ışık_rengi=(1, 1, 1), beyaz=None):
     rng = üreteç(tohum, "algılayıcı")
     if beyaz is None:
         beyaz = float(np.percentile(ışık[::16, ::16] @ np.array([0.2126, 0.7152, 0.0722], F), 92))
-    kazanç = ayar.poz / max(beyaz, 1e-6)
+    kazanç = float(ayar.poz / max(beyaz, 1e-6))
     ort = ışık[::8, ::8].reshape(-1, 3).mean(0)
     ışık_rengi = np.asarray(ışık_rengi, F)
     ışık_rengi = ışık_rengi / (ışık_rengi @ np.array([0.2126, 0.7152, 0.0722], F))
 
     # köşe kararması: ham ışık azalır, ISP kazançla geri getirir (köşede gürültü büyür)
-    yarı = np.hypot(H, W) / 2
+    yarı = float(np.hypot(H, W) / 2)
     y = (np.arange(H, dtype=F) + 0.5 - H / 2) / yarı
     x = (np.arange(W, dtype=F) + 0.5 - W / 2) / yarı
     r2 = y[:, None] ** 2 + x[None] ** 2
@@ -165,7 +165,7 @@ def işle(rgb, telefon, ayar, e_doy, rng):
     del i
     Y, C1, C2 = cv2.split(ycc)
     # kodlanmış uzayda orta grideki parlaklık gürültüsünün kestirimi
-    σ = 0.23 * np.sqrt(1 / (0.25 * e_doy * ayar.kare)) + 0.0015
+    σ = float(0.23 * np.sqrt(1 / (0.25 * e_doy * ayar.kare)) + 0.0015)
     if ayar.giderme > 0:
         r = 1 if σ < 0.02 else 2
         Yd = kılavuzlu_süz(Y, Y, r, (1.7 * ayar.giderme * σ) ** 2)
@@ -178,7 +178,7 @@ def işle(rgb, telefon, ayar, e_doy, rng):
         çık = []
         for c in (C1, C2):
             ck = cv2.resize(c, (w2, h2), interpolation=cv2.INTER_AREA)
-            ck = kılavuzlu_süz(Yk, ck, rc, (3.0 * σ + 0.03) ** 2)
+            ck = kılavuzlu_süz(Yk, ck, rc, (3.0 * σ) ** 2 + 0.02)
             çık.append(cv2.resize(ck, (W, H), interpolation=cv2.INTER_LINEAR))
         C1, C2 = çık
     if ayar.keskin > 0:

@@ -9,7 +9,11 @@ yazi.kalem          yazı
 hurufat.kalem       hurufat
 ses.kalem           ses
 dolap.kalem         dolap
+hat.kalem           hat_yazısı
 sayfa.kalem         sayfa
+yaprak.kalem        yaprak
 +
+hattat.kalem        hattat
 icindekiler.kalem   içindekiler
 --
+../veri/hat/hat.txt hat

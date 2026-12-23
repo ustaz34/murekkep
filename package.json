@@ -1,0 +1,15 @@
+{
+  "name": "murekkep",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tek bir A4 kâğıda basılan, telefonla fotoğrafı çekilince açılan ve kendini yeniden basabilen bilgisayar",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "yap": "node araclar/yap.mjs",
+    "site": "node araclar/site.mjs",
+    "test": "node --test \"testler/*.test.mjs\"",
+    "dene": "node araclar/dene.mjs"
+  }
+}

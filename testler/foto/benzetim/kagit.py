@@ -17,7 +17,7 @@ ADIM = 0.1   # mm / piksel
 # Doğrusal sRGB yansıtmalar. Beyaz fotokopi kâğıdı L* 94 dolayındadır, optik ağartıcı yüzünden
 # hafif mavidir; ev ışığında morötesi az olduğundan maviliği gün ışığındakinden zayıftır.
 KÂĞITLAR = {
-    "beyaz": dict(renk=(0.845, 0.855, 0.900), bulut=0.010, lif=0.010, benek=0.0, arka=0.045),
+    "beyaz": dict(renk=(0.850, 0.860, 0.888), bulut=0.010, lif=0.010, benek=0.0, arka=0.045),
     "krem": dict(renk=(0.905, 0.825, 0.665), bulut=0.014, lif=0.016, benek=0.05, arka=0.035),
     "geri_donusum": dict(renk=(0.700, 0.665, 0.590), bulut=0.022, lif=0.030, benek=1.0, arka=0.055),
 }

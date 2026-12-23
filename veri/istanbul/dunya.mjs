@@ -2,8 +2,8 @@
 // Harita: her göze bir harf. Kara: yükseklik basamağı; kıyı suyu: karaya uzaklık (1/8 göze).
 // Kuzey yukarıda; Galata Kulesi x=18. sütun, y=16. satır dolayında.
 export const ALFABE = ' .,\'`:;~-_^!i1l|/)rtjvcxsunzoea2wk5S6hbdpqm8';
-export const SUTUN = '}gG91-+**)))(((((((((\'\'())*)(((())*++-////5G}';
-export const DIZEK = '}g=-----++)(((((((\'(((((()***+-/37;C[}';
+export const SUTUN = '~hG91-+**)))(((((((((\'\'())*)(((())*++-////5G~';
+export const DIZEK = '~h=-----++)(((((((\'(((((()***+-/37;C[~';
 export const HARITA = [
   '5/z1jojcszonzkkaawSSS666w5esj|/tjs2w5an_`;.ae5',
   'kha1oecrn2zuxilvewwwwa2ercz2tjakw2wnn/jsat\'`|6',
@@ -45,7 +45,9 @@ export const HARITA = [
   '                                        ~~~;\'u',
   '                                       `^;  :,',
 ];
-export const YAPILAR = 'C#L?K9GC$R7DiFC%S`FUBC&I9IqFC\'LyGeIC(EqMJFC)FWQXFC*d+QcIC+gYL{IC,NSL/IC,T+QKKC,N+P[IC,XQTuIC,_^[*IC,agPGIC,OCFkIC,O}DEFC,?QS/IC,O}C5CC,I;MJFC-a}Q3IC-VuSeIC-OEP4IC-cEO^IC-JxL<IC-L}IoIC-PCHqIC-DQHqIC-PaFHIK#Q#Q##K$^cN;#K%U1H~#K&QVE3#K\'O[Fe#T#UkH?#B#IeJOAQ#VxGN#Q#T$KK#D#bXLy#';
-export const CAMILER = 'XXA@A&QVo&[%RNADE2_bc&Z%aZIFH&#2_$##IH7782K&Z%##EG77N&I&W$##WO;;<$K&U$##TI112#K&S$##9;/010#&G$##<</34$=&I$##=9,-.##$E$##31))*##%=$##';
-export const KULELER = ['G\'#DS&HV\'HY$CY#Ca&Ia(Ic$&t(#x*', 'w+#e0(W0#U5&;5#9A&=B\'=D$3D#3H%8H(%Q(#V*', '5+#4E&1E#1M$7M($[(#_*', '--#-0&(1#&E&#H(', '3+#/3&)3#)O\'+Q&'];
-export const SEMTLER = 'UCI.?$,h^GPP#,M+I=/$*PpP>?,$PMGiP,%K%HqS,%FaL-Z,%BAFa_)\'CIR]P+&HqOE=,$UuRl=)\'Y1Uu<(\'_HZk;)\'g=]85\'(c6P4B+&byL_B*&g=M5A)\'k]XB9\'(hE;m<\'\'R]UuK$\'';
+export const YAPILAR = 'C#KhJaGC$QfD.FC%S4ExBC&H_I;FC\'LFG-IC(E7LtFC)EzQ*FC*dlQ5IC+hALHIC,M~KWIC,S[PyKC,MUP,IC,X*TJIC,`>ZbIC,bIOtIC,NoF2IC,OMCfFC,>mR_IC,OMBTCC,HaLtFC-b`PaIC-VLS9IC-NqOaIC-d)O.IC-JCKeIC-LJI9IC-OpH:IC-CrH:IC-P2EkIK#PPPP#K$_BMf#K%TcHG#K&Q(DT#K\'O+F,#T#UAGd#B#HmJ&CK(TWGl#K(TpGl#K)VTFr#K)STJz#G#R?L}5G#OpM5bG#TaN4-G$YVKUUG$[iQs+G#KUR0IG$XgA`2D#c;LF#';
+export const CAMILER = 'XXA@A&QVp&[%RNADE2`cd&Z%bZIFH&#2`$##IH7782K&Z%##EG77N&I&W$##WO;;<$K&U$##TI112#K&S$##9;/010#&G$##<</34$=&I$##=9,-.##$E$##31))*##%=$##';
+export const KULELER = ['G\'#F7&EA>DS&HV\'HY$CY#CbgIb(Id$&u(#y*', 'x+#f0(W0#U5V;5#9A>=B\'=D$3D#3H%8H(%Q(#V*', '5+#4E&1E#1M$7M($[(#`*', '--#-0&(1#&E&#H(', '3+#/3&)3#)O\'+Q&', '0)#0=&2>\'2@$$K(#N*', '?)#?6&K7(;:&1:#1<%%B\'#E*'];
+export const GEMILER = [')(0GTGRDNA5A2D\'#1FSFRD1D\'?-M6K7G/G\'?KIWKTGLGW#TI_OW#5I5WW#AGAbW#LHL[\'#9[I[HY:Y\'#7RKRJP8P\'#FVRVQTGT\'#EOSORMFM\'#0R:R9P1PX$8GA_JGX$EGLY^NX$.M5V=G&*Ab6`A_&*L[CYLY&*5X-V5V', '\')+DWDSA/A\'#,DWDVC-C\'?&I/F/D*DW#VD_EW#BDBWW#ODOR&D5^KE4G&DEUVEEF&*B_9^B[W#2C/@W#5C2@W#8C5@W#;C8@W#>C;@W#AC>@W#DCA@W#GCD@W#JCG@W#MCJ@W#PCM@'];
+export const SURLAR = 'S/P2S*PZRqQ#R?Q,Q`PXP~P`PZP[PFPFOlP2O3P`NZPsMrPpMfPPM`P2N*Oa';
+export const SEMTLER = 'TuHS?$,iGFtP#,LTHc/$*PAOk?,$OzG1P,%JLH:S,%F(KUZ,%A`F(`)\'BiR0P+&H:Nq=,$UKR?=)\'XgUK<(\'`(ZF;)\'h%]r5\'(cvOaB+&c]L,B*&h%L_A)\'lIWw9\'(i.;)<\'\'R0UKK$\'';

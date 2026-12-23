@@ -8,11 +8,15 @@ const kodlar = new Map();
 
 export function bayta(metin) {
   const b = [];
-  for (const h of metin.normalize('NFC')) {
+  metin = metin.normalize('NFC');
+  for (const h of metin) {
     const k = h.codePointAt(0);
     if (k < 128) b.push(k);
     else if (kodlar.has(k)) b.push(kodlar.get(k));
-    else throw new Error(`Windows-1254'te olmayan harf: ${h} (U+${k.toString(16)})`);
+    else {
+      const satır = metin.split('\n').find((s) => s.includes(h));
+      throw new Error(`Windows-1254'te olmayan harf: ${h} (U+${k.toString(16)}), şu satırda: ${satır.trim()}`);
+    }
   }
   return Uint8Array.from(b);
 }

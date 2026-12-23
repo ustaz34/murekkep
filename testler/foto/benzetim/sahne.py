@@ -136,38 +136,42 @@ class Işınlama:
         return örnekle(h, np.asarray(px) / self.adım + 3 - 0.5, np.asarray(py) / self.adım + 3 - 0.5)
 
 
-def değişken_bulanıklaştır(g, r_harita, σ, K, titreme):
-    """Titreme + mercek + yere göre değişen netsizlik. r_harita: netsizlik yarıçapı, çıktı pikseli."""
+def değişken_bulanıklaştır(g, r_harita, titreme):
+    """El titremesi ve yere göre değişen netsizlik. r_harita: netsizlik yarıçapı, piksel.
+
+    Mercek bulanıklığı ince ızgarada uygulanmış ve ışık piksellere ortalanmış olmalıdır: 0,5
+    çevrim/piksel üstünde kayda değer ayrıntı kalmadığı için burada piksel ızgarası yeter.
+    """
     if titreme is not None and titreme.shape[0] > 1:
         g = cv2.filter2D(g, -1, titreme, borderType=cv2.BORDER_REFLECT)
-    g = cv2.GaussianBlur(g, (0, 0), σ * K, borderType=cv2.BORDER_REFLECT)
     en_az, en_çok = float(r_harita.min()), float(r_harita.max())
     if en_çok < 0.25:
         return g
+    if en_çok - en_az < 0.12:                                   # tek düzey yeter
+        return cv2.filter2D(g, -1, disk_çekirdek((en_az + en_çok) / 2), borderType=cv2.BORDER_REFLECT)
     düzey = np.array([0, 0.7, 1.05, 1.5, 2.1, 3.0, 4.2, 6.0, 8.5, 12.0, 17.0])
     ilk = max(0, int(np.searchsorted(düzey, en_az, side="right")) - 1)
     son = min(len(düzey) - 1, int(np.searchsorted(düzey, en_çok)))
-    if en_çok - en_az < 0.12:                                   # tek düzey yeter
-        r = (en_az + en_çok) / 2
-        return cv2.filter2D(g, -1, disk_çekirdek(r * K), borderType=cv2.BORDER_REFLECT)
     çıktı = np.zeros_like(g)
     v = r_harita ** 2
+    boy = 256
     for i in range(ilk, son + 1):
-        w = np.zeros_like(v)
-        if i > ilk:
-            a, b = düzey[i - 1] ** 2, düzey[i] ** 2
-            w = np.where((v >= a) & (v < b), (v - a) / (b - a), w)
-        if i < son:
-            a, b = düzey[i] ** 2, düzey[i + 1] ** 2
-            w = np.where((v >= a) & (v < b), 1 - (v - a) / (b - a), w)
-        if i == son:
-            w = np.where(v >= düzey[i] ** 2, 1.0, w)
-        if i == ilk:
-            w = np.where(v < düzey[i] ** 2, 1.0, w)
-        if w.max() <= 0:
-            continue
-        k = g if düzey[i] == 0 else cv2.filter2D(g, -1, disk_çekirdek(düzey[i] * K), borderType=cv2.BORDER_REFLECT)
-        çıktı += k * w[..., None].astype(F)
+        # komşu düzeyler arasında yarıçapın karesine göre doğrusal geçiş (değişinti toplanır)
+        x = [düzey[j] ** 2 for j in range(max(ilk, i - 1), min(son, i + 1) + 1)]
+        w = [1.0 if düzey[j] ** 2 == düzey[i] ** 2 else 0.0 for j in range(max(ilk, i - 1), min(son, i + 1) + 1)]
+        çek = disk_çekirdek(düzey[i]) if düzey[i] > 0 else None
+        pad = 0 if çek is None else çek.shape[0] // 2
+        for a in range(0, g.shape[0], boy):                     # yalnızca bu düzeyin geçtiği şeritler
+            b = min(g.shape[0], a + boy)
+            ağ = np.interp(v[a:b], x, w).astype(F)
+            if ağ.max() <= 0:
+                continue
+            if çek is None:
+                k = g[a:b]
+            else:
+                ü, l = max(0, a - pad), min(g.shape[0], b + pad)
+                k = cv2.filter2D(g[ü:l], -1, çek, borderType=cv2.BORDER_REFLECT)[a - ü:b - ü]
+            çıktı[a:b] += k * ağ[..., None]
     return çıktı
 
 
@@ -206,7 +210,7 @@ def hedef_noktalar(baskı, ayar, doku, yüzey):
     return yüzey.yer(u, v)
 
 
-def çek(baskı, ayar, tohum=0, K=2, bölücü=None, ham=False, doku_değiştir=None):
+def çek(baskı, ayar, tohum=0, K=2, ham=False, doku_değiştir=None, kâhin=True):
     """Fotoğrafı çeker. ham=True ise algılayıcıya kadar gelen doğrusal ışığı döndürür.
 
     doku_değiştir(BasılıDoku) -> BasılıDoku: ölçüm hedefleri (doğrulama) için mürekkebi değiştirir.
@@ -270,10 +274,11 @@ def çek(baskı, ayar, tohum=0, K=2, bölücü=None, ham=False, doku_değiştir=
     engeller = []
     if ayar.ışık.telefon_gölgesi:
         engeller.append(telefon_karaltısı(kamera, ayar.ışık.el_gölgesi))
-    toner_α = 0.34 - 0.16 * ayar.kâğıt_parlaklığı
-    E, (Sk, St) = aydınlat(yüzey.P, yüzey.N, kamera.C, ayar.ışık, engeller,
-                           kabartı if yüzey.en_yüksek > 4 else None, 24,
-                           ((kğt.parlak, kğt.pürüzlülük), (0.045, toner_α)), gölge_adımı=8 if yüzey.en_yüksek > 4 else 0)
+    toner_α = 0.42 - 0.22 * ayar.kâğıt_parlaklığı
+    kıvrık = yüzey.en_yüksek > 4
+    E, (Sk, St) = aydınlat(yüzey.P, yüzey.N, kamera.C, ayar.ışık, engeller, kabartı if kıvrık else None, 24,
+                           ((kğt.parlak, kğt.pürüzlülük), (0.042, toner_α)), gölge_adımı=8 if kıvrık else 0,
+                           seyrek=4, parlak_seyrek=2 if kırık else 8, parlak_n=8 if kırık else 16)
     masa_ışık = MasaIşığı(zem, kamera, ayar.ışık, engeller, kabartı, ışın)
     bitti("ışık")
 
@@ -298,6 +303,10 @@ def çek(baskı, ayar, tohum=0, K=2, bölücü=None, ham=False, doku_değiştir=
     bilgi["algılayıcı"] = ölçü
     bilgi["süre"] = süre
     bilgi["hasarlar"] = kğt.notlar + ([dict(hasar="parmak")] if prm else [])
+    if kâhin and baskı.yapraklar:
+        from .kahin import ölç
+        bilgi["kâhin"] = ölç(rgb, baskı, doku, yüzey, kamera)
+        bitti("kâhin")
     if ayar.çevirme % 4:
         rgb, bilgi = _çevir(rgb, bilgi, ayar.çevirme % 4)
     return Fotoğraf(rgb, bilgi, kamera, yüzey, doku)
@@ -306,10 +315,10 @@ def çek(baskı, ayar, tohum=0, K=2, bölücü=None, ham=False, doku_değiştir=
 class MasaIşığı:
     """Masanın aydınlanması: geniş alan için kaba, kâğıdın çevresi için ince (gölgeli) harita."""
 
-    def __init__(self, zem, kamera, ayar, engeller, kabartı, ışın, n=16, gök=12):
+    def __init__(self, zem, kamera, ayar, engeller, kabartı, ışın, n=20, gök=20):
         m = ışın.masa.reshape(-1, 2)
         a, b = np.clip(np.percentile(m, 0.5, 0) - 20, -900, 900), np.clip(np.percentile(m, 99.5, 0) + 20, -900, 900)
-        self.kaba = self._kur(a[0], b[1], b[0] - a[0], b[1] - a[1], 5.0, zem, kamera, ayar, engeller, None, n, gök)
+        self.kaba = self._kur(a[0], b[1], b[0] - a[0], b[1] - a[1], 6.0, zem, kamera, ayar, engeller, None, n, gök)
         en, boy = kabartı.yüzey.en, kabartı.yüzey.boy
         p = 34.0
         a, b = np.maximum(a, [-en / 2 - p, -boy / 2 - p]), np.minimum(b, [en / 2 + p, boy / 2 + p])
@@ -324,10 +333,14 @@ class MasaIşığı:
         P = np.stack([X, Y, np.zeros_like(X)], -1).astype(F)
         N = np.zeros_like(P)
         N[..., 2] = 1
-        E, (S,) = aydınlat(P, N, kamera.C, ayar, engeller, kabartı, n, ((zem.parlak, zem.pürüzlülük),),
-                           gölge_adımı=9 if kabartı is not None else 0, gök=gök if kabartı is not None else 0)
-        if kabartı is not None:
-            E = cv2.GaussianBlur(E, (0, 0), 0.7)
+        if kabartı is None:
+            E, (S,) = aydınlat(P, N, kamera.C, ayar, engeller, None, n, ((zem.parlak, zem.pürüzlülük),))
+        else:
+            _, (S,) = aydınlat(P, N, kamera.C, ayar, engeller, None, 6, ((zem.parlak, zem.pürüzlülük),), seyrek=8, parlak_seyrek=8)
+            g = isik.KâğıtGölgesi(kabartı)
+            G, A = isik.ışık_topla(P, ayar, engeller, None, n, 0, gök, lambda l: g.maske(l, x0, y0, adım, w, h))
+            E = np.clip(G[..., 2], 0, None)[..., None] * karaisim_rengi(ayar.kelvin) + A[..., None] * karaisim_rengi(ayar.dolgu_kelvin)
+            E = cv2.GaussianBlur(E.astype(F), (0, 0), 0.8)
         return dict(x0=x0, y0=y0, adım=adım, E=E, S=S, w=w, h=h)
 
     def oku(self, x, y):
@@ -354,6 +367,8 @@ def _kâğıt_maskesi(ışın, kğt, yüzey):
 
 
 def _işle_şeritler(ayar, kamera, telefon, ışın, doku, kğt, yüzey, E, Sk, St, zem, masa_ışık, prm, tohum, K):
+    """Algılayıcıya düşen doğrusal ışık. Mürekkep K x K ince örnekle, yavaş değişen her şey (kâğıt
+    rengi, ışık, masa) piksel başına bir örnekle okunur: ışık = tonerin parlaması + geçirme · (kâğıt - ...)."""
     w, h = kamera.w, kamera.h
     # piksel başına mm: mürekkep haritası ne kadar ön süzülmeli?
     du = np.hypot(np.diff(ışın.uv[..., 0], axis=1), np.diff(ışın.uv[..., 1], axis=1))[:-1] / ışın.adım
@@ -361,73 +376,87 @@ def _işle_şeritler(ayar, kamera, telefon, ışın, doku, kğt, yüzey, E, Sk, 
     m = _kâğıt_maskesi(ışın, kğt, yüzey)[:-1, :-1]
     ayak = np.sqrt(du * dv)
     a, b = (np.percentile(ayak[m], [3, 97]) if m.sum() > 20 else (0.075, 0.075))
+    p_mm = float(np.median(ayak[m])) if m.sum() > 20 else 0.075
     ayak = np.pad(np.clip(ayak, a * 0.9, b * 1.1), ((0, 1), (0, 1)), mode="edge").astype(F)
     ayak = cv2.GaussianBlur(ayak, (0, 0), 3)
     σa, σb = 0.5 * a / K / doku.adım, 0.5 * b / K / doku.adım
     I1 = _ön_süzgeç(doku.geçirme, σa)
     iki = σb / max(σa, 1e-3) > 1.22 and σb > 0.42
     I2 = _ön_süzgeç(doku.geçirme, σb) if iki else None
-    p_mm = float(np.median(ayak[:-1, :-1][m])) if m.sum() > 20 else 0.075
-
-    # netsizlik + köşe yumuşaması, kaba ızgarada
-    PX = (np.arange(ışın.nx) - 3 + 0.5) * ışın.adım
-    PY = (np.arange(ışın.ny) - 3 + 0.5) * ışın.adım
-    r2 = ((PX[None] - w / 2) ** 2 + (PY[:, None] - h / 2) ** 2) / kamera.yarı_köşegen ** 2
-    σ0 = telefon.σ_mercek * (1 + 0.8 * ayar.mercek_kiri)
-    ek = 4 * σ0 ** 2 * ((1 + telefon.köşe * r2) ** 2 - 1)
-    r_net = np.sqrt(kamera.bulanıklık_yarıçapı(ışın.z) ** 2 + ek).astype(F)
-    r_net = np.minimum(r_net, 17.0)
-    r_içi = r_net[3:-3, 3:-3]
-    tit = titreme_çekirdeği(üreteç(tohum, "titreme"), ayar.titreme * K)
-    pad = int(np.ceil(max(r_içi.max(), 0) + 4 * σ0 + ayar.titreme / 2)) + 3
-    pad = min(pad, 40)
+    taban_h = kğt.renk if p_mm < 0.12 else cv2.GaussianBlur(kğt.renk, (0, 0), 0.5 * p_mm / ADIM)
+    zemin_h = zem.renk if p_mm < 1.2 * zem.adım else cv2.GaussianBlur(zem.renk, (0, 0), 0.5 * p_mm / zem.adım)
 
     za = np.deg2rad(ayar.zemin_dönmesi)
-    döndür = np.array([[np.cos(za), np.sin(za)], [-np.sin(za), np.cos(za)]], F)
     masa = ışın.masa
-    zemin_m = np.stack([masa[..., 0] * döndür[0, 0] + masa[..., 1] * döndür[0, 1],
-                        masa[..., 0] * döndür[1, 0] + masa[..., 1] * döndür[1, 1]], -1)
+    zemin_m = np.stack([masa[..., 0] * np.cos(za) + masa[..., 1] * np.sin(za),
+                        -masa[..., 0] * np.sin(za) + masa[..., 1] * np.cos(za)], -1).astype(F)
+    σ0 = telefon.σ_mercek * (1 + 0.8 * ayar.mercek_kiri)
+    pad = int(np.ceil(4 * σ0)) + 1
     çıktı = np.empty((h, w, 3), F)
-    boy = 384
+    boy = 256
     for y0 in range(0, h, boy):
         y1 = min(h, y0 + boy)
         a0, a1 = y0 - pad, y1 + pad
-        uv = ışın.aç(ışın.uv, a0, a1, w, K)
+        uv = ışın.aç(ışın.uv, a0, a1, w, 1)
         u, v = uv[..., 0], uv[..., 1]
-        # kâğıdın kenarı: işaretli uzaklıktan yumuşatılmış örtme
         d = np.minimum(np.minimum(u, yüzey.en - u), np.minimum(v, yüzey.boy - v))
         if kğt.maske is not None:
             d = np.minimum(d, örnekle(kğt.maske, u / ADIM - 0.5, v / ADIM - 0.5))
-        α = np.clip(d / (p_mm / K) + 0.5, 0, 1)
-        g = np.zeros(u.shape + (3,), F)
-        if α.max() > 0:
-            i, j = (u - doku.x0) / doku.adım - 0.5, (v - doku.y0) / doku.adım - 0.5
-            I = cv2.remap(I1, i, j, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=255).astype(F)
-            if iki:
-                t = np.clip((ışın.aç(ayak, a0, a1, w, K) - a) / (b - a), 0, 1)
-                I += (cv2.remap(I2, i, j, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=255) - I) * t
-            I *= F(1 / 255)
-            taban = cv2.remap(kğt.renk, u / F(ADIM) - F(0.5), v / F(ADIM) - F(0.5), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        kenar_var = d.min() < 3 * p_mm
+        kâğıt_var = d.max() > -3 * p_mm
+        boyK = (w * K, (a1 - a0) * K)
+        g = None
+        if kâğıt_var:
+            taban = cv2.remap(taban_h, u / F(ADIM) - F(0.5), v / F(ADIM) - F(0.5), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
             gi, gj = (u + F(yüzey.pay)) / F(yüzey.g), (v + F(yüzey.pay)) / F(yüzey.g)
-            e = cv2.remap(E, gi, gj, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-            sk = cv2.remap(Sk, gi, gj, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            taban *= cv2.remap(E, gi, gj, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
             st = cv2.remap(St, gi, gj, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-            I3 = I[..., None]
-            g = taban * e * I3 + sk + (st - sk) * (1 - I3)
-        if α.min() < 1:
-            xy = ışın.aç(masa, a0, a1, w, K)
-            zz = ışın.aç(zemin_m, a0, a1, w, K)
+            taban += cv2.remap(Sk, gi, gj, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            taban -= st
+            uK = ışın.aç(ışın.uv, a0, a1, w, K)
+            i, j = (uK[..., 0] - F(doku.x0)) / F(doku.adım) - F(0.5), (uK[..., 1] - F(doku.y0)) / F(doku.adım) - F(0.5)
+            I = cv2.remap(I1, i, j, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=255)
+            if iki:
+                t = np.clip((ışın.aç(ayak, a0, a1, w, K) - F(a)) / F(b - a), 0, 1) * 255
+                t = t.astype(np.uint8)
+                J = cv2.remap(I2, i, j, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=255)
+                I = cv2.add(cv2.multiply(J, t, scale=1 / 255.0), cv2.multiply(I, 255 - t, scale=1 / 255.0))
+            g = cv2.resize(taban, boyK, interpolation=cv2.INTER_LINEAR)
+            cv2.multiply(g, cv2.merge([I, I, I]), dst=g, scale=1 / 255.0, dtype=cv2.CV_32F)
+            cv2.add(g, cv2.resize(st, boyK, interpolation=cv2.INTER_LINEAR), dst=g)
+        if kenar_var:
+            xy = ışın.aç(masa, a0, a1, w, 1)
+            zz = ışın.aç(zemin_m, a0, a1, w, 1)
             i, j = zem.uv(zz[..., 0], zz[..., 1])
-            k = cv2.remap(zem.renk, i.astype(F), j.astype(F), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            k = cv2.remap(zemin_h, i.astype(F), j.astype(F), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
             Em, Sm = masa_ışık.oku(xy[..., 0], xy[..., 1])
-            k = k * Em + Sm
-            g = g * α[..., None] + k * (1 - α[..., None])
+            k = cv2.resize(k * Em + Sm, boyK, interpolation=cv2.INTER_LINEAR)
+            if g is None:
+                g = k
+            else:
+                # kâğıdın kenarı: ince ızgarada işaretli uzaklıktan yumuşak örtme
+                dK = np.minimum(np.minimum(uK[..., 0], yüzey.en - uK[..., 0]), np.minimum(uK[..., 1], yüzey.boy - uK[..., 1]))
+                if kğt.maske is not None:
+                    dK = np.minimum(dK, örnekle(kğt.maske, uK[..., 0] / ADIM - 0.5, uK[..., 1] / ADIM - 0.5))
+                α = np.clip(dK * F(K / p_mm) + F(0.5), 0, 1)[..., None]
+                g = g * α + k * (1 - α)
         if prm is not None:
-            g = prm.boya(g, a0, a1, w, K)
-        rh = ışın.aç(r_net, a0, a1, w, K)
-        g = değişken_bulanıklaştır(g.astype(F), rh, σ0, K, tit)
-        g = g[pad * K:g.shape[0] - pad * K]
+            g = prm.boya(g, a0, a1, w, K).astype(F)
+        g = cv2.GaussianBlur(g, (0, 0), σ0 * K, borderType=cv2.BORDER_REFLECT)[pad * K:-pad * K]
         çıktı[y0:y1] = cv2.resize(g, (w, y1 - y0), interpolation=cv2.INTER_AREA) if K > 1 else g
+
+    # netsizlik + köşe yumuşaması (kaba ızgarada kurulur) ve el titremesi
+    PX = (np.arange(ışın.nx) - 3 + 0.5) * ışın.adım
+    PY = (np.arange(ışın.ny) - 3 + 0.5) * ışın.adım
+    r2 = ((PX[None] - w / 2) ** 2 + (PY[:, None] - h / 2) ** 2) / kamera.yarı_köşegen ** 2
+    ek = 4 * σ0 ** 2 * ((1 + telefon.köşe * r2) ** 2 - 1)
+    r_net = np.minimum(np.sqrt(kamera.bulanıklık_yarıçapı(ışın.z) ** 2 + ek), 17.0).astype(F)
+    tit = titreme_çekirdeği(üreteç(tohum, "titreme"), ayar.titreme)
+    çıktı = değişken_bulanıklaştır(çıktı, ışın.aç(r_net, 0, h, w, 1), tit)
+    if ayar.mercek_kiri > 0:                                    # parmak izi: geniş, zayıf bir sis
+        q = cv2.resize(çıktı, (w // 16, h // 16), interpolation=cv2.INTER_AREA)
+        q = cv2.GaussianBlur(q, (0, 0), 7)
+        çıktı += (cv2.resize(q, (w, h), interpolation=cv2.INTER_LINEAR) - çıktı) * F(0.22 * ayar.mercek_kiri)
     return çıktı
 
 

@@ -1,8 +1,15 @@
+; Daktilo: Mürekkep'in kod yazısı. Eş aralıklı, gözesi 6 × 12 nokta.
+;
+; Her harf "harf <kod> <ad> <ilerleme>" satırıyla başlar, altına satır satır resmi çizilir:
+; "." kâğıt, "#" mürekkeptir. Biçimin ayrıntısı BENIOKU.md'de. Harfi değiştirdikten sonra
+; sonucu görmek için: node veri/hurufat/onizle.mjs
+
 ad Daktilo
-yukseklik 12
+yükseklik 12
 taban 9
-buyuk 7
-kucuk 5
+büyük 7
+küçük 5
+sabit 6
 
 ; ---- Simgeler (1–31)
 
@@ -222,7 +229,7 @@ harf 18 damla 6
 ..#..
 .###.
 .###.
-#.###
+#####
 #.###
 #..##
 .###.
@@ -232,16 +239,16 @@ harf 18 damla 6
 
 harf 19 mürekkep-balığı 6
 ......
-..##..
 .####.
-.#..#.
-######
-.#..#.
+#....#
+#.##.#
 ######
 #.##.#
 ######
-.#.#.#
-#.#.#.
+.####.
+#.##.#
+#.##.#
+......
 ......
 
 harf 20 dörtlük 6
@@ -1474,7 +1481,7 @@ harf 107 k 6
 .#...
 .#...
 .#.##
-.#.#.
+.##..
 .##..
 .#.#.
 ##.##
