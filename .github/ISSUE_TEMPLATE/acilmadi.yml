@@ -6,7 +6,7 @@ body:
     id: fotograf
     attributes:
       label: Fotoğraf
-      description: Çektiğin fotoğrafı küçültmeden buraya sürükle. En çok işe yarayan şey budur.
+      description: Çektiğin fotoğrafı küçültmeden buraya sürükle. En çok işe yarayan şey budur. Telefonun fotoğraflara konum yazıyorsa göndermeden önce konumu sil; burası herkese açık.
     validations:
       required: true
   - type: input
