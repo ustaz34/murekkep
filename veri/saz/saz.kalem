@@ -538,7 +538,7 @@ iş cümle_kur()
     icra_et(son, hız, güç)
     eğer değil soluk: dön
     r = rastgele(4)                                  # demleri tara, soluk al
-    n = 230 + rastgele(410)
+    n = 160 + rastgele(340)
     eğer c == 'r': olay_ekle(TİTRE, 0, 20, 270); r = 0; n = 3100
     eğer r < 3: olay_ekle(DEM, 0, 100, r * 54 + 23)
     eğer r < 2: olay_ekle(DEM, 1, 90, r * 54 + 23)
@@ -618,7 +618,7 @@ iş saz_kur(makam, tohum, çalgı)
         tel_ayar(s, ince + s[T_AYRI])
     doldur(Yankı, 0, YANKI + YANKI_YOLU)
     Bant_yeri = GERİ; Yankı_yeri = YANKI_YOLU; Yankı_loş = 0; Yankı_önce = 0; Çıkış_tabanı = 0
-    Kubbe = 0.5
+    Kubbe = 0.7
     Olay_yeri = Olaylar; Olay_ucu = Olaylar
     Taksim = 1; Tavır = 0; Bekleme = 27; Artık_n = 0
 

@@ -188,12 +188,13 @@ iş adımı(h): h -= 80; dön h * (mutlak(h) + 14) * 10
 
 # Gravürü çizer. Tuval, en × boy bayttır (0 kâğıt … 255 mürekkep) ve resmin sol üst köşesinden
 # başlar. Ölçek 256 iken bir göze bir noktadır; en, 703 · ölçek / 256 olmalıdır. Boy küçükse
-# resmin altı kesilir: ekrana 131 ölçeğinde 360 × 474 nokta sığar.
+# resmin altı kesilir: ekrana 131 ölçeğinde 360 × 474 nokta sığar. "sonra" 0 değilse her şeritten
+# sonra çağrılan iştir: resmin çizilişi seyredilebilsin diye.
 #
 # Çizimin her satırı bir şerittir: malzemesi ("0" … ";" ya da aynadaki eşiyle birlikte "@" … "K"),
 # ilk noktanın x ve y'si (ikişer harf, yarım göze), genişliği; sonra her nokta için dx, dy, genişlik.
 # Her harf bir sayıdır: "#" 0, "}" 90. Adımlar küçükken ince, büyürken kabadır.
-iş gravür(çizim, tuval, en, boy, ölçek)
+iş gravür(çizim, tuval, en, boy, ölçek, sonra)
     Tuval = tuval
     Tuval_eni = en
     Tuval_sonu = en * boy
@@ -221,3 +222,4 @@ iş gravür(çizim, tuval, en, boy, ölçek)
         kopyala(p + 12, p, 12)                       # uçtaki noktalar iki kez sayılır
         kopyala(Noktalar, Noktalar + 12, 12)
         şerit(m & 15, n, m >> 6)
+        eğer sonra: sonra()

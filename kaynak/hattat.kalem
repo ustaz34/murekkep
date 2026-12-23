@@ -106,6 +106,9 @@ iş geri_sakla(t, geri)
     kopyala(geri + Geri_n % GERİ_SAYISI * EKRAN_BOYU, t, EKRAN_BOYU)
     Geri_n += 1
 
+# Resmi, sayfa başlığının altında kalan yere koyar.
+iş göster(t): kopyala(EKRAN + 22 * ENİNE, t + 22 * ENİNE, EKRAN_BOYU - 22 * ENİNE)
+
 iş hattat()
     t = yer(EKRAN_BOYU)
     geri = yer(EKRAN_BOYU * GERİ_SAYISI)
@@ -117,6 +120,8 @@ iş hattat()
     çiziyor = 0
     yazılan = -1             # hattatın yazdığı sözde geçen süre; yazmıyorsa eksi
     x0 = 0; y0 = 0; x1 = 0; y1 = 0; r = 0; hız_x = 0; hız_y = 0; yazı_x = 0; yazı_y = 0
+    göster(t)
+    araçlar()
     döngü kare()
         x = Px - EN / 2 << 8; y = Py - BOY / 2 << 8
         eğer Dokundu ve Py < 456 ve yazılan < 0
@@ -150,7 +155,7 @@ iş hattat()
                 # Fırça kâğıttan kalkarken ucu bir an daha sürüklenir.
                 eğer Alet == FIRÇA: fırça_izi(x0, y0, x, y, x + hız_x, y + hız_y, r, 0)
         Hedef = EKRAN
-        kopyala(EKRAN, t, EKRAN_BOYU)
+        göster(t)
         eğer çiziyor veya yazılan >= 0: geç
         eğer Kat > 1: kılavuz_çiz()
         s = araçlar()

@@ -544,7 +544,7 @@ function cümleKur() {
   icraEt(son, hız, güç);
   if (!soluk) return;
   let r = rastgele(4);                                // demleri tara, soluk al
-  n = 230 + rastgele(410);
+  n = 160 + rastgele(340);
   if (c === 114) { olayEkle(TİTRE, 0, 20, 270); r = 0; n = 3100; }
   if (r < 3) olayEkle(DEM, 0, 100, r * 54 + 23);
   if (r < 2) olayEkle(DEM, 1, 90, r * 54 + 23);
@@ -637,7 +637,7 @@ export function sazKur(makam, tohum, çalgı = 0) {
   }
   sıfırla(Yankı, YANKI + YANKI_YOLU);
   Bant_yeri = GERİ; Yankı_yeri = YANKI_YOLU; Yankı_loş = 0; Yankı_önce = 0; Çıkış_tabanı = 0;
-  Kubbe = K(0.5);
+  Kubbe = K(0.7);
   Olay_yeri = Olaylar; Olay_ucu = Olaylar;
   Taksim = 1; Tavır = 0; Bekleme = 27; Artık_n = 0;
 }
@@ -686,6 +686,12 @@ export const sınama = {
   bellek: () => Boş, bölüm: () => Bölüm, durak: () => (B[Çıkan + 4] >> 8) - RAST,
   diziler: () => [Çıkan, İnen, Geçki], makamKur: (m) => makamKur(m * ALAN), nağmeOku,
   notalar: () => Array.from({ length: (Nota_ucu - Notalar) / 3 }, (_, i) => [0, 1, 2].map((j) => B[Notalar + i * 3 + j])),
+  tel: (t) => {                                       // telin şu anki perdesi (titremesiyle) ve tepesi
+    const k = Teller + t * TEL_BOYU, son = B[k + T_BANT] + Bant_yeri;
+    let tepe = 0;
+    for (let i = son - B[k + T_BOY]; i < son; i++) tepe = Math.max(tepe, mutlak(B[i]));
+    return [B[k + T_PERDE] + (kesir(B[k + T_TİTREK], sin(B[k + T_EVRE])) >> 7), tepe];
+  },
   izle: (f) => { İzle = f; }, telleriSustur: (m) => { Susan = m; },
   yalın: () => { Taksim = 0; Kubbe = 0; for (let t = 2; t < 5; t++) B[Teller + t * TEL_BOYU + T_ETKİ] = 0; },
 };

@@ -1,15 +1,15 @@
 // Ekran klavyesi: bir hurufat kasası.
 //
-// Dizgicinin harfleri gözlere ayrılmış bir kasada durur; bu klavye de öyledir: 12 sütunluk bir
-// ızgara, ince mürekkep çizgileri, basılınca siyaha dönen gözler. Harfler Türkçe Q düzenindedir
-// ve sütunları masaüstü klavyesiyle birebir aynıdır. En üstteki dar sıra program yazanlar
-// içindir: çıkış, sekme, denetim, en çok kullanılan işaretler ve oklar.
+// Dizgicinin harfleri gözlere ayrılmış bir kasada durur; bu klavye de öyledir: ince mürekkep
+// çizgileriyle ayrılmış gözler, basılınca siyaha döner. Harfler Türkçe Q düzenindedir ve
+// sütunları masaüstü klavyesiyle birebir aynıdır. En üstteki dar sıra program yazanlar içindir:
+// çıkış, sekme, denetim, en çok kullanılan işaretler ve oklar.
 import { harfKodu } from '../js/harfler.js';
 import { sözcük } from './diller.js';
 
-// Göz: "harf" ya da [ad, kod, genişlik]. Adı "\uE0xx" olanlar makinenin simgeleridir.
+// Göz: "harf" ya da [ad, kod, genişlik]. "\uE0xx" olanlar makinenin simgeleridir.
 const SOL = '\ue001', SAĞ = '\ue002', YUKARI = '\ue003', AŞAĞI = '\ue004', SİL = '\ue00e', GİRİŞ = '\ue00f', ÜST = '\ue010';
-const DENETİM_SIRASI = [['çık', 27], ['sekme', 9], ['ctrl', 'denetim'], '(', ')', '"', ':', '=', [SOL, 1], [YUKARI, 3], [AŞAĞI, 4], [SAĞ, 2]];
+const DAR_SIRA = [['çık', 27, 1.35], ['sek', 9, 1.35], ['ctrl', 'denetim', 1.6], '(', ')', '"', ':', '=', [SOL, 1], [YUKARI, 3], [AŞAĞI, 4], [SAĞ, 2], [AŞAĞI, 'indir', 1.35]];
 const KATLAR = {
   harf: [
     [...'qwertyuıopğü'],
@@ -43,8 +43,7 @@ export class Klavye {
     this.kulak = document.createElement('div');
     this.kulak.className = 'kulak';
     this.kulak.hidden = true;
-    this.indir = kap.querySelector('button');
-    this.indir.addEventListener('click', kapat);
+    this.kapat = kapat;
     this.kasa = document.createElement('div');
     this.kasa.className = 'kasa';
     kap.append(this.kasa, this.kulak);
@@ -54,29 +53,32 @@ export class Klavye {
     }
     kap.addEventListener('contextmenu', (e) => e.preventDefault());
     // iOS: çift dokunuş büyütmesin, basılı tutmak seçim başlatmasın
-    kap.addEventListener('touchstart', (e) => { if (e.target !== this.indir) e.preventDefault(); }, { passive: false });
+    kap.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   }
 
   #diz() {
-    const göz = (t, sıra) => {
-      const [ad, kod, en = 1] = Array.isArray(t) ? t : [t, 0];
-      const d = document.createElement('button');
+    const göz = (t) => {
+      const [ad, kod] = Array.isArray(t) ? t : [t, 0], d = document.createElement('button');
       d.type = 'button';
       d.tabIndex = -1;
       d.className = 'göz';
-      d.style.gridColumn = `span ${en}`;
       if (typeof kod === 'string') d.dataset.iş = kod;
       else if (kod) d.dataset.kod = kod;
       else d.dataset.harf = ad;
-      if (sıra === 0) d.classList.add('dar');
-      if (kod || en > 1) d.classList.add('özel');
-      if (kod === 32) d.classList.add('boşluk');
-      d.textContent = ad;
-      const okunuş = { 1: 'sol', 2: 'sağ', 3: 'yukarı', 4: 'aşağı', 8: 'geriSil', 9: 'sekme', 10: 'giriş', 27: 'çıkış', 32: 'boşluk', üst: 'üstKarakter' }[kod];
+      if (kod && kod !== 32) d.classList.add('özel');
+      d.append(kod === 32 ? document.createElement('i') : ad);
+      const okunuş = { 1: 'sol', 2: 'sağ', 3: 'yukarı', 4: 'aşağı', 8: 'geriSil', 9: 'sekme', 10: 'giriş', 27: 'çıkış', 32: 'boşluk', üst: 'üstKarakter', indir: 'indir' }[kod];
       if (okunuş) d.setAttribute('aria-label', sözcük(`tuş.${okunuş}`));
       return d;
     };
-    this.kasa.replaceChildren(...[DENETİM_SIRASI, ...KATLAR[this.kat]].flatMap((s, i) => s.map((t) => göz(t, i))));
+    this.kasa.replaceChildren(...[DAR_SIRA, ...KATLAR[this.kat]].map((s, i) => {
+      const sıra = document.createElement('div');
+      sıra.className = i ? 'sıra' : 'sıra dar';
+      sıra.style.gridTemplateColumns = s.map((t) => `minmax(0, ${(Array.isArray(t) && t[2]) || 1}fr)`).join(' ');
+      sıra.append(...s.map(göz));
+      return sıra;
+    }));
+    this.gözler = [...this.kasa.querySelectorAll('.göz')];
     this.#harfleriTazele();
   }
 
@@ -86,7 +88,7 @@ export class Klavye {
   }
 
   #harfleriTazele() {
-    for (const d of this.kasa.children) {
+    for (const d of this.gözler) {
       if (d.dataset.harf) d.textContent = this.#harfi(d);
       if (d.dataset.iş === 'üst') { d.classList.toggle('açık', this.üst > 0); d.classList.toggle('kilitli', this.üst === 2); }
       if (d.dataset.iş === 'denetim') d.classList.toggle('açık', this.denetim);
@@ -162,6 +164,7 @@ export class Klavye {
       this.üst = this.üst === 1 && t - this.üstAnı < 350 ? 2 : this.üst ? 0 : 1;
       this.üstAnı = t;
     } else if (iş === 'denetim') this.denetim = !this.denetim;
+    else if (iş === 'indir') { this.kapat(); return; }
     else { this.kat = iş; this.#diz(); return; }
     this.#harfleriTazele();
   }

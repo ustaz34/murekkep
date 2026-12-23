@@ -124,6 +124,7 @@ KULELER = [
  ('Çemberlitaş',     [16,8,0, 12,16,3, 6,16,0, 6,44,4, 8,46,3]),
  ('Bâbüsselam burcu', [13,6,0, 13,26,3, 15,27,4, 15,29,1, 1,40,5, 0,43,7]),
  ('Kıyı köşkü',      [28,6,0, 28,19,3, 40,20,5, 24,23,3, 14,23,0, 14,25,2, 2,31,4, 0,34,7]),
+ ('Mutfak bacası',   [16,4,0, 16,16,3, 14,16,0, 5,24,4, 5,26,3, 0,28,5]),
 ]
 #  yerler (metre, Wikidata CC0'dan çevrildi)
 YAPILAR = [  # tür, no, x, y, yön (kıble yönü)
@@ -146,8 +147,8 @@ YAPILAR = [  # tür, no, x, y, yön (kıble yönü)
  ('C',10,3380,-250,150),  # Gülfem Hatun
  ('C',10,-1118,-870,150),('C',10,-740,-1320,150),('C',10,-120,-1500,150),('C',10,-2300,-1500,150),('C',10,-60,-1950,150),
  ('K',0,0,0,0),('K',1,2519,-504,0),('K',2,763,-1474,0),('K',3,102,-2176,0),('K',4,-257,-1892,0),
- ('T',0,880,-1600,0),      # Topkapı mutfakları (bacalar)
- ('B',0,-1400,-1175,126),  # Bozdoğan Kemeri
+ *[('K',7,880,-1690+30*i,0) for i in range(7)], # Topkapı mutfaklarının bacaları
+ ('G',2,-1400,-1175,126),  # Bozdoğan Kemeri (düzlem şekil)
  ('K',5,742,-1584,0),('K',5,790,-1584,0), # Bâbüsselam'ın iki burcu
  ('K',6,1100,-1754,0),     # Sinan Paşa (İncili) Köşkü, 1591
  ('K',6,554,-1010,0),      # Yalı Köşkü
@@ -164,6 +165,9 @@ SURLAR = [
 #  ufkun ardı: (yön - 131,8 derece)/1,40625 ve yükseklik (nokta). Kınalı, Burgaz, Heybeli, Büyükada; Yalova sırtları, Uludağ
 UFUK = [(8,0),(9,3),(10,5),(11,4),(12,1),(13,0),(14,0),(15,4),(16,3),(17,4),(18,0),
         (13,0),(15,7),(17,8),(19,12),(21,13),(23,17),(25,20),(27,22),(28,21),(30,17),(32,16),(34,12),(37,9),(40,8),(44,5),(48,4),(52,0)]
+#  sıcak hava: x, y, yarıçap, güç (1/4 m/s). Bacası tüten, taşı ısınan yerler; martılar burada döner
+SICAK = [(450,290,120,14),(880,-1600,130,15),(-330,-1080,120,12),(1480,760,100,10),(3420,60,120,12)]
+#      Tophane dökümhanesi, saray mutfakları, Tahtakale çarşısı, Fındıklı, Üsküdar çarşısı
 #  semtler: merkez x,y, yarıçap, ev yoğunluğu, ağaç yoğunluğu (0-9); ilk uyan geçerlidir
 SEMTLER = [
  (800,-1450,560,1,9),      # Topkapı Sarayı bahçeleri
@@ -196,6 +200,7 @@ def main():
     L.append('export const KULELER = [' + ', '.join(q(''.join(rakam(v) for v in p)) for _, p in KULELER) + '];')
     L.append('export const ŞEKİLLER = [' + ', '.join(q(sekiller.kodla(rakam, p, a)) for a, p in zip(sekiller.ADLAR, sekiller.LISTE)) + '];')
     L.append('export const SURLAR = ' + q(''.join(''.join(konum(x) + konum(y) for x, y in h + [(-8280, 0)]) for h in SURLAR)) + ';')
+    L.append('export const SICAK = ' + q(''.join(konum(x) + konum(y) + rakam(r / 10) + rakam(g) for x, y, r, g in SICAK)) + ';')
     L.append('export const UFUK = ' + q(''.join(rakam(a) + rakam(h) for a, h in UFUK)) + ';')
     L.append('export const SEMTLER = ' + q(''.join(konum(x) + konum(y) + rakam(r / 20) + rakam(e) + rakam(a) for x, y, r, e, a in SEMTLER)) + ';')
     yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dunya.mjs')
