@@ -1,0 +1,80 @@
+# Saat: vakti gösterir, sonra kalemi alıp Türkçesini yazar. Gece olunca
+# kararır; içindeki ay, o gün gökteki aydır.
+
+Sayılar = ["on", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"]
+İ_hâli = ["u", "i", "yi", "ü", "ü", "i", "yı", "yi", "i", "u"]
+E_hâli = ["a", "e", "ye", "e", "e", "e", "ya", "ye", "e", "a"]
+Söz = yer(64)
+Köşeler = yer(32)
+
+iş sayı_yaz(n)
+    eğer n == 15: yaz "çeyrek ",; dön
+    eğer n > 19: yaz "yirmi ",; n -= 20
+    eğer n > 10: yaz "on ",; n -= 10
+    eğer n: yaz "{Sayılar[n % 10]:metin} ",
+
+# "dörde çeyrek var"
+iş vakti_yaz(s, d)
+    s = (s + (d > 30) + 11) % 12 + 1
+    eğer değil d: yaz "tam ",
+    eğer d == 30 ve s == 12: yaz "yarım",; dön
+    eğer s > 10: yaz "on ",; s -= 10
+    ad = Sayılar[s % 10]
+    eğer s == 4 ve d % 30: ad = "dörd"
+    yaz "{ad:metin}",
+    eğer d == 30: yaz " buçuk",
+    yoksa eğer d > 30: yaz "{E_hâli[s % 10]:metin} ",; sayı_yaz(60 - d); yaz "var",
+    yoksa eğer d: yaz "{İ_hâli[s % 10]:metin} ",; sayı_yaz(d); yaz "geçiyor",
+
+iş ibre(a, r, g)
+    s = sin(a); k = kos(a)
+    p = Köşeler
+    p[0] = 180 + r *. s; p[1] = 200 - r *. k
+    p[2] = 180 + r / 4 *. s + g *. k; p[3] = 200 - r / 4 *. k + g *. s
+    p[4] = 180 - r / 6 *. s; p[5] = 200 + r / 6 *. k
+    p[6] = 180 + r / 4 *. s - g *. k; p[7] = 200 - r / 4 *. k - g *. s
+    çokgen(p, 4)
+
+sayfa("saat")
+yazılan = -1; süre = 0
+döngü kare()
+    an = aygıt(2, 2)
+    dakika = an / 60000
+    gece = dakika < 420 veya dakika >= 1200
+    eğer dakika != yazılan
+        yazılan = dakika
+        süre = 0
+        tampona(Söz); vakti_yaz(dakika / 60, dakika % 60); tampondan()
+        ton(gece * 64); kutu(0, 380, EN, 132)
+    ton(gece * 64); kutu(0, 22, EN, 358); ton(64 - gece * 64)
+
+    döngü i = 0 .. 60
+        a = i * 4096 / 60
+        r = 144; eğer i % 5: r = 148
+        çizgi(180 + r *. sin(a), 200 - r *. kos(a), 180 + 151 *. sin(a), 200 - 151 *. kos(a))
+    yazı(Defter, gece * BEYAZ)
+    döngü i = 1 .. 13
+        a = i * 4096 / 12
+        tampona(TAMPONLAR); yaz "{i:roma}",; tampondan()
+        konum(180 + 130 *. sin(a) - en(TAMPONLAR) / 2, 192 - 130 *. kos(a))
+        yaz_metin(TAMPONLAR)
+
+    a = (aygıt(2, 1) * 1000 + an / 86400 - 10962760) % 29531 * 4096 / 29531      # ayın evresi
+    döngü y = -24 .. 25
+        g = karekök(24 * 24 - y * y)
+        k = g *. kos(a)
+        ton(64); yatay(180 - g, 180 + g + 1, 262 + y)
+        ton(0)
+        eğer a < 2048: yatay(180 + k, 180 + g + 1, 262 + y) yoksa: yatay(180 - g, 180 - k + 1, 262 + y)
+    ton(64 - gece * 64)
+    çember(180, 262, 26)
+
+    ibre(an % 43200000 / 10547, 84, 6)
+    ibre(an % 3600000 / 879, 126, 5)
+    a = an % 60000 / 1000 * 4096 / 60 - (kos(an % 1000 * 12) / (an % 1000 * 40 + 1000))
+    çizgi(180 - 24 *. sin(a), 200 + 24 *. kos(a), 180 + 134 *. sin(a), 200 - 134 *. kos(a))
+    daire(180, 200, 4)
+
+    hat_yaz(Söz, 0, 0, 17, 0, 0)
+    hat_yaz(Söz, EN - Hat_eni >> 1, 420, 17, süre, süre + Geçen)
+    süre += Geçen

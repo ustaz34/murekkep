@@ -5,7 +5,8 @@
 ve aynı sınama kıtalarını kullanır; yan bilgi (kalan hece, dize yeri, tür) VERMEZ.
 
 Model: aradeğerli Kneser–Ney (indirim 0,75), bağlam uzunluğu en çok 6 harf. Bütçe için
-budanır: 2 harften uzun bir bağlam ancak eğitimde en az `eşik` kez geçtiyse saklanır.
+budanır: k harflik bir bağlam (k ≥ 2) ancak eğitimde en az `eşik[k]` kez geçtiyse saklanır;
+eşikler bütçeye sığan en iyi sonucu verecek biçimde aranır.
 Saklama maliyeti cömert (n-gram lehine) bir tahmindir:
   her (bağlam, harf) girdisi: 5 bit harf + 6 bit nicemli olasılık = 11 bit
   her bağlam: 16 bit karma anahtar + 8 bit geri çekilme ağırlığı + 8 bit girdi sayısı = 32 bit
@@ -70,9 +71,15 @@ def kn_sayimlari(C, N):
     return K
 
 
+_KN = {}
+
+
 def degerlendir(C, T, N, esik, D=0.75):
-    K = kn_sayimlari(C, N)
-    sakla = [set(K[0]), set(K[1])] + [{b for b in K[n] if sum(C[n][b].values()) >= esik}
+    """esik: tek sayı ya da bağlam uzunluğu 2, 3, … için eşikler listesi."""
+    if N not in _KN: _KN[N] = kn_sayimlari(C, N)
+    K = _KN[N]
+    if not isinstance(esik, (list, tuple)): esik = [esik] * N
+    sakla = [set(K[0]), set(K[1])] + [{b for b in K[n] if sum(C[n][b].values()) >= esik[n - 2]}
                                       for n in range(2, N)]
     girdi = sum(len(K[n][b]) for n in range(N) for b in sakla[n])
     baglam = sum(len(s) for s in sakla)
@@ -91,6 +98,32 @@ def degerlendir(C, T, N, esik, D=0.75):
     return top / m, bayt, girdi, baglam
 
 
+def yan_bilgi_bedeli(egitim, sinama):
+    """Şair'in ağına verilen yan bilginin (tür, kıta boyu, dizelerin hece sayısı) bedeli: sınama
+    kıtalarında bu bilgiyi eğitimdeki sıklıklarla kodlamak kaç bit tutar? Ağın bit/harf'ine
+    eklenince yan bilgi almayan n-gram ile karşılaştırılabilir olur."""
+    UNLU = set("aeıioöuü")
+    hece = lambda d: min(sum(c in UNLU for c in d), 12)
+    say = collections.defaultdict(collections.Counter)
+    for t, _, ks in egitim:
+        for k in ks:
+            say["tur"][t] += 1; say["boy"][len(k) == 4] += 1
+            say[("ilk", t)][hece(k[0])] += 1
+            for a, b in zip(k, k[1:]): say[("sonra", hece(a))][hece(b)] += 1
+            say[("son", len(k) == 4)][len(k)] += 1
+    def p(anahtar, x, n):     # toplamsal düzeltmeli olasılık
+        c = say[anahtar]; return (c[x] + 0.5) / (sum(c.values()) + 0.5 * n)
+    bit = 0.0; harf = 0
+    for t, _, ks in sinama:
+        for k in ks:
+            bit -= math.log2(p("tur", t, 3)) + math.log2(p("boy", len(k) == 4, 2))
+            bit -= math.log2(p(("son", len(k) == 4), len(k), 8))
+            bit -= math.log2(p(("ilk", t), hece(k[0]), 13))
+            for a, b in zip(k, k[1:]): bit -= math.log2(p(("sonra", hece(a)), hece(b), 13))
+            harf += sum(len(d) + 1 for d in k)
+    return bit / harf
+
+
 def ana():
     a = argparse.ArgumentParser()
     a.add_argument("--butce", type=float, default=12800)
@@ -100,21 +133,23 @@ def ana():
     E, T = diziler(egitim), diziler(sinama)
     C = say(E)
     print(f"sınama: {sum(len(d) - 1 for d in T)} harf")
+    print(f"ağın yan bilgisinin bedeli: {yan_bilgi_bedeli(egitim, sinama):.4f} bit/harf")
     print("budamasız (sınırsız bellek):")
     for N in (3, 4, 5, 6, 7):
         b, by, g, bg = degerlendir(C, T, N, 1)
         print(f"  bağlam {N - 1} harf: {b:.4f} bit/harf, {by / 1024:.0f} KB ({g} girdi)", flush=True)
-    print(f"{A.butce:.0f} bayt bütçeyle (her bağlam uzunluğu için bütçeye sığan en küçük eşik):")
+    print(f"{A.butce:.0f} bayt bütçeyle (bağlam uzunluğuna göre eşikler aranarak):")
     en = None
-    for N in (3, 4, 5, 6, 7):
-        for esik in (1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024, 2048):
-            b, by, g, bg = degerlendir(C, T, N, esik)
-            if by <= A.butce:
-                print(f"  bağlam {N - 1} harf, eşik {esik}: {b:.4f} bit/harf, {by:.0f} bayt, "
-                      f"{g} girdi, {bg} bağlam", flush=True)
-                if en is None or b < en[0]: en = (b, N - 1, esik, by)
-                break
-    print(f"en iyisi: bağlam {en[1]} harf, eşik {en[2]}: {en[0]:.4f} bit/harf ({en[3]:.0f} bayt)")
+    E2 = (1, 12, 48, 192); E3 = (24, 96, 400, 1600); E4 = (200, 800, 10 ** 9)
+    for e2 in E2:
+        for e3 in E3:
+            for e4 in E4:
+                b, by, g, bg = degerlendir(C, T, 5, [e2, e3, e4])
+                if by <= A.butce and (en is None or b < en[0]):
+                    en = (b, (e2, e3, e4), by, g, bg)
+                    print(f"  eşikler {e2}/{e3}/{e4}: {b:.4f} bit/harf, {by:.0f} bayt, {g} girdi, {bg} bağlam",
+                          flush=True)
+    print(f"en iyisi: eşikler {en[1]}: {en[0]:.4f} bit/harf ({en[2]:.0f} bayt)")
 
 
 if __name__ == "__main__":

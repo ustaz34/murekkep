@@ -37,8 +37,7 @@ function griyeÇevir(resim, en, boy) {
 
 // Canlı görüntüde çerçeveler kâğıda yapışık durmalıdır. Gözleri bütün karede aramak yavaştır;
 // bir kez bulunan gözler sonraki karelerde yalnız eski yerlerinin çevresinde aranır.
-const ARAMA_ARASI = 450;                 // yeni yaprak var mı diye en sık bu kadar ms'de bir bakılır
-let izlenen = [], sonArama = -1e9;
+let izlenen = [], sıradakiArama = 0;
 
 // Yaprağın dört gözünün merkezlerinden (sol üst, sağ üst, sağ alt, sol alt), köşelerini kestirir.
 function köşeler({ gözler, m, n }) {
@@ -80,13 +79,14 @@ function gözüİzle(gri, en, boy, { x, y, u }) {
 }
 
 function izle(gri, en, boy, boylar, baştan) {
-  if (baştan) { izlenen = []; sonArama = -1e9; }
+  if (baştan) { izlenen = []; sıradakiArama = 0; }
   izlenen = izlenen.flatMap((y) => {
     const gözler = y.gözler.map((g) => gözüİzle(gri, en, boy, g));
     return gözler.every(Boolean) ? [{ ...y, gözler }] : [];
   });
   let gözSayısı = 4 * izlenen.length;
-  if (izlenen.length < 4 && performance.now() - sonArama > ARAMA_ARASI) {
+  const an = performance.now();
+  if (izlenen.length < 4 && an > sıradakiArama) {
     const gözler = _ic.gozleriBul(_ic.piramitKur(gri, en, boy)), alınan = new Set();
     gözSayısı = Math.max(gözSayısı, gözler.length);
     for (const y of izlenen) for (const g of y.gözler) gözler.forEach((h, i) => { if (Math.hypot(g.x - h.x, g.y - h.y) < 8 * h.u) alınan.add(i); });
@@ -96,7 +96,9 @@ function izle(gri, en, boy, boylar, baştan) {
       const [a, b, c, d] = t.koseler.map((k) => ({ x: gözler[k].x, y: gözler[k].y, u: gözler[k].u * 7 / 15 }));
       izlenen.push({ gözler: [a, b, d, c], m: t.m, n: t.n });
     }
-    sonArama = performance.now();
+    // Aramalar zamanın küçük bir bölümünü tutsun; elde yaprak varken daha da seyrek olsun.
+    const son = performance.now();
+    sıradakiArama = son + Math.max(300, (son - an) * (izlenen.length ? 6 : 1.5));
   }
   // Bir göze kaç piksel: uzaklığın ölçüsü
   const ö = izlenen.flatMap((y) => { const k = köşeler(y); return Math.hypot(k[1].x - k[0].x, k[1].y - k[0].y) / (28 * y.m + 5); }).sort((a, b) => a - b);

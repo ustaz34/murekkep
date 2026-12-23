@@ -5,12 +5,12 @@
 # noktanın tonunu ve taramasını söyler; ton, oyma kalemiyle kazınmış gibi kalınlaşıp incelen
 # çizgilere döner. Şeritler "gravür" dosyasındadır; sırayla çekilir, sonraki öncekini örter.
 #
-# Tuval kâğıttaki dört yapraktır, aralarındaki boşlukla birlikte: 703 × 927 göze.
+# Resim 703 × 927 birimdir; kâğıda da ekrana da kendi ölçeğinde kazınır.
 
 # Malzemeler: 0 kâğıt, 1 mürekkep, 2 göz akı; ötekiler taranır. 4 ve 5 vantuzlu koldur, 11 yazı ucu.
 sabit KOL = 3, YÜZGEÇ = 6, TÜY = 7, MANTO = 8, KAPAK = 9, YAPRAK = 10
 
-Noktalar = yer(1200)         # şeridin noktaları: x, y, yarı genişlik (1/256 göze)
+Noktalar = yer(1200)         # şeridin noktaları: x, y, yarı genişlik (1/256 birim)
 Katsayı = yer(48)            # eğri parçasının katsayıları
 
 iş salınım(a): dön sin(a << 4) >> 8                  # tam tur 256, genlik 256
@@ -29,7 +29,7 @@ iş oyma(ton, evre)
 iş boyası(m, t, w)
     a = t
     eğer t < 0: a = -t
-    s = Yol                                          # şeridin başından uzaklık (1/16 göze)
+    s = Yol                                          # şeridin başından uzaklık (1/16 birim)
     k = w * (256 - a) >> 8                           # kenara uzaklık, dışarıda eksi
     eğer m < KOL
         eğer k < 0: dön (m >> 1) * 256 - 1
@@ -150,7 +150,7 @@ iş bulut()
     n = (Tuval_sonu / Tuval_eni >> 2) * g + g * 2
     d = yer(n * 8)                                   # her dört noktada bir ton ve evre
     döngü i = 0 .. n
-        x = (i % g << 16) / Ölçek - 351 * 64         # 1/64 göze
+        x = (i % g << 16) / Ölçek - 351 * 64         # 1/64 birim
         y = (i / g << 16) / Ölçek
         yan = 1 - 2 * (x > 0)
         x *= yan
@@ -187,12 +187,12 @@ iş bulut()
 iş adımı(h): h -= 80; dön h * (mutlak(h) + 14) * 10
 
 # Gravürü çizer. Tuval, en × boy bayttır (0 kâğıt … 255 mürekkep) ve resmin sol üst köşesinden
-# başlar. Ölçek 256 iken bir göze bir noktadır; en, 703 · ölçek / 256 olmalıdır. Boy küçükse
-# resmin altı kesilir: ekrana 131 ölçeğinde 360 × 474 nokta sığar.
+# başlar. Ölçek 256 iken bir birim bir noktadır; verilen ene en çok en · 256 / 703 ölçeği sığar
+# (ekranda 131). Boy küçükse resmin altı kesilir, büyükse altta kâğıt kalır.
 #
 # Çizimin her satırı bir şerittir: malzemesi ("0" … ";" ya da aynadaki eşiyle birlikte "@" … "K"),
-# ilk noktanın x ve y'si (ikişer harf, yarım göze), genişliği; sonra her nokta için dx, dy, genişlik.
-# Her harf bir sayıdır: "#" 0, "}" 90. Adımlar küçükken ince, büyürken kabadır.
+# ilk noktanın x ve y'si (ikişer harf, yarım birim) ile genişliği, sonra her noktanın dx, dy ve
+# genişliği. Her harf bir sayıdır: "#" 0, "}" 90. Adımlar küçükken ince, büyürken kabadır.
 iş gravür(çizim, tuval, en, boy, ölçek)
     Tuval = tuval
     Tuval_eni = en

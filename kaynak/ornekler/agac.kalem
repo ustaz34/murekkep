@@ -1,32 +1,43 @@
-# Ağaç: bir tohumdan büyür, rüzgârda sallanır, mevsimleri yaşar.
-# Dokun, yeni bir tohum ek; parmağını hızla geçir, rüzgâr çıksın.
+# Ağaç: yazıdan büyür. Harfler baharda dallara çıkar, güzün yerlerine döner.
+# Dokun, yeni bir tohum ek.
 #
-# Dalların yeri hiçbir yerde saklı değildir. Her karede aynı Tohum'dan aynı
-# ağaç yeniden çizilir; değişen yalnızca rüzgâr ve zamandır.
+# Hiçbir dalın yeri saklı değildir: her karede aynı Tohum'dan aynı ağaç yeniden
+# çizilir, değişen yalnızca rüzgâr ve mevsimdir.
 
-sabit KAT = 9
+sabit KAT = 8, TOPRAK = 420
+Söz = "ağaç yaprağıyla gürler. "
 Köşeler = yer(32)
+
+iş yaprağı_çiz(x, y)
+    a = 6 + Yaprak % 58 * 6              # yazıdaki yeri
+    b = TOPRAK + 4 + Yaprak / 58 * 12
+    z = Yaş % 40000 - 3000 - rastgele(4000)
+    f = arada(z >> 3, 0, 256) - arada(z - 16000 >> 4, 0, 256)
+    s = f * (256 - f) >> 11              # yolda savrulur
+    harf_bas(Söz{Yaprak % 24}, a + ((x - a) * f >> 8) + s *. sin(z * 2), b + ((y - b) * f >> 8))
+    Yaprak += 1
 
 # (x, y)'den a yönüne uzanan dal; uzunluklar 1/16 nokta.
 iş dal(x, y, a, boy, kat)
-    a += Rüzgâr * (kat + 2) / 8 + (kos(Zaman + x) >> 13) * kat / 4
-    b = boy * arada(Yaş - kat * 200, 0, 512) >> 9
+    a += (1024 - a) / 12 + (Rüzgâr + (kos(Zaman + x) >> 11)) * kat / 8
+    b = boy * arada(Yaş - kat * 250, 0, 512) >> 9
     u = x + b *. kos(a); v = y - b *. sin(a)
-    k = b >> 4
-    eğer k < 24: çizgi(x >> 4, y >> 4, u >> 4, v >> 4)
+    k = b * b >> 14
+    eğer k < 20: çizgi(x >> 4, y >> 4, u >> 4, v >> 4)
     yoksa
         p = Köşeler; i = k *. sin(a); j = k *. kos(a)
         p[0] = x - i >> 4; p[1] = y - j >> 4; p[2] = x + i >> 4; p[3] = y + j >> 4
         i = i * 5 / 8; j = j * 5 / 8
         p[4] = u + i >> 4; p[5] = v + j >> 4; p[6] = u - i >> 4; p[7] = v - j >> 4
         çokgen(p, 4)
-    eğer kat == KAT: dön
-    döngü i = 0 .. 2 + (rastgele(4) == 0)
-        s = 250 + rastgele(250)
+    eğer kat == KAT: yaprağı_çiz((u >> 4) - 3, (v >> 4) - 6); dön
+    döngü i = 0 .. 2 + (rastgele(8) == 0)
+        s = 200 + rastgele(250)
         eğer i & 1: s = -s
-        dal(u, v, a + s, boy * (65 + rastgele(20)) / 100, kat + 1)
+        dal(u, v, a + s, boy * (68 + rastgele(20)) / 100, kat + 1)
 
 sayfa("ağaç")
+yazı(Daktilo, 0)
 ekilen = Tohum
 Yaş = 0
 döngü kare()
@@ -36,5 +47,6 @@ döngü kare()
     ton(0); kutu(0, 22, EN, 490); ton(64)
     son = Tohum
     Tohum = ekilen
-    dal(180 * 16, 480 * 16, 1024, 1500, 0)
+    Yaprak = 0
+    dal(180 * 16, TOPRAK * 16, 1024, 1400, 0)
     Tohum = son + 1
