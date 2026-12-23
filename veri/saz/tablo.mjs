@@ -14,7 +14,10 @@ function dizi(öğeler, adım) {
   let satır = '   ';
   for (let i = 0; i < öğeler.length; i += adım) {
     const parça = öğeler.slice(i, i + adım).map((x) => ` ${yaz(x)},`).join('');
-    if (satır.length + parça.length > EN && satır !== '   ') { satırlar.push(satır); satır = '   '; }
+    if (satır.length + parça.length > EN && satır !== '   ') {
+      satırlar.push(satır);
+      satır = '   ';
+    }
     satır += parça;
   }
   return `[\n${[...satırlar, satır].join('\n').replace(/,$/, '')}\n]`;

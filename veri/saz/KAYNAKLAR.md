@@ -45,11 +45,11 @@ Köşeli ayraçtaki sayılar aşağıdaki listeyi gösterir.
    Seyir ve Perde", *İstem* 45 (2025), 271–294. doi:10.31591/istem.1647545.
 6. **Tugay Aksoy, Tolgahan Bay, Semih Burak Murat**, "Rast Maqam from the Past to the Present",
    *İnönü Üniversitesi Kültür ve Sanat Dergisi* 10/2 (2024), 28–41.
-7. **Sühan İrden**, "Tarihsel Süreçlere Göre Uşşak Makamı", *Yegah Müzikoloji Dergisi* VIII/2 (2025),
-   780–818. doi:10.51576/ymd.1649295. Segâhın inerken "1-2 koma daha pest" basıldığını Özkan'dan
-   (1987, s. 143) aktarır.
-8. **Emre Pınarbaşı**, "Niyazi Sayın'ın Uşşak Makamındaki Taksimleri Ekseninde Segâh Perdesi ve Uşşak
-   Makamı Seyir Anlayışı", *Yegah Müzikoloji Dergisi* 6/3 (2023), 467–480.
+7. **Sühan İrden**, "Tarihsel Süreçlere Göre Uşşak Makamı", *Yegah Müzikoloji Dergisi* VIII/2
+   (2025), 780–818. doi:10.51576/ymd.1649295. Segâhın inerken "1-2 koma daha pest" basıldığını
+   Özkan'dan (1987, s. 143) aktarır.
+8. **Emre Pınarbaşı**, "Niyazi Sayın'ın Uşşak Makamındaki Taksimleri Ekseninde Segâh Perdesi ve
+   Uşşak Makamı Seyir Anlayışı", *Yegah Müzikoloji Dergisi* 6/3 (2023), 467–480.
    doi:10.51576/ymd.1392887.
 9. **Mehmet Kınık**, "Türk Halk Müziği Kültüründe Birleştirici Unsur Olarak Hüseyni Dizisi ve
    Hüseyni Türküler", *Mustafa Kemal Üniversitesi Sosyal Bilimler Enstitüsü Dergisi* 8/16 (2011),
@@ -66,9 +66,9 @@ Köşeli ayraçtaki sayılar aşağıdaki listeyi gösterir.
     Nihavendi Kaçar, Kutluğ ve Özkan'a dayanarak anlatan bölümü (s. 447).
 13. **Tolgahan Bay**, "Türk Müziğinde Kürdî Makamının Tarihsel Değişim ve Dönüşümü Üzerine Bir
     İnceleme" (Ekim 2023), dergipark.org.tr/tr/download/article-file/3343940.
-14. **Emin Yıldırım**, "Alâeddin Yavaşca'nın Segâh Makamındaki Bestelerinin Makam ve Geçkiler Açısından
-    Analizi", *Yegah Müzikoloji Dergisi* VIII/4 (2025), 3173–3206. doi:10.51576/ymd.1807207. Segâhın
-    yedeninin kürdî ile dügâh arasında değiştiğini doğrular.
+14. **Emin Yıldırım**, "Alâeddin Yavaşca'nın Segâh Makamındaki Bestelerinin Makam ve Geçkiler
+    Açısından Analizi", *Yegah Müzikoloji Dergisi* VIII/4 (2025), 3173–3206.
+    doi:10.51576/ymd.1807207. Segâhın yedeninin kürdî ile dügâh arasında değiştiğini doğrular.
 15. **Hasan Ozan Özçelik, Sühan İrden**, "Kantemiroğlu'nun Makam Anlayışı Bağlamında Segâh Makamının
     Tarihsel Süreci", *Konservatoryum* 12/2 (2025), 873–891. doi:10.26650/CONS2025-1777405.
 16. **Nurullah Kanık, Nilgün Doğrusöz Dişiaçık**, "Türk Musikisinde 'Sabâ' Perdesinin Nazariye ve
@@ -77,8 +77,8 @@ Köşeli ayraçtaki sayılar aşağıdaki listeyi gösterir.
 17. **Elif Şimal Getboğa, Emre Üstgül**, "Necdet Yaşar'ın Hüzzam Makamındaki Taksimleri Bağlamında
     Besteleme Davranışlarının Tespiti", *AKÜ Akademik Müzik Araştırmaları Dergisi* 23 (2026),
     92–104. doi:10.36442/AMADER.2026.124.
-18. **Ayşe Başak Harmancı**, "Zengûle'den Zirgüleli Hicaz'a", *Ahenk Müzikoloji Dergisi* (2018), 31 vd.
-    Hicazkârın dayandığı zirgüleli hicaz dizisi için.
+18. **Ayşe Başak Harmancı**, "Zengûle'den Zirgüleli Hicaz'a", *Ahenk Müzikoloji Dergisi* (2018), 31
+    vd. Hicazkârın dayandığı zirgüleli hicaz dizisi için.
 
 ## İcradan ölçülenler
 
@@ -110,7 +110,8 @@ de buraya konmadı. Hepsi archive.org'dadır.
 - A. Marko Melkon, "Rast Taksim" (ud) — `78_rast-taksim_marko-melkon-n-doneff_gbia0474054b`
 - B. Udi Hrant, "Sabah Taksim" (ud) — `78_sabah-taksim-oud-ile-hrand_gbia0406960b`
 - C. Marko Melkon, "Nehavent Taksim" (ud) — `78_nehavent-taksim_markon-melkon_gbia0501652a`
-- D. Udi Hrant, "Kürdili Hicazkâr Taksim" (ud) — `78_krdili-hicazkar-taksim-ut-ile_udi-hrant_gbia0363097b`
+- D. Udi Hrant, "Kürdili Hicazkâr Taksim" (ud) —
+  `78_krdili-hicazkar-taksim-ut-ile_udi-hrant_gbia0363097b`
 - E. Nişan Sedefciyan, "Sabahi Taksim" (yaylı) — `NishanSedefjianSabahiTaksimCa1946`
 
 ## Çalgılar
@@ -124,9 +125,9 @@ de buraya konmadı. Hepsi archive.org'dadır.
 
 ## Yöntemler
 
-- **Kevin Karplus, Alex Strong**, "Digital Synthesis of Plucked-String and Drum Timbres", *Computer Music
-  Journal* 7/2 (1983), 43–55; **David A. Jaffe, Julius O. Smith**, "Extensions of the Karplus-Strong
-  Plucked-String Algorithm", aynı sayı, 56–69: tel, kendi içine dönen bir gecikmedir.
+- **Kevin Karplus, Alex Strong**, "Digital Synthesis of Plucked-String and Drum Timbres", *Computer
+  Music Journal* 7/2 (1983), 43–55; **David A. Jaffe, Julius O. Smith**, "Extensions of the
+  Karplus-Strong Plucked-String Algorithm", aynı sayı, 56–69: tel, kendi içine dönen bir gecikmedir.
 - **Julius O. Smith**, "Efficient Synthesis of Stringed Musical Instruments", *ICMC 1993*, 64–71;
   **Matti Karjalainen, Vesa Välimäki, Zoltán Jánosy**, "Towards High-Quality Sound Synthesis of the
   Guitar and String Instruments", *ICMC 1993*, 56–63: gövdenin yanıtını tele baştan vermek.
@@ -136,4 +137,5 @@ de buraya konmadı. Hepsi archive.org'dadır.
   660–684: geçirgen süzgeçlerden bir halkayla yankı.
 - **Alain de Cheveigné, Hideki Kawahara**, "YIN, a Fundamental Frequency Estimator for Speech and
   Music", *JASA* 111/4 (2002), 1917–1930: `sina.mjs`'deki kulak.
-- **George Marsaglia**, "Xorshift RNGs", *Journal of Statistical Software* 8/14 (2003): rastgele sayılar.
+- **George Marsaglia**, "Xorshift RNGs", *Journal of Statistical Software* 8/14 (2003): rastgele
+  sayılar.
