@@ -1,0 +1,46 @@
+# Kum: Yunus'un dizeleri kuma döner. Parmağınla kum dök; kâğıdı eğ ya da
+# sağ ve sol tuşlara bas, kum aksın.
+#
+# Her nokta bir tanedir ve bir sözcükteki 32 tane birden düşer: üstü dolu,
+# altı boş yerler "üst & ~alt" ile bulunur.
+
+# p'deki t tanelerinden, q satırında yanı boş olanları oraya kaydırır.
+iş kay(p, q, t)
+    k = t & ~(q[0] >>> 1 | q[1] << 31)
+    eğer Sağa: q[0] |= k << 1; q[1] |= k >>> 31
+    yoksa
+        k = t & ~(q[0] << 1 | q[-1] >>> 31)
+        q[0] |= k >>> 1; q[-1] |= k << 31
+    p[0] ^= k
+    dön t ^ k
+
+iş düşür(üst, eğik)
+    döngü s = EKRAN + 510 * ENİNE .. EKRAN + üst * ENİNE adım -ENİNE
+        maske = 255                          # görünmeyen sütunlar duvardır
+        döngü p = s + 44 .. s - 4 adım -4
+            rastgele(1)                      # taneler hep birlikte düşmesin
+            t = p[0] & maske & Tohum
+            maske = -1
+            eğer t
+                k = t & ~p[12]
+                p[0] ^= k; p[12] |= k
+                t = kay(p, p + ENİNE, t ^ k)
+                eğer eğik: kay(p, p, t)
+
+sayfa("kum")
+döngü y = 22 .. BOY: (EKRAN + y * ENİNE)[11] = -256
+hat("Mal sahibi, mülk sahibi,", 28, 100, 15)
+hat("Hani bunun ilk sahibi?", 28, 150, 15)
+hat("Mal da yalan, mülk de yalan;", 28, 200, 15)
+hat("Var biraz da sen oyalan.", 28, 250, 15)
+Kip = EKLER
+ton(12)
+üst = BOY + 200
+döngü kare()
+    eğer üst > 22: üst -= 2
+    eğer Tutuyor: daire(Px, Py, 12)
+    e = Eğim_x + (Basılı{2} - Basılı{1}) * 200
+    döngü i = 0 .. 6
+        Sağa = rastgele(2)
+        eğer mutlak(e) > 60: Sağa = e > 0
+        düşür(üst, mutlak(e) > 60)

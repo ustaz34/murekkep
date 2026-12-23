@@ -95,7 +95,7 @@ static int yürüt(int32_t n) {
             break;
         case 29:
             r[0] = y;
-            if (!derinlik) { pc = p; durum = DURDU; sayaç += (uint64_t)(baş - n + 1); return durum; }
+            if (!derinlik) { pc = p; f = (uint32_t)(r - R); durum = DURDU; sayaç += (uint64_t)(baş - n + 1); return durum; }
             derinlik--; p = Y[derinlik].pc; r = R + Y[derinlik].f;
             break;
         case 30: case 31: {

@@ -92,7 +92,7 @@ def kâğıt_yap(en, boy, tür="beyaz", tohum=0, arka=True, arka_görüntü=None
     a = KÂĞITLAR[tür]
     rng = üreteç(tohum, "kâğıt")
     H, W = int(round(boy / ADIM)), int(round(en / ADIM))
-    renk = np.array(a["renk"], F) * F(ton) * (1 + rng.normal(0, 0.006, 3).astype(F))
+    renk = np.array(a["renk"], F) * F(ton) * (1 + rng.normal(0, 0.003, 3).astype(F))
     # bulutlanma: lif yoğunluğunun 1-6 mm ölçekli dalgalanması; kalın yer daha az saydamdır
     doku = a["bulut"] * bulut(rng, H, W, 55, 4, 0.7)
     doku += a["lif"] * ince_gürültü(rng, H, W, 0.7)

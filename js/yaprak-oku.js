@@ -74,7 +74,9 @@ const KESITLER = [1.85, 2.2, 2.6, 3.08, 3.65, 4.33, 5.13].map((u) => {
   const w1 = Math.max(w0, Math.round(2.25 * u));
   const k0 = Math.max(w1 + 1, Math.round(2.75 * u));
   const k1 = Math.max(k0, Math.round(3.25 * u));
-  return { u, c, w0, w1, k0, k1, h: Math.max(1, Math.round(0.62 * u - 0.3)) };
+  const h = Math.max(1, Math.round(0.62 * u - 0.3)); // kesit kuşağının yarı kalınlığı
+  const alan = (uzunluk) => 1 / (uzunluk * (2 * h + 1));
+  return { u, c, w0, w1, k0, k1, h, nc: alan(2 * c + 1), nb: alan(w1 - w0 + 1), nk: alan(k1 - k0 + 1) };
 });
 
 const HALKA = 16;
@@ -105,30 +107,39 @@ function halkaPuani(kat, x, y, ux, uy) {
 }
 
 /**
- * Bir satırda, tek ölçekte kesit taraması. K: beş kutunun (merkez, iki beyaz, iki siyah) toplam
- * tablosundaki köşe kaymaları. Puan: (en karanlık beyaz − en aydınlık siyah) / karşıtlık.
+ * Bir satırda, tek ölçekte yatay kesit taraması. D[x]: satır kuşağının x'e kadarki toplamı.
+ * Puan: (en karanlık beyaz − en aydınlık siyah) / karşıtlık.
  */
-function kesitTara(I, p0, adet, K, nc, nb, nk, s, puan, olcek) {
-  const c0 = K[0], c1 = K[1], c2 = K[2], c3 = K[3];
-  const a0 = K[4], a1 = K[5], a2 = K[6], a3 = K[7];
-  const b0 = K[8], b1 = K[9], b2 = K[10], b3 = K[11];
-  const d0 = K[12], d1 = K[13], d2 = K[14], d3 = K[15];
-  const e0 = K[16], e1 = K[17], e2 = K[18], e3 = K[19];
-  for (let i = 0, p = p0; i < adet; i++, p += 2) {
-    const c = ((I[p + c0] - I[p + c1] - I[p + c2] + I[p + c3]) | 0) * nc;
-    const a = ((I[p + a0] - I[p + a1] - I[p + a2] + I[p + a3]) | 0) * nb;
-    if (a * 0.96 <= c) continue;
-    const b = ((I[p + b0] - I[p + b1] - I[p + b2] + I[p + b3]) | 0) * nb;
-    if (b * 0.96 <= c) continue;
+function yatayTara(D, bas, son, { c, w0, w1, k0, k1, nc, nb, nk }, s, puan, olcek) {
+  for (let x = bas; x < son; x++) {
+    const o = (D[x + c + 1] - D[x - c]) * nc;
+    const a = (D[x - w0 + 1] - D[x - w1]) * nb;
+    if (a * 0.96 <= o) continue;
+    const b = (D[x + w1 + 1] - D[x + w0]) * nb;
+    if (b * 0.96 <= o) continue;
     const beyaz = a < b ? a : b;
-    const d = ((I[p + d0] - I[p + d1] - I[p + d2] + I[p + d3]) | 0) * nk;
+    const d = (D[x - k0 + 1] - D[x - k1]) * nk;
     if (d >= beyaz) continue;
-    const e = ((I[p + e0] - I[p + e1] - I[p + e2] + I[p + e3]) | 0) * nk;
+    const e = (D[x + k1 + 1] - D[x + k0]) * nk;
     if (e >= beyaz) continue;
-    const siyah = d > e ? (d > c ? d : c) : e > c ? e : c;
-    const r = (beyaz - siyah) / ((a + b) * 0.5 - c);
-    if (r > puan[i]) { puan[i] = r; olcek[i] = s; }
+    const siyah = d > e ? (d > o ? d : o) : e > o ? e : o;
+    const r = (beyaz - siyah) / ((a + b) * 0.5 - o);
+    if (r > puan[x]) { puan[x] = r; olcek[x] = s; }
   }
+}
+
+/** Tek noktada, tek ölçekte düşey kesitin puanı; I: toplam tablosu, w: tablonun satır boyu. */
+function duseyBak(I, w, x, y, { c, w0, w1, k0, k1, h, nc, nb, nk }) {
+  const sol = x - h;
+  const sag = x + h + 1;
+  const kutu = (ya, yb) => ((I[(yb + 1) * w + sag] - I[ya * w + sag] - I[(yb + 1) * w + sol] + I[ya * w + sol]) | 0);
+  const o = kutu(y - c, y + c) * nc;
+  const a = kutu(y - w1, y - w0) * nb;
+  const b = kutu(y + w0, y + w1) * nb;
+  if (a * 0.96 <= o || b * 0.96 <= o) return 0;
+  const d = kutu(y - k1, y - k0) * nk;
+  const e = kutu(y + k0, y + k1) * nk;
+  return (Math.min(a, b) - Math.max(o, d, e)) / ((a + b) * 0.5 - o);
 }
 
 function gozAdaylari(katlar, enAltKat, enCok = 300) {
@@ -138,7 +149,7 @@ function gozAdaylari(katlar, enAltKat, enCok = 300) {
     const { v, en, boy } = kat;
     if (Math.min(en, boy) < 18) break;
     const w = en + 1;
-    // I[y·w + x]: (x, y) noktasının sol üstündeki toplam. Taşma zararsızdır: kutular küçüktür.
+    // I[y·w + x]: (x, y) noktasının sol üstündeki toplam. Taşma zararsızdır: farklar küçüktür.
     const I = havuz('tablo', w * (boy + 1), Int32Array);
     I.fill(0, 0, w);
     for (let y = 0, p = 0; y < boy; y++) {
@@ -150,51 +161,44 @@ function gozAdaylari(katlar, enAltKat, enCok = 300) {
         I[q] = (s + I[q - w]) | 0;
       }
     }
-    // Kutu köşeleri: sağ alt, sağ üst, sol alt, sol üst
-    const kutu = (xa, xb, ya, yb) => [(yb + 1) * w + xb + 1, ya * w + xb + 1, (yb + 1) * w + xa, ya * w + xa];
-    const kesitler = KESITLER.map(({ c, w0, w1, k0, k1, h }) => ({
-      nc: 1 / ((2 * c + 1) * (2 * h + 1)),
-      nb: 1 / ((w1 - w0 + 1) * (2 * h + 1)),
-      nk: 1 / ((k1 - k0 + 1) * (2 * h + 1)),
-      yatay: Int32Array.from([kutu(-c, c, -h, h), kutu(-w1, -w0, -h, h), kutu(w0, w1, -h, h), kutu(-k1, -k0, -h, h), kutu(k0, k1, -h, h)].flat()),
-      dusey: Int32Array.from([kutu(-h, h, -c, c), kutu(-h, h, -w1, -w0), kutu(-h, h, w0, w1), kutu(-h, h, -k1, -k0), kutu(-h, h, k0, k1)].flat()),
-    }));
     const ilk = l === enAltKat ? 0 : 2;
-    const adet = (en - 16) >> 1;
-    const puan = new Float32Array(adet);
-    const olcek = new Uint8Array(adet);
-    const tek = new Float32Array(1);
-    const tekOlcek = new Uint8Array(1);
+    const yukseklikler = [...new Set(KESITLER.slice(ilk).map((k) => k.h))];
+    const kusaklar = new Map(yukseklikler.map((h) => [h, new Int32Array(w)]));
+    const puan = new Float32Array(en);
+    const olcek = new Uint8Array(en);
     for (let y = 8; y < boy - 8; y += 2) {
       puan.fill(0.15);
       olcek.fill(255);
-      for (let s = ilk; s < kesitler.length; s++) {
-        const { k1 } = KESITLER[s];
-        const bas = Math.max(0, (k1 - 7) >> 1);
-        const son = Math.min(adet, (en - k1 - 8) >> 1);
-        if (son <= bas || y < KESITLER[s].h || y + KESITLER[s].h >= boy) continue;
-        const k = kesitler[s];
-        if (bas) kesitTara(I, y * w + 8 + 2 * bas, son - bas, k.yatay, k.nc, k.nb, k.nk, s, puan.subarray(bas), olcek.subarray(bas));
-        else kesitTara(I, y * w + 8, son, k.yatay, k.nc, k.nb, k.nk, s, puan, olcek);
+      for (const [h, D] of kusaklar) {
+        if (y < h || y + h >= boy) continue;
+        const ust = (y - h) * w;
+        const alt = (y + h + 1) * w;
+        for (let x = 0; x < w; x++) D[x] = (I[alt + x] - I[ust + x]) | 0;
       }
-      for (let i = 0; i < adet; i++) {
-        if (olcek[i] === 255) continue;
-        const x = 8 + 2 * i;
-        tek[0] = 0.15;
-        tekOlcek[0] = 255;
-        for (let s = ilk; s < kesitler.length; s++) {
-          const { k1 } = KESITLER[s];
-          if (y < k1 || y + k1 >= boy) break;
-          const k = kesitler[s];
-          kesitTara(I, y * w + x, 1, k.dusey, k.nc, k.nb, k.nk, s, tek, tekOlcek);
+      for (let s = ilk; s < KESITLER.length; s++) {
+        const k = KESITLER[s];
+        if (y >= k.h && y + k.h < boy) yatayTara(kusaklar.get(k.h), k.k1, en - 1 - k.k1, k, s, puan, olcek);
+      }
+      for (let x = 8; x < en - 8; x++) {
+        if (olcek[x] === 255 || puan[x] < puan[x - 1] || puan[x] <= puan[x + 1]) continue;
+        // Satırlar ikişer atlandığından düşey kesite komşu satırlarda da bakılır.
+        let enIyi = 0.15;
+        let uy = 0;
+        let ey = y;
+        for (let s = ilk; s < KESITLER.length; s++) {
+          const k = KESITLER[s];
+          if (y - 1 < k.k1 || y + 1 + k.k1 >= boy) break;
+          for (let t = -1; t <= 1; t++) {
+            const r = duseyBak(I, w, x, y + t, k);
+            if (r > enIyi) { enIyi = r; uy = k.u; ey = y + t; }
+          }
         }
-        if (tekOlcek[0] === 255) continue;
-        const ux = KESITLER[olcek[i]].u;
-        const uy = KESITLER[tekOlcek[0]].u;
-        const p = halkaPuani(kat, x, y, ux, uy);
+        if (!uy) continue;
+        const ux = KESITLER[olcek[x]].u;
+        const p = halkaPuani(kat, x, ey, ux, uy);
         if (p > 1.1) {
           const k = 2 ** l;
-          adaylar.push({ x: (x + 0.5) * k - 0.5, y: (y + 0.5) * k - 0.5, u: Math.sqrt(ux * uy) * k, puan: p });
+          adaylar.push({ x: (x + 0.5) * k - 0.5, y: (ey + 0.5) * k - 0.5, u: Math.sqrt(ux * uy) * k, puan: p });
         }
       }
     }
@@ -1783,18 +1787,21 @@ export function yapraklariBul(gri, en, boy, secenek = {}) {
   }).filter((t) => t.bilgi.some((k) => k && k.puan >= KOSE_ESIGI)).sort((p, q) => p.sira - q.sira);
   izle?.('taslaklar', taslaklar);
 
-  const kullanilan = new Set();
+  const kullanilan = new Set(); // yeri kesinleşmiş gözler
   const cikti = [];
   const kunyesiz = [];
+  let basarisiz = 0;
+  const cakisir = (y, kose, orta) => icinde(y.koseler, orta.x, orta.y) || icinde(kose, y.orta.x, y.orta.y);
   for (const taslak of taslaklar) {
-    if (taslak.koseler.some((k) => kullanilan.has(k))) continue;
-    if (kunyesiz.length >= (hizli ? 2 : 8)) break;
+    const gozleri = taslak.koseler.filter((_, c) => taslak.bilgi[c]?.puan >= KOSE_ESIGI);
+    if (gozleri.some((k) => kullanilan.has(k))) continue;
+    if (basarisiz >= (hizli ? 2 : 8)) break;
     const kafes = kafesKur(katlar, taslak, taslak.bilgi);
     if (!kafes) continue;
     const kose = koseleriBul(kafes, [0, 0, 0]);
     const orta = { x: 0, y: 0 };
     for (const k of kose) { orta.x += k.x / 4; orta.y += k.y / 4; }
-    if (cikti.some((y) => icinde(y.koseler, orta.x, orta.y) || icinde(kose, y.orta.x, y.orta.y))) continue;
+    if (cikti.some((y) => cakisir(y, kose, orta))) continue;
 
     const { l, dar, orta: piksel } = katSec(katlar, kafes);
     const istatistik = { piksel, dar, pul: [kafes.bulunan, kafes.toplam] };
@@ -1821,10 +1828,13 @@ export function yapraklariBul(gri, en, boy, secenek = {}) {
     }
     if (!bulgu) {
       izle?.('kunyesiz', kafes);
+      basarisiz++;
+      // Kafesi eksiksiz oturan yaprak bulunmuş demektir; okunamaması bulanıklıktandır.
+      if (gozleri.length > 1 && kafes.bulunan > 0.97 * kafes.toplam) for (const k of gozleri) kullanilan.add(k);
       kunyesiz.push({ koseler: kose, orta, m: kafes.m, n: kafes.n, kunye: null, B: 0, obekler: [], cozulen: 0, yumusak: null, istatistik });
       continue;
     }
-    for (const k of taslak.koseler) if (k >= 0) kullanilan.add(k);
+    for (const k of gozleri) kullanilan.add(k);
     const sayfa = new Sayfa(katlar, l, kafes, bulgu, egri, A);
     const { govde } = sayfa;
     if (!biten?.has(bulgu.kunye.no)) govdeCoz(sayfa, { izle, enCokTur: hizli ? 0 : 8 });
@@ -1845,7 +1855,7 @@ export function yapraklariBul(gri, en, boy, secenek = {}) {
   // Çözülen yapraklarla çakışmayan, pulları iyi oturmuş künyesizler de bildirilir.
   for (const k of kunyesiz) {
     if (k.istatistik.pul[0] < 0.5 * k.istatistik.pul[1]) continue;
-    if (cikti.some((y) => icinde(y.koseler, k.orta.x, k.orta.y) || icinde(k.koseler, y.orta.x, y.orta.y))) continue;
+    if (cikti.some((y) => cakisir(y, k.koseler, k.orta))) continue;
     cikti.push(k);
   }
   return cikti;

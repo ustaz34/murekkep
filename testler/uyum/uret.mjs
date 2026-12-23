@@ -17,6 +17,9 @@ const BURASI = dirname(fileURLToPath(import.meta.url));
 const LİSTE = join(BURASI, 'beklenen.txt');
 export const DİZİN = join(BURASI, '../../yapim/uyum');
 
+// Dosya adlarında yalnız İngiliz harfleri: her dilin, her sistemin açabilmesi için
+const sade = (ad) => ad.replace(/[çğıöşü]/g, (h) => 'cgiosu'['çğıöşü'.indexOf(h)]);
+
 const program = (ad) => (ad in ÖBEKLER ? öbekProgramı(ad) : { ...rastgeleProgram(ad), sınır: SINIR });
 
 // beklenen.txt'deki sınamalar: { ad, sınır, beklenen }
@@ -31,7 +34,7 @@ export function sınamalar() {
 export function görüntüleriYaz() {
   mkdirSync(DİZİN, { recursive: true });
   return sınamalar().map((s) => {
-    const { veri } = program(s.ad), yol = join(DİZİN, `${s.ad}.img`);
+    const { veri } = program(s.ad), yol = join(DİZİN, `${sade(s.ad)}.img`);
     writeFileSync(yol, veri);
     return { ...s, veri, yol };
   });

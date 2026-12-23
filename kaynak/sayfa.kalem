@@ -24,6 +24,8 @@ Denetim = 0                  # denetim (Ctrl) ile basılan harf
 Geçen = 0                    # önceki kareden beri geçen milisaniye (en çok 100)
 Eğim_x = 0; Eğim_y = 0       # aygıtın eğimi, 1/10 derece
 Başlıklı = 0
+Düğme_no = 0; Düğme_sayısı = 0; Seçili_düğme = 0         # sekme tuşu düğmeden düğmeye geçer
+Kesilince = 0                # bir iş: üstte çalışan program yarıda kesilince önce ona gidilir
 
 iş kare()
     sesi_besle()
@@ -31,6 +33,7 @@ iş kare()
     Geçen = küçüğü(z - Zaman, 100)
     Zaman = z
     Dokundu = 0; Kalktı = 0; Tuş = 0; Denetim = 0
+    Düğme_sayısı = Düğme_no; Düğme_no = 0
     sür = 1
     döngü
         o = aygıt(3)
@@ -40,6 +43,7 @@ iş kare()
         eğer tür == 1
             Tuş = d & 255
             Basılı{Tuş} = 1
+            eğer Tuş == 9 ve Düğme_sayısı: Seçili_düğme = Seçili_düğme % Düğme_sayısı + 1
             eğer Kuyruk_n < 255: Kuyruk{Kuyruk_n} = Tuş; Kuyruk_n += 1
             eğer Tuş == 27: sür = 0
         yoksa eğer tür == 2: Basılı{d & 255} = 0
@@ -75,6 +79,7 @@ iş sayfa(ad)
     Kuyruk_n = 0
     Başlıklı = 1
     Dokundu = 0
+    Düğme_no = 0; Seçili_düğme = 0
     yazı(Defter, EĞİK)
     Sağ = EN; Alt = BOY; Üst = 26
     konum(8, 3)
@@ -84,10 +89,13 @@ iş sayfa(ad)
     yazı(Defter, 0)
     konum(12, 30)
 
-# Etiket gibi köşeleri çentikli bir düğme; bu karede dokunulduysa 1 döndürür.
+# Etiket gibi köşeleri çentikli bir düğme; bu karede dokunulduysa ya da sekme tuşuyla seçilip
+# giriş tuşuna basıldıysa 1 döndürür.
 iş düğme(m, x, y, g)
     Kip = ÖRTER
     içinde = üstünde(x, y, g, 22)
+    Düğme_no += 1
+    seçili = Düğme_no == Seçili_düğme
     ton(0)
     kutu(x, y, g, 22)
     ton(64)
@@ -98,8 +106,9 @@ iş düğme(m, x, y, g)
     nokta(x + 1, y + 1); nokta(x + g - 2, y + 1); nokta(x + 1, y + 20); nokta(x + g - 2, y + 20)
     konum(x + (g - en(m) >> 1), y + 3)
     yaz_metin(m)
+    eğer seçili: çerçeve(x + 2, y + 2, g - 4, 18)
     eğer içinde ve Tutuyor: ters_çevir(x + 2, y + 2, g - 4, 18)
-    dön içinde ve Kalktı
+    dön içinde ve Kalktı veya seçili ve Tuş == 10
 
 # Okurdan en çok n harflik bir satır ister; tamponda duran yazıyla başlar. Vazgeçerse 0 döner.
 iş sor(m, tampon, n)
@@ -136,6 +145,9 @@ iş kesildi(neden)
     doldur(Basılı, 0, 256)
     aygıt(9, 0)
     sus()
+    f = Kesilince
+    Kesilince = 0
+    eğer f: neden = f(neden)
     içindekiler(neden)
 
 # Defter'i açar: kesmeleri karşılar, dosyaları ve hattatın harflerini hazırlar. Bundan sonra

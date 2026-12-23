@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-from .araclar import F, karaisim_rengi, örnekle
+from .araclar import F, karaisim_rengi, örnekle, yumuşak_basamak
 
 
 @dataclass
@@ -106,30 +106,35 @@ class Kabartı:
         i, j = (x - self.x0) / self.adım - 0.5, (self.y0 - y) / self.adım - 0.5
         return x + self.yüzey.en / 2 + örnekle(self.du, i, j), self.yüzey.boy / 2 - y + örnekle(self.dv, i, j)
 
-    def örtülü(self, P, d, adımlar=10):
-        """P'den d yönünde giden ışın kâğıda çarpar mı? (0..1; kâğıdın iki yüzü de engeldir)"""
+    def gölge_haritası(self, d):
+        """d yönündeki ışığa kâğıdın kendi gölgesi, haritanın her noktasında 0..1.
+
+        Her nokta için, ışığa doğru giden doğrunun üstünde kalan en yüksek yer aranır:
+        S(x) = en büyük z(x + s·d) - s·tan(yükseklik). Aranan uzaklık her adımda ikiye katlanır.
+        """
         yatay = np.hypot(d[0], d[1])
-        üst = max(self.z_en, 0.3)
-        # ışın kâğıdın en yüksek noktasını aşana dek; sık adımlar başlangıca yakın
-        son = (üst - P[..., 2].min()) / max(d[2], 1e-3) * yatay + 0.2
-        if yatay < 1e-4:
-            yatay = 1e-4
-        kapalı = np.zeros(P.shape[:-1], F)
-        önce = None
-        for k in range(adımlar + 1):
-            s = son * (k / adımlar) ** 1.7 + 0.05
-            x, y = P[..., 0] + d[0] / yatay * s, P[..., 1] + d[1] / yatay * s
-            z = P[..., 2] + d[2] / yatay * s
-            zk = self.oku(self.z, x, y, -50)
-            içi = self.oku(self.iç, x, y, -1) > 0
-            f = z - zk
-            if önce is not None:
-                geç = içi & önce[1] & ((f > 0) != (önce[0] > 0))
-                kapalı = np.maximum(kapalı, geç.astype(F))
-                # kâğıdın altından dışarı çıkmadan kenarında yakalanan ışın
-                kapalı = np.maximum(kapalı, (içi & ~önce[1] & (f < 0) & (önce[0] > 0)).astype(F))
-            önce = (f, içi)
-        return kapalı
+        if yatay < 1e-3 or self.z_en - self.z_dip < 0.05:
+            return None
+        eğim = d[2] / yatay * self.adım
+        dx, dy = d[0] / yatay, -d[1] / yatay
+        h, w = self.z.shape
+
+        def kaydır(m, k):
+            M = np.array([[1, 0, dx * k], [0, 1, dy * k]])
+            return cv2.warpAffine(m, M, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+                                  borderMode=cv2.BORDER_CONSTANT, borderValue=-50.0) - F(k * eğim)
+
+        S = kaydır(self.z_iç, 1)
+        k, menzil = 1, min((self.z_en - self.z_dip) / max(eğim, 1e-3), np.hypot(h, w))
+        while k < menzil:
+            S = np.maximum(S, kaydır(S, k))
+            k *= 2
+        return yumuşak_basamak(0.02, 0.35, S - self.z)
+
+    def örtülü(self, P, d):
+        """P noktalarında d yönündeki ışığın ne kadarı kâğıtça kesiliyor (0..1)?"""
+        g = self.gölge_haritası(d)
+        return 0.0 if g is None else self.oku(g, P[..., 0], P[..., 1])
 
 
 class KâğıtGölgesi:
@@ -187,11 +192,12 @@ def ggx(N, V, L, α):
     return D * G / (4 * nv), vh
 
 
-def ışık_topla(p, ayar, engeller=(), kabartı=None, n=24, gölge_adımı=0, gök=0, gölge=None):
+def ışık_topla(p, ayar, engeller=(), kabartı=None, n=24, gök=0, gölge=None):
     """p (…, 3) noktalarına gelen ışık: G, ana ışığın vektör aydınlanması; A, dolgunun ölçeği.
 
     G öyle ölçeklenir ki düz kâğıdın ortasında, gölgesiz, G·z = 1 olur. gölge(l) verilirse l kaynak
-    noktasından görülmeyen yerlerin 0/1 haritasını döndürmelidir (masadaki kâğıt gölgesi).
+    noktasından görülmeyen yerlerin 0/1 haritasını döndürmelidir (masadaki kâğıt gölgesi). kabartı
+    verilirse kâğıdın kendi üstüne düşen gölgesi de hesaplanır.
     """
     L = kaynak_noktaları(ayar, n)
     ref = np.mean(L[:, 2] / np.linalg.norm(L, axis=1) ** 3)
@@ -202,8 +208,8 @@ def ışık_topla(p, ayar, engeller=(), kabartı=None, n=24, gölge_adımı=0, g
         g = 1.0 / (r * r * r) / ref / n
         for e in engeller:
             g = g * e.geçirme(p, l)
-        if kabartı is not None and gölge_adımı > 0:
-            g = g * (1 - kabartı.örtülü(p, l / np.linalg.norm(l), gölge_adımı))
+        if kabartı is not None:
+            g = g * (1 - kabartı.örtülü(p, l / np.linalg.norm(l)))
         if gölge is not None:
             g = g * (1 - gölge(l))
         G += g[..., None].astype(F) * d
@@ -216,8 +222,8 @@ def ışık_topla(p, ayar, engeller=(), kabartı=None, n=24, gölge_adımı=0, g
             q = 1.0
             for e in engeller:
                 q = q * e.geçirme(p, d * 4000)
-            if kabartı is not None and gölge_adımı > 0:
-                q = q * (1 - kabartı.örtülü(p, d, max(4, gölge_adımı // 2)))
+            if kabartı is not None:
+                q = q * (1 - kabartı.örtülü(p, d))
             if gölge is not None:
                 q = q * (1 - gölge(d * 1e5))
             açık += q / gök
@@ -225,12 +231,12 @@ def ışık_topla(p, ayar, engeller=(), kabartı=None, n=24, gölge_adımı=0, g
     return G, A.astype(F)
 
 
-def aydınlat(P, N, C, ayar, engeller=(), kabartı=None, n=24, parlaklar=(), gölge_adımı=0, gök=0, seyrek=1,
-             parlak_seyrek=1, parlak_n=None):
+def aydınlat(P, N, C, ayar, engeller=(), kabartı=None, n=24, parlaklar=(), gök=0, seyrek=1, parlak_seyrek=1,
+             parlak_n=None):
     """P noktalarındaki aydınlanma ve parlama. P ve N (h, w, 3) haritalardır.
 
     Döner: E (h, w, 3) yaygın aydınlanma (düz kâğıdın ortasında ana ışık 1), ve her (F0, α) çifti için
-    aynı birimde düzgün yansıma. gölge_adımı > 0 ise kâğıdın düşürdüğü gölge de izlenir.
+    aynı birimde düzgün yansıma. kabartı verilirse kâğıdın kendi gölgesi de hesaba katılır.
 
     Hız: ışığın kendisi yumuşaktır, normaller değildir. Bu yüzden ışık "vektör aydınlanma" olarak
     G = Σ g·l seyrek noktalarda (her `seyrek` pikselde bir) toplanır, E = N·G ince ızgarada alınır;
@@ -252,7 +258,7 @@ def aydınlat(P, N, C, ayar, engeller=(), kabartı=None, n=24, parlaklar=(), gö
         M = np.array([[1 / k, 0, (0.5 - k // 2 - 0.5) / k], [0, 1 / k, (0.5 - k // 2 - 0.5) / k]])
         return cv2.warpAffine(h, M, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
 
-    G, A = ışık_topla(seyrelt(P, seyrek), ayar, engeller, kabartı, n, gölge_adımı, gök)
+    G, A = ışık_topla(seyrelt(P, seyrek), ayar, engeller, kabartı, n, gök)
     G, A = sıklaştır(G, seyrek), sıklaştır(A, seyrek)
     E = np.clip((N * G).sum(-1), 0, None)
     A = A * (0.72 + 0.28 * N[..., 2]) * (1 + 0.22 * (N[..., 0] * np.cos(a) + N[..., 1] * np.sin(a)))

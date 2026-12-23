@@ -155,7 +155,7 @@ iş bulut()
         yan = 1 - 2 * (x > 0)
         x *= yan
         alt = 0                                      # kolların altı ak kalsın
-        eğer x > -261 * 64: alt = büyüğü(y + (x * 5 >> 4) - 434 * 64, 0) * 9 >> 6
+        eğer x > -261 * 64: alt = büyüğü(y + (x * 5 >> 4) - 428 * 64, 0) * 9 >> 6
         döngü j = Girdaplar .. Girdaplar + 80 adım 16
             r = j[2] << 6
             dx = x - (j[0] << 6)

@@ -277,9 +277,11 @@ def çek(baskı, ayar, tohum=0, K=2, ham=False, doku_değiştir=None, kâhin=Tru
         engeller.append(telefon_karaltısı(kamera, ayar.ışık.el_gölgesi))
     toner_α = 0.42 - 0.22 * ayar.kâğıt_parlaklığı
     kıvrık = yüzey.en_yüksek > 4
-    E, (Sk, St) = aydınlat(yüzey.P, yüzey.N, kamera.C, ayar.ışık, engeller, kabartı if kıvrık else None, 24,
-                           ((kğt.parlak, kğt.pürüzlülük), (0.042, toner_α)), gölge_adımı=8 if kıvrık else 0,
-                           seyrek=4, parlak_seyrek=2 if kırık else 8, parlak_n=8 if kırık else 16)
+    engebeli = kıvrık or kırık
+    E, (Sk, St) = aydınlat(yüzey.P, yüzey.N, kamera.C, ayar.ışık, engeller, kabartı if engebeli else None, 24,
+                           ((kğt.parlak, kğt.pürüzlülük), (0.042, toner_α)), gök=16 if engebeli else 0,
+                           seyrek=2 if engebeli else 4,
+                           parlak_seyrek=2 if kırık else 8, parlak_n=8 if kırık else 16)
     masa_ışık = MasaIşığı(zem, kamera, ayar.ışık, engeller, kabartı, ışın)
     bitti("ışık")
 
@@ -338,7 +340,7 @@ class MasaIşığı:
         else:
             _, (S,) = aydınlat(P, N, kamera.C, ayar, engeller, None, 6, ((zem.parlak, zem.pürüzlülük),), seyrek=8, parlak_seyrek=8)
             g = isik.KâğıtGölgesi(kabartı)
-            G, A = isik.ışık_topla(P, ayar, engeller, None, n, 0, gök, lambda l: g.maske(l, x0, y0, adım, w, h))
+            G, A = isik.ışık_topla(P, ayar, engeller, None, n, gök, lambda l: g.maske(l, x0, y0, adım, w, h))
             E = np.clip(G[..., 2], 0, None)[..., None] * karaisim_rengi(ayar.kelvin) + A[..., None] * karaisim_rengi(ayar.dolgu_kelvin)
             E = cv2.GaussianBlur(E.astype(F), (0, 0), 0.8)
         return dict(x0=x0, y0=y0, adım=adım, E=E, S=S, w=w, h=h)
