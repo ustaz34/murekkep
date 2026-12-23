@@ -58,7 +58,7 @@ test('dosya ekrandan geçer', () => {
 // Arka yüzün son sütunundaki yaprak dolaptaki "şair" dosyasıdır. Kâğıt baş aşağı da okunur.
 test('şair arka yüzden okunur', () => {
   const beyin = Uint8Array.from({ length: 12700 }, (_, i) => i * 2654435761 >>> 24);
-  const b = makine(`kâğıdı_aç()
+  const b = makine(`kâğıdı_ser(75, 36)
     yaprak_kur(PUL_ENİ, PUL_BOYU, ONARIM)
     arka_yüzü_bas(yer(0x12000), 1000)
     kâğıdı_çıkar()`, { saklanan: dolapYap({ şair: beyin }) });

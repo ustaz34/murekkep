@@ -82,5 +82,5 @@ node testler/uyum/uret.mjs --metin kesir     bir sınamanın programını okunur
 node testler/uyum/uret.mjs --yeni            tarif değişirse: beklenen.txt'yi yeniden yazar
 ```
 
-Beklenen yanıtları `js/makine.js` verir. O yanılırsa ne olur? Öteki diller ona uymaz; bu sınamaların ilk
-günü o da iki kez yanıldı, ikisi de böyle bulundu.
+Beklenen yanıtları `js/makine.js` verir. O yanılırsa öteki diller ona uymaz: durduğunda `f`yi eski hâliyle
+bırakan bir yanlışı böyle bulundu.

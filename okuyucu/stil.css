@@ -128,7 +128,7 @@ input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height
 @media (max-height: 560px) and (orientation: landscape) {
   #okuma { flex-direction: row; }
   .tezgâh { width: 300px; border-top: 0; border-left: var(--n2) solid; padding: 18px max(18px, env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) 18px; grid-template: auto 1fr auto / 1fr; }
-  .tezgâh .söz { align-self: start; }
+  .tezgâh .söz { align-self: start; font-size: calc(16 * var(--n1)); line-height: calc(20 * var(--n1)); }
   .işler { grid-column: 1; flex-wrap: wrap; }
 }
 #bırak { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: var(--kâğıt); }

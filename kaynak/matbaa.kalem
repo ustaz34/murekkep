@@ -62,7 +62,7 @@ iş baskıyı_göster(y)
     p = Baskı + y * 840
     döngü x = 0 .. 210
         ton(arada((p[x] - 1600) / 90, 0, 64))
-        nokta(75 + x, 36 + y)
+        nokta(Serili_x + x, Serili_y + y)
     ton(64)
 
 # Ekrandaki gibi bir resmin g × b noktasını "ara" aralıklarla (x, y)'den başlayarak basar.
@@ -172,11 +172,13 @@ iş arka_yüzü_bas(veri, uzun)
     sol = SÜTUN_KENARI + SÜTUN_ENİ * 2 + (312 * 19 - Yaprak_eni * GÖZE) / 2
     yaprağı_bas(Paket, Paket_boyu, 1, 0, 1, sol, SÜTUN_BAŞI + SÜTUN_BOYU - Yaprak_boyu * GÖZE, resim, Yaprak_eni)
 
-iş kâğıdı_aç()
+# Ekranda boş bir kâğıt serer; basılan damlalar onun üstünde görünür.
+iş kâğıdı_ser(x, y)
+    Serili_x = x; Serili_y = y
     Baskı = yer(210 * 298 * 4)
-    ton(64); kutu(78, 39, 210, 297)
-    ton(0); kutu(75, 36, 210, 297)
-    ton(64); çerçeve(74, 35, 212, 299)
+    ton(64); kutu(x + 3, y + 3, 210, 297)
+    ton(0); kutu(x, y, 210, 297)
+    ton(64); çerçeve(x - 1, y - 1, 212, 299)
 iş kâğıdı_çıkar()
     döngü y = 0 .. 297: baskıyı_göster(y)
     aygıt(5, KÂĞIT_ENİ, KÂĞIT_BOYU, 0)
@@ -244,7 +246,7 @@ iş dosyayı_bas(d)
     yaprak_kur(PUL_ENİ, PUL_BOYU, ONARIM)
     n = (Paket_boyu + Yük - 1) / Yük
     sayfa("Matbaa")
-    kâğıdı_aç()
+    kâğıdı_ser(75, 36)
     en = Yaprak_eni * 2 + YAPRAK_ARASI
     resim = yer(en * (Yaprak_boyu * 2 + YAPRAK_ARASI))
     döngü no = 0 .. n + (n > 1)
@@ -275,7 +277,7 @@ iş adım_yaz()
 
 iş bilgisayarı_bas()
     sayfa("Matbaa")
-    kâğıdı_aç()
+    kâğıdı_ser(75, 36)
     Adım_y = 350
     tampona(TAMPONLAR); yaz "Derleyici kendini derliyor…",; adım_yaz()
     g = görüntüyü_kur()
@@ -294,7 +296,10 @@ iş bilgisayarı_bas()
     üstlüğü_bas(600)
     yaprakları_bas(g, uzun, 0, 3, resim)
     kâğıdı_çıkar()
-    kâğıdı_aç()
+    kopyala(ARKA, EKRAN, EKRAN_BOYU)                               # ön yüz biraz kayar, arka yüz üstüne gelir
+    ton(0); kutu(74, 35, 216, 302); ton(64)
+    damga(ARKA + 34 * ENİNE + 8, ENİNE, 34, 30, 226, 303)
+    kâğıdı_ser(108, 44)
     arka_yüzü_bas(g, uzun)
     kâğıdı_çıkar()
     aynısı = ÖZ[3] == uzun
@@ -311,7 +316,9 @@ iş matbaa()
         sayfa("Matbaa")
         hat("Kendini basan bilgisayar", 24, 66, 15)
         y = paragraf("Bu bilgisayarın bütün kaynağı kendi içindedir. Matbaa onu baştan derler, sıkıştırır, dört yaprağa böler, damla damla basar. Dolapta bir şey değiştirdiysen çıkan kâğıt senin sürümündür.", 24, 92, 312)
-        ü = paragraf("Yazdığın bir şey de kendi yaprağına sığar: kâğıda bas, sakla, birine ver; ya da ekranda göster, başka bir telefon karşıdan okusun.", 24, y + 52, 312)
+        ü = y + 44
+        eğer değil dosya("şair"): ü = paragraf("*Meddah'ın beyni dolapta yok, arka yüzdeki yeri boş kalacak.*", 24, ü, 312)
+        ü = paragraf("Yazdığın bir şey de kendi yaprağına sığar: kâğıda bas, sakla, birine ver; ya da ekranda göster, başka bir telefon karşıdan okusun.", 24, ü + 8, 312)
         iş_no = -1
         d = 0
         döngü iş_no < 0

@@ -10,7 +10,7 @@
 // 2 × 2 örneğe indir → bulanıklığı geri alan süzgeci fotoğrafın kendisiyle eğit → künyeyi,
 // sonra öbekleri çöz → çözülen öbeklerin bitleriyle süzgeci yeniden eğit, kalanları çöz.
 
-import { rsCoz, rsSendrom, crc32, US, LOG } from './gf.js';
+import { rsCoz, rsKodla, rsSendrom, crc32, US, LOG } from './gf.js';
 import { izgara, kapasite, maske, kunyeSozcugu, kunyeOku, GOZ, PUL } from './yaprak-yaz.js';
 
 // =============================================================================================
@@ -1874,12 +1874,23 @@ class Govde {
     this.cozulen = cozulen;
   }
 
+  /** b. öbeğin onarılmış sözcüğünü koyar. */
+  koy(b, sozcuk) {
+    const { B, k, ortu, bitler } = this;
+    this.obekler[b] = sozcuk.slice(0, k);
+    this.cozulen++;
+    for (let i = 0; i < 255; i++) {
+      const bayt = sozcuk[i] ^ ortu[b + B * i];
+      for (let t = 0, j = 8 * (b + B * i); t < 8; t++, j++) bitler[j] = (bayt >> t) & 1 ? 1 : -1;
+    }
+  }
+
   /**
    * Çözülmemiş öbekleri dener, yeni çözülenlerin sayısını döndürür. L: bitlerin log-olabilirlik
    * oranları; yer verilirse i. bitinki L[yer[i]]'dir.
    */
   coz(L, yer = null) {
-    const { B, k, p, ortu, obekler, bitler } = this;
+    const { B, p, ortu, obekler } = this;
     const s = new Uint8Array(255);
     const hata = new Float64Array(255);
     const S = new Uint8Array(p);
@@ -1898,22 +1909,13 @@ class Govde {
         s[i] = bayt ^ ortu[b + B * i];
         hata[i] = 1 - dogru;
       }
-      const c = rsSendrom(s, p, S) ? obekOnar(s, p, S, hata) : s.slice();
+      const c = rsSendrom(s, p, S) ? obekOnar(s, p, S, hata) : s;
       if (!c) continue;
       yeni++;
-      obekler[b] = c.slice(0, k);
-      for (let i = 0; i < 255; i++) {
-        const j = 8 * (b + B * i);
-        const bayt = c[i] ^ ortu[b + B * i];
-        const fark = c[i] ^ s[i];
-        for (let t = 0; t < 8; t++) {
-          bitler[j + t] = (bayt >> t) & 1 ? 1 : -1;
-          this.yanlisBit += (fark >> t) & 1;
-        }
-      }
+      this.koy(b, c);
+      for (let i = 0; i < 255; i++) for (let fark = c[i] ^ s[i]; fark; fark &= fark - 1) this.yanlisBit++;
       this.denenenBit += 2040;
     }
-    this.cozulen += yeni;
     return yeni;
   }
 }
@@ -1945,14 +1947,14 @@ class Sayfa {
   }
 }
 
-/** Gövdeyi çözer: önce doğrusal kestirimle; yetmezse yinelemeyle, kafesi de incelterek. */
-function govdeCoz(sayfa, { izle, hizli }) {
+/** Gövdeyi çözer: önce doğrusal kestirimle; yetmezse en çok enCokTur kez yineleyip kafesi incelterek. */
+function govdeCoz(sayfa, enCokTur, izle) {
   const { govde, kestirim: k, kat } = sayfa;
   izle?.('ilk', sayfa);
   sayfa.coz();
   izle?.('coz', sayfa);
   let bos = 0;
-  for (let tur = 0; tur < (hizli ? 1 : 7) && govde.cozulen < govde.B && bos < 3; tur++) {
+  for (let tur = 0; tur < enCokTur && govde.cozulen < govde.B && bos < 3; tur++) {
     if (tur === 1 || tur === 2 || tur === 4) {
       const kafes = k.kafesIncelt(sayfa.kafes);
       if (kafes) {
@@ -2127,7 +2129,9 @@ function yaprakOku(katlar, yaprak, tanidik, { hizli = false, toplayici = null, b
   const cozulecek = govde.cozulen < govde.B && !biten?.has(kunye.no);
   if (cozulecek) {
     kestirim.dogrusal(suzgec);
-    govdeCoz(sayfa, { izle, hizli });
+    // Fotoğrafa sığmayan parçası onarımın yetişemeyeceği kadar büyükse uğraşmaya değmez.
+    const umut = istatistik.gorunen > 1 - kunye.p / 255;
+    govdeCoz(sayfa, !umut ? 0 : hizli ? 1 : 7, izle);
   }
   istatistik.bitHatasi = govde.denenenBit ? govde.yanlisBit / govde.denenenBit : null;
   Object.assign(yaprak, {
@@ -2211,8 +2215,10 @@ export class Toplayici {
       const { govde } = h;
       y.obekler.forEach((o, b) => {
         if (!o || govde.obekler[b]) return;
-        govde.obekler[b] = o;
-        govde.cozulen++;
+        const sozcuk = new Uint8Array(255);
+        sozcuk.set(o);
+        sozcuk.set(rsKodla(o, p), o.length);
+        govde.koy(b, sozcuk);
         yeni++;
       });
       if (y.yumusak && govde.cozulen < govde.B) {

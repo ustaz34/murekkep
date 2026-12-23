@@ -73,7 +73,7 @@ iş değer_biç(p)
 iş ileriye_bak(p, derin, alfa, beta)
     Soluk -= 1
     eğer Soluk < 0                           # soluk al: bir kare göster
-        Soluk = 3500
+        Soluk = 4000
         kareyi_çiz()
         Yeter = Kapandı veya Seçilen veya Zaman > Süre_sonu
     eğer değil derin veya boşaldı(p): dön değer_biç(p)
