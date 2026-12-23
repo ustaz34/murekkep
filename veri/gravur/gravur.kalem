@@ -53,7 +53,7 @@ iş boyası(m, t, w)
         eğer f < 170: dön 255
     eğer k < 640                                     # kontur, dışında ak bir hale
         eğer k >= 0: dön 255
-        eğer m < YÜZGEÇ ve Dip > 242: dön -1
+        eğer m < YÜZGEÇ ve Kol_tonu > 242: dön -1
         dön 0
     eğer m < YÜZGEÇ
         eğer m > KOL ve s > 1919 ve s < 5280         # vantuzlar
@@ -63,7 +63,7 @@ iş boyası(m, t, w)
             eğer k < 900: dön 255
             eğer k < 6801: dön 0
             eğer k < 12000: dön 255
-        dön oyma(Dip + ((y - g) * 230 >> 8), (s * 7 >> 2) + y * 2)
+        dön oyma(Kol_tonu + ((y - g) * 230 >> 8), (s * 7 >> 2) + y * 2)
     eğer m == MANTO
         f = (s * 13 >> 5) + (salınım((t >> 1) + (s >> 4)) >> 2) + (salınım(t + 60) >> 4)
         f = salınım(f) + (salınım(f * 2 + (t >> 1) + 20) >> 1)
@@ -127,7 +127,7 @@ iş şerit(m, n, ayna)
                 nx = (-dy << 16) / l
                 ny = (dx << 16) / l
                 Yol = s >> 4
-                Dip = 46 + (büyüğü(y - 480 * 256, 0) * 85 >> 14) + büyüğü(330 - (Yol >> 1), 0)
+                Kol_tonu = 46 + (büyüğü(y - 480 * 256, 0) * 85 >> 14) + büyüğü(330 - (Yol >> 1), 0)
                 Kıvrım = salınım(Yol * 9 >> 5)
                 Kırışık = salınım((Yol * 9 >> 5) + 64)
                 kesit(m, x, y, nx, ny, w)

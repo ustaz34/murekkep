@@ -191,7 +191,7 @@ adlar.forEach((ad, m) => {
     bak(Math.abs(ezgi.at(-1)[1] - durak) < 2, `${ad} ${tohum}: durakta bitmedi`);
   }
   const satır = [
-    [ad.padEnd(8), 0], [`${Math.min(...süreler).toFixed(0)}–${Math.max(...süreler).toFixed(0)}`, 11],
+    [ad.padEnd(8), 0], [[Math.min(...süreler), Math.max(...süreler)].map(Math.round).join('–'), 11],
     [tepe, 7], [(20 * Math.log10(Math.sqrt(güç / toplam) / 32768)).toFixed(1), 12],
     [(kayma / toplam).toFixed(1), 7], [ortalama(sıklık).toFixed(2), 10],
     [`%${ortalama(enTiz).toFixed(0)}`, 12], [`${yedenli}/${TOHUM}`, 15],

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { KÖK, sistemiDerle, Başsız, ekranGri } from '../araclar/ortak.mjs';
+import { KÖK, sistemiDerle, Başsız, ekranGri, dolapYap } from '../araclar/ortak.mjs';
 import { yapraklariBul, Toplayici } from '../js/yaprak-oku.js';
 import { bayta, metne } from '../js/harfler.js';
 import { kâğıdaDök, fotoğrafla } from './cekim.mjs';
@@ -14,11 +14,11 @@ const matbaa = readFileSync(kaynak('kaynak/matbaa.kalem'), 'utf8');
 const sabit = (ad) => +matbaa.match(new RegExp(`\\b${ad} = (\\d+)`))[1];
 const mektup = 'Sevgili okur,\nbu mektup bir kâğıttan ötekine\nbir fotoğrafla geçti.\n'.repeat(9);
 
-function makine(ilkİş) {
+function makine(ilkİş, seçenek) {
   return new Başsız(sistemiDerle({
     sessiz: true, uygulama: 'sınama', ek: ['kaynak/katip.kalem', 'kaynak/okuma.kalem', 'veri/gravur/gravur.kalem', 'kaynak/matbaa.kalem'].map(kaynak),
     ekMetin: `iş sınama()\n    ${ilkİş}\n    matbaa()`,
-  }));
+  }), seçenek);
 }
 const yazan = `m = ${JSON.stringify(mektup).replace(/\\n/g, '\\n')}\n    dosya_yaz("mektup", m, uzunluk(m))`;
 
@@ -53,4 +53,19 @@ test('dosya ekrandan geçer', () => {
   const b = makine(yazan);
   b.senaryo('bekle 3; tuş sekme; tuş sekme; tuş sekme; tuş giriş; bekle 3');
   assert.deepEqual(başkaMakineyeVer(oku(ekranGri(b.makine.bayt, b.adres, 2), 6, 8)), { ad: 'mektup', metin: mektup });
+});
+
+// Arka yüzün son sütunundaki yaprak dolaptaki "şair" dosyasıdır. Kâğıt baş aşağı da okunur.
+test('şair arka yüzden okunur', () => {
+  const beyin = Uint8Array.from({ length: 12700 }, (_, i) => i * 2654435761 >>> 24);
+  const b = makine(`kâğıdı_aç()
+    yaprak_kur(PUL_ENİ, PUL_BOYU, ONARIM)
+    arka_yüzü_bas(yer(0x12000), 1000)
+    kâğıdı_çıkar()`, { saklanan: dolapYap({ şair: beyin }) });
+  for (let i = 0; i < 400 && !b.kâğıtlar.length; i++) b.kareYürüt();
+  const [, m, n] = matbaa.match(/şair = dosya[^]*?yaprak_kur\((\d+), (\d+)/).map(Number);
+  const foto = fotoğrafla(kâğıdaDök(b.kâğıtlar[0], 300 / sabit('GÖZE')), { dönük: 3.1 });
+  const v = Buffer.from(oku(foto, m, n));
+  assert.equal(metne(v.subarray(0, 24)).replace(/\0.*/s, ''), 'şair');
+  assert.deepEqual(new Uint8Array(v.subarray(28)), beyin);
 });

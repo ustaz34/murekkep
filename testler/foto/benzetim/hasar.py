@@ -325,8 +325,9 @@ def _toner_çatlat(doku, rng, x, y, a, yarı):
 
 # ---------------------------------------------------------------- yırtık
 
-def yırtık(kâğıt, doku, yüzey, rng, güç=1.0, köşe=None, parça="kose"):
-    """Köşesi ya da bir çeyreği yırtılıp gitmiş kâğıt. parça: kose | ceyrek"""
+def yırtık(kâğıt, doku, yüzey, rng, güç=1.0, köşe=None, parça="kose", kopan=False):
+    """Köşesi ya da bir çeyreği yırtılıp gitmiş kâğıt. parça: kose | ceyrek. kopan: aynı üreteçle
+    çağrılırsa kâğıdın kalanı yerine kopan parçayı bırakır; iki yırtık kenarı birbirine uyar."""
     H, W = kâğıt.biçim
     x, y = ızgara_mm((H, W))
     köşe = int(rng.integers(0, 4)) if köşe is None else köşe      # 0 sol üst, 1 sağ üst, 2 sağ alt, 3 sol alt
@@ -345,7 +346,7 @@ def yırtık(kâğıt, doku, yüzey, rng, güç=1.0, köşe=None, parça="kose")
     else:
         a, b = rng.uniform(32, 60) * (0.6 + 0.5 * güç), rng.uniform(32, 60) * (0.6 + 0.5 * güç)
         s = (X / a + Y / b - 1) * a * b / np.hypot(a, b) + 2.6 * iri + 0.22 * ince
-    s = s.astype(F)
+    s = -s.astype(F) if kopan else s.astype(F)
     kâğıt.maske = s if kâğıt.maske is None else np.minimum(kâğıt.maske, s)
     # yırtık boyunca yüz soyulur, kâğıdın içi görünür: beyaz, pürüzlü şerit
     şerit = np.clip(0.55 + 0.75 * _iri_bulut(rng, (H, W), 9, 3, 0.6), 0.05, 2.8)

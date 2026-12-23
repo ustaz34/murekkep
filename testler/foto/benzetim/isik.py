@@ -25,6 +25,7 @@ class IşıkAyarı:
     dolgu_yön: float = 200.0
     telefon_gölgesi: bool = False
     el_gölgesi: bool = False
+    merkez: tuple = (0.0, 0.0, 0.0)    # ışığın dönük olduğu nokta; aydınlanma burada 1'dir
 
 
 @dataclass
@@ -54,14 +55,20 @@ def disk_örnekleri(n):
     return np.stack([r * np.cos(a), r * np.sin(a)], 1)
 
 
-def kaynak_noktaları(ayar, n, hedef=(0, 0, 0)):
-    """Ana ışığın örnek noktaları; kaynak dairesi kâğıda dönüktür."""
+def kaynak_noktaları(ayar, n):
+    """Ana ışığın örnek noktaları; kaynak dairesi ışığın merkezine dönüktür."""
     a, e = np.deg2rad(ayar.yön), np.deg2rad(ayar.yükseklik)
     d = np.array([np.cos(e) * np.cos(a), np.cos(e) * np.sin(a), np.sin(e)])
     sağ = np.array([-np.sin(a), np.cos(a), 0.0])
     üst = np.cross(d, sağ)
     s = disk_örnekleri(n) * ayar.boy
-    return np.asarray(hedef, float) + d * ayar.uzaklık + s[:, :1] * sağ + s[:, 1:] * üst
+    return np.asarray(ayar.merkez, float) + d * ayar.uzaklık + s[:, :1] * sağ + s[:, 1:] * üst
+
+
+def ışık_ölçeği(ayar, L):
+    """Işığın merkezindeki yatay düzlemde toplam aydınlanma 1 olsun diye bölünecek sayı."""
+    d = L - np.asarray(ayar.merkez, float)
+    return float(np.mean(d[:, 2] / np.linalg.norm(d, axis=1) ** 3))
 
 
 def gök_yönleri(n):
@@ -200,7 +207,7 @@ def ışık_topla(p, ayar, engeller=(), kabartı=None, n=24, gök=0, gölge=None
     verilirse kâğıdın kendi üstüne düşen gölgesi de hesaplanır.
     """
     L = kaynak_noktaları(ayar, n)
-    ref = np.mean(L[:, 2] / np.linalg.norm(L, axis=1) ** 3)
+    ref = ışık_ölçeği(ayar, L)
     G = np.zeros(p.shape, F)
     for l in L:
         d = l.astype(F) - p
@@ -247,7 +254,7 @@ def aydınlat(P, N, C, ayar, engeller=(), kabartı=None, n=24, parlaklar=(), gö
     ana, dol = karaisim_rengi(ayar.kelvin), karaisim_rengi(ayar.dolgu_kelvin)
     a = np.deg2rad(ayar.dolgu_yön)
     L = kaynak_noktaları(ayar, n)
-    ref = np.mean(L[:, 2] / np.linalg.norm(L, axis=1) ** 3)
+    ref = ışık_ölçeği(ayar, L)
 
     def seyrelt(h, k):
         return h[k // 2::k, k // 2::k]

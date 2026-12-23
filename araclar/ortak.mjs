@@ -62,6 +62,20 @@ export function arşiv(sistemMetni) {
   return Buffer.concat([bayta(sistemMetni), [0], bayta(öteki), [0]].map((b) => Buffer.from(b)));
 }
 
+// Okurun dolabı (SAKLA'nın sakladığı, GETİR'in verdiği): { ad: baytlar } → tek parça veri.
+// Kayıtların biçimini kaynak/dolap.kalem anlatır.
+export function dolapYap(dosyalar) {
+  const kayıtlar = Object.entries(dosyalar).map(([ad, veri]) => {
+    const r = Buffer.alloc(veri.length + 36 & -4);
+    r.writeInt32LE(r.length, 0); r.writeInt32LE(veri.length, 4);
+    r.set(bayta(ad).subarray(0, 23), 8); r.set(veri, 32);
+    return r;
+  });
+  const baş = Buffer.alloc(8);
+  baş.writeInt32LE(0x6b72754d, 0); baş.writeInt32LE(kayıtlar.reduce((n, r) => n + r.length, 8), 4);
+  return new Uint8Array(Buffer.concat([baş, ...kayıtlar]));
+}
+
 // Sistemi derler. "uygulama" verilirse yalnızca çekirdek ve verilen dosyalar (ek: yollar,
 // ekMetin: doğrudan kaynak) derlenir, açılışta o iş çağrılır: tek bir uygulama üzerinde
 // çalışırken ve sınamalarda kullanılır.
