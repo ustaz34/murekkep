@@ -1,0 +1,137 @@
+# Aynı makine, on dört dilde
+
+Bir bilgisayarı yıllar sonra yeniden kurabilmek için ne kadar bilgi gerekir? Mürekkep'in
+yanıtı bir sayfadır: [belgeler/makine.md](../belgeler/makine.md). Bu dizin o yanıtın
+sağlamasıdır. Aynı sayfaya bakılarak on dört dilde on dört makine yazıldı; hiçbiri dışarıdan
+kitaplık istemez, çoğu tek dosyadır. Hepsi aynı 296 sınamadan bit bit aynı sonuçla çıkar, aynı
+sistemi açar, ekrana aynı sayfayı çizer.
+
+<table><tr>
+<td><img src="resim/pencere.png" width="300" alt="İçindekiler sayfası: Kâtip, Hattat, Sazende, Hezarfen, Mangala, Meddah, Matbaa, Örnekler, Kılavuz, Önsöz"></td>
+<td><img src="resim/ucbirim.png" width="560" alt="Aynı sayfanın uçbirimde Braille harfleriyle çizilmiş üst yarısı"></td>
+</tr><tr>
+<td align="center">C ile, kendi penceresinde</td>
+<td align="center">AWK ile, uçbirimde</td>
+</tr></table>
+
+| dil | makinenin kendisi | bütünü | milyon komut/sn | sistemin açılışı |
+|:--|--:|--:|--:|--:|
+| [C](c/cekirdek.h) | 96 satır | 361 satır | 391 | 0,03 sn |
+| [x86-64](x86-64/makine.asm) | 217 satır | 1109 satır | 539 | 0,02 sn |
+| [Rust](rust/makine.rs) | 106 satır | 366 satır | 328 | 0,02 sn |
+| [Go](go/makine.go) | 142 satır | 444 satır | 288 | 0,04 sn |
+| [Java](java/Makine.java) | 85 satır | 313 satır | 96 | 0,27 sn |
+| [JavaScript](../js/makine.js) | 175 satır | 309 satır | 206 | 0,13 sn |
+| [Python](python/makine.py) | 92 satır | 247 satır | 2,7 | 2,1 sn |
+| [Ruby](ruby/makine.rb) | 94 satır | 252 satır | 4,7 | 1,3 sn |
+| [PHP](php/makine.php) | 116 satır | 298 satır | 13 | 0,6 sn |
+| [Perl](perl/makine.pl) | 86 satır | 253 satır | 2,4 | 2,5 sn |
+| [Lua](lua/makine.lua) | 92 satır | 286 satır | 7,9 | 0,9 sn |
+| [AWK](awk/makine.awk) | 108 satır | 323 satır | 1,7 | 3,6 sn |
+| [Bash](bash/makine.sh) | 91 satır | 279 satır | 0,08 | 70 sn |
+| [Kalem](kalem/makine.kalem) | 167 satır | 208 satır | 3,5 | 2,0 sn |
+
+*Makinenin kendisi* bellek, yazmaçlar ve otuz iki komuttur; *bütünü*ne aygıtlar, uçbirim ve
+komut satırı da girer. Boş satırlarla açıklamalar sayılmadı; C'nin penceresi ayrı bir dosyadır,
+170 satır da o tutar. *Sistemin açılışı*nda makine beş milyon komut yürütür: kâğıttaki bütün
+kaynağı derler, ilk sayfayı çizer. Süreler işlemci süresidir, başka işlerin de çalıştığı dört
+çekirdekli bir Linux makinesinde ölçüldü; `node makine/olc.mjs` sizin bilgisayarınızda yeniden ölçer.
+
+## Yan yana
+
+Bir komutun on dört dildeki hâli, her birinin kendi dosyasından. `KESİR`, 16 biti virgülden
+sonraya ayrılmış iki sayıyı çarpar: sonuç 64 bite taşar, kesri aşağı yuvarlanır, düşük 32 biti
+kalır. Her dil burada kendi huyunu belli eder.
+
+```
+C           *a = (int32_t)((int64_t)x * y >> 16);
+x86-64      imul ecx
+            shrd eax, edx, 16
+Rust        r[a] = (x as i64 * y as i64 >> 16) as i32,
+Go          r[a] = int32(int64(x) * int64(y) >> 16)
+Java        R[a] = (int) ((long) x * y >> 16);
+JavaScript  R[a] = Math.imul(x >> 16, y) + Math.floor((x & 65535) * y / 65536);
+Python      R[a] = kırp(x * y >> 16)
+Ruby        r[a] = kırp(x * y >> 16)
+PHP         $R[$a] = $x * $y >> 16 << 32 >> 32;
+Perl        $R[$a] = kırp($x * $y >> 16)
+Lua         R[a] = sar(x * y >> 16)
+AWK         t = mod(y, 65536); R[a] = s32(x * ((y - t) / 65536) + taban(x * t / 65536))
+Bash        ((R[a] = x * y >> 16 << 32 >> 32))
+Kalem       a[0] = x *. y
+```
+
+Kalem'in satırı en kısası, çünkü makine onun için tasarlandı.
+
+## Çalıştırmak
+
+Önce açılacak görüntü hazırlanır, sonra makinelerden biri seçilir:
+
+```sh
+node araclar/yap.mjs --ham                    # yapim/ham.img
+
+cc -O2 -o makine makine/c/makine.c && ./makine yapim/ham.img
+python3 makine/python/makine.py yapim/ham.img
+awk -f makine/awk/makine.awk -- yapim/ham.img
+```
+
+Öteki dillerin derleme satırı kendi dosyasının başındadır. Her makine şunları bilir:
+
+| | |
+|:--|:--|
+| `makine ham.img` | bilgisayarı uçbirimde açar |
+| `makine ham.img --kare 60 --cikti ekran.pbm` | ekransız 60 kare yürütür, son ekranı resim olarak yazar |
+| `makine --uyum sinama.img 4000` | uyum sınamasının bir satırlık yanıtını verir |
+| `makine ham.img --pencere` | yalnızca C: X11'de kendi penceresini açar |
+
+Uçbirimde her Braille harfi ekranın 2 × 4 noktasını gösterir; 180 sütuna 128 satırlık bir
+uçbirimde sayfa noktası noktasına görünür, daha küçüğünde küçültülür. Klavye ile fare
+bildiğiniz gibi çalışır. Şunlar makinenindir:
+
+| tuş | |
+|:--|:--|
+| Ctrl-Q | makineyi kapatır |
+| Ctrl-D | çalışan işi keser |
+| PgDn, PgUp | sayfaya yaklaşıp aşağı iner, geri çıkar |
+
+Dolaba kaldırılanlar görüntünün yanındaki `ham.img.dolap` dosyasında durur. Matbaanın bastığı
+yapraklar da oraya SVG olarak düşer; gerçek yazıcıdan gerçek boyutta alınabilir.
+(x86-64 makinesi bu ikincisini yapmaz, saati de Greenwich'e göredir.)
+
+## Mürekkep'in içinde Mürekkep
+
+[`kalem/makine.kalem`](kalem/makine.kalem), Mürekkep makinesinin Mürekkep'in kendi diliyle
+yazılmışıdır. Kendisi de bir Mürekkep makinesinde çalışır ve içinde bütün bilgisayarı açar:
+
+```sh
+node makine/kalem/makine.mjs yapim/ham.img                        # iki kat, JavaScript içinde
+node makine/kalem/makine.mjs --dis ./makine yapim/ham.img         # dıştaki, az önce derlediğimiz C
+node makine/kalem/makine.mjs yapim/ham.img --goruntu ic.img       # iç içe görüntü; her makine açar
+```
+
+İçteki makinenin 8 MiB'lık belleği, belleği zaten o kadar olan dıştakine sığmaz. Bu yüzden
+sayfalara bölünür, hiç yazılmamış sayfaların hepsi tek bir boş sayfayı paylaşır. İçteki bir
+komut dıştaki aşağı yukarı elli komuta mal olur. `ic.img` de bir görüntü olduğuna göre onun da
+içine girilebilir: üç kat derinde, içindekiler sayfası aynı noktalarla çizilir.
+
+## Kendi makineniz
+
+En iyisi bu dizindeki dosyalara hiç bakmadan, yalnızca
+[makine.md](../belgeler/makine.md)'yi okuyarak başlamaktır. Bir akşamlık iştir. `--uyum`u
+yazdıktan sonra makinenizi sınamalara verin:
+
+```sh
+node testler/uyum/kostur.mjs -- ./makinem
+```
+
+Bir yanlışınız varsa sınama yalnızca "olmadı" demez, makinenizi ikiye bölerek arar ve doğru
+yoldan ayrıldığı ilk komutu gösterir. Örneğin `KESİR`i sıfıra doğru yuvarlayan biri şunu görür:
+
+```
+✗  ./makinem: 249/296  (10.4 sn)
+   kesir: 545. komut, 32 adresinde: KESİR r5 r3 r4     (r[a] = 32767, x = 1, y = -1, f = 0)
+      doğrusu  r[f + 5]: 32767 → -1
+```
+
+Sınamaların ne istediği [testler/uyum/OKU.md](../testler/uyum/OKU.md)'dedir. Makineniz
+hepsinden geçince [`makineler.mjs`](makineler.mjs)'ye bir satır ekleyin; o da bu tabloya girsin.

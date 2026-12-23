@@ -30,13 +30,14 @@ export function sınamalar() {
   });
 }
 
-// Görüntüleri yazar; her sınamaya dosyasının yolunu ve baytlarını ekler.
+// Görüntüleri yazar; her sınamaya dosyasının yolunu, baytlarını ve elle yazılmış bir komut öbeği
+// olup olmadığını ekler.
 export function görüntüleriYaz() {
   mkdirSync(DİZİN, { recursive: true });
   return sınamalar().map((s) => {
     const { veri } = program(s.ad), yol = join(DİZİN, `${sade(s.ad)}.img`);
     writeFileSync(yol, veri);
-    return { ...s, veri, yol };
+    return { ...s, veri, yol, öbek: s.ad in ÖBEKLER };
   });
 }
 

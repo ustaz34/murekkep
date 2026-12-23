@@ -237,52 +237,48 @@ ciz_dinle() {
   [[ $yeni == "$gorunen" ]] || printf '\e[0m\e[2J'
   [[ $yeni$resim == "$gorunen$cizilen" ]] || ciz
   gorunen=$yeni cizilen=$resim
-  dinle 0.02
+  dinle
   ((kesildi || kapat)) && n=0           # ilerle hemen bitsin, aşağısı gereğini yapsın
 }
 
 # Uçbirim tuşun kalktığını bildirmez; bir kare sonra kalkmış sayılır.
 bas() { olaylar+=($((1 << 24 | $1)) 0 $((2 << 24 | $1))); }
 
-# $1 saniye bekleyip basılan tuşlara bakar.
+# Basılan tuşlara bakar. (Bash'in kendi "read"i uçbirimin ayarlarını bozduğu için baytlar od'dan gelir.)
 dinle() {
-  local t s bekle=$1 kod d x y
-  while IFS= read -rsn1 -d '' -t "$bekle" t; do
-    bekle=0.001
-    if [[ $t == $'\e' ]]; then
-      IFS= read -rsn1 -d '' -t 0.001 s
-      [[ $s == '[' ]] || { bas 27; continue; }
-      t=
-      while IFS= read -rsn1 -d '' -t 0.01 s; do t+=$s; [[ $s == [A-Za-z~] ]] && break; done
-      case $t in
-        D) bas 1 ;; C) bas 2 ;; A) bas 3 ;; B) bas 4 ;; 15~) bas 5 ;; 3~) bas 127 ;;
-        6~) ((kat++)) ;;
-        5~) ((kat -= kat > 0)) ;;
-        '<'*)                           # fare: düğme; sütun; satır, sonra bastıysa M, kalktıysa m
-          IFS=';' read -r d x y <<<"${t:1:-1}"
-          ((x = ((x - 1 - sol) * 2 + 1) * 360 / en, x = x < 0 ? 0 : x > 359 ? 359 : x,
-            y = ((y - 1) * 4 + 2 + tepe) * 360 / en, y = y < 0 ? 0 : y > 511 ? 511 : y, kod = 3 + (d >> 5 & 1)))
-          [[ $t == *m ]] && kod=5
-          ((d < 64)) && olaylar+=($((kod << 24 | x << 12 | y))) ;;
-      esac
-      continue
-    fi
-    printf -v kod %d "'$t"
-    ((kod &= 255))
-    if ((kod >= 192)); then             # UTF-8: iki baytlıysa çöz, Windows-1254'teki yerini bul
-      IFS= read -rsn1 -d '' -t 0.01 s
-      printf -v x %d "'$s"
-      ((kod = kod < 224 ? (kod & 31) << 6 | x & 63 : 999))
+  local b=($(dd bs=1024 count=1 2>/dev/null | od -v -An -tu1)) i
+  for ((i = 0; i < ${#b[@]}; i++)); do tus; done
+}
+
+# dinle'nin b dizisinde i'den başlayan tuşu işler; i'yi tuşun son baytına getirir.
+tus() {
+  local k=${b[i]} p=(0) kod x y
+  case $k in
+    17) kapat=1 ;; 4) kesildi=1 ;; 127) bas 8 ;; 13) bas 10 ;; 8 | 9 | 10) bas $k ;;
+    27)
+      ((b[i + 1] == 91)) || { bas 27; return; }
+      for ((i += 2; (k = b[i]) && k < 64; i++)); do                     # ESC [ sayı ; sayı … harf
+        ((k == 59)) && p+=(0)
+        ((k > 47 && k < 58 && (p[-1] = p[-1] * 10 + k - 48)))
+      done
+      case $k:${p[*]} in
+        68:0) bas 1 ;; 67:0) bas 2 ;; 65:0) bas 3 ;; 66:0) bas 4 ;;     # D C A B: oklar
+        126:15) bas 5 ;; 126:3) bas 127 ;;
+        126:6) ((kat++)) ;;
+        126:5) ((kat -= kat > 0)) ;;
+        77:*\ *\ * | 109:*\ *\ *)     # fare: düğme; sütun; satır, sonra bastıysa M, kalktıysa m
+          ((x = ((p[1] - 1 - sol) * 2 + 1) * 360 / en, x = x < 0 ? 0 : x > 359 ? 359 : x,
+            y = ((p[2] - 1) * 4 + 2 + tepe) * 360 / en, y = y < 0 ? 0 : y > 511 ? 511 : y,
+            kod = k == 109 ? 5 : 3 + (p[0] >> 5 & 1)))
+          ((p[0] < 64)) && olaylar+=($((kod << 24 | x << 12 | y))) ;;
+      esac ;;
+    19[2-9] | 2??)                      # UTF-8: iki baytlıysa çözülür, Windows-1254'teki yeri bulunur
+      ((kod = k < 224 ? (k & 31) << 6 | b[i + 1] & 63 : 999))
+      while (((b[i + 1] & 192) == 128)); do ((i++)); done
       case $kod in 286) kod=208 ;; 304) kod=221 ;; 350) kod=222 ;; 287) kod=240 ;; 305) kod=253 ;; 351) kod=254 ;; esac
-      ((kod < 256)) && bas $kod
-    else
-      case $kod in
-        17) kapat=1 ;; 4) kesildi=1 ;; 127) bas 8 ;; 13) bas 10 ;; 8 | 9 | 10) bas $kod ;;
-        [1-9] | 1? | 2[0-6]) olaylar+=($((7 << 24 | kod + 96))) ;;
-        *) ((kod < 128 && kod > 27)) && bas $kod ;;
-      esac
-    fi
-  done
+      bas $((kod < 256 ? kod : 63)) ;;
+    *) if ((k > 26 && k < 128)); then bas $k; elif ((k && k < 27)); then olaylar+=($((7 << 24 | k + 96))); fi ;;
+  esac
 }
 
 # ---------------------------------------------------------------- başlangıç
@@ -324,12 +320,12 @@ case $#:$1:$2 in
     [[ -r $dolap ]] && saklanan=($(od -An -v -tu1 "$dolap"))
     eski=$(stty -g)
     trap 'printf "\e[0m\e[?1002;1006l\e[?25h\e[?1049l"; stty "$eski"' EXIT
-    stty raw -echo
+    stty raw -echo min 0 time 0
     printf '\e[?1049h\e[?25l\e[?1002;1006hKâğıttaki kaynak derleniyor…'
     while ((!durdu && !kapat)); do
       ilerle 20000
-      dinle 0.001
-      ((kesildi)) && kesildi=0 && kes 1
+      ((kesildi)) || dinle
+      if ((kesildi)); then kesildi=0; kes 1; fi
     done ;;
   *) echo 'kullanım: bash makine.sh görüntü.img [--kare N --cikti ekran.pbm]' >&2; exit 1 ;;
 esac
