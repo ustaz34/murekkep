@@ -308,14 +308,19 @@ def _arka_aç(arka, a0, a1, K, w, h):
     return cv2.warpAffine(arka, M, (w * K, (a1 - a0) * K), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
 
 
-def ekran_ayarı_çek(tohum):
-    """'ekran' ön ayarı: tohumdan bir ekran çekimi."""
+def ekran_ayarı_çek(tohum, yaprak=None):
+    """'ekran' ön ayarı: tohumdan bir ekran çekimi. Yaprak, seçilen ekrana sığdığı kadar büyütülür
+    (en az 2, en çok 8 kat); verilmezse ekranda gösterilen boydaki (6 x 8) yaprak varsayılır."""
     r = üreteç(tohum, "ön ayar", "ekran")
-    # yaprağın 453 gözesi + boşluk ekran boyuna sığmalı
-    seçenek = [("monitor_1080", 2, 3), ("monitor_1440", 2, 1), ("monitor_1440", 3, 3), ("monitor_4k", 3, 1), ("monitor_4k", 4, 2),
-               ("dizustu", 2, 2), ("dizustu_ince", 3, 2), ("telefon", 3, 3)]
-    w = np.array([s[2] for s in seçenek], float)
-    e, k, _ = seçenek[int(r.choice(len(seçenek), p=w / w.sum()))]
+    S, T = (yaprak.S, yaprak.T) if yaprak is not None else (173, 229)
+    ağırlık = {"monitor_1080": 3, "monitor_1440": 3, "monitor_4k": 2, "dizustu": 2, "dizustu_ince": 2, "telefon": 4}
+    kat = {ad: min(E["en"] // (S + 8), E["boy"] // (T + 8), 8) for ad, E in EKRANLAR.items()}
+    ad = [k for k in EKRANLAR if kat[k] >= 2]
+    if not ad:
+        raise ValueError(f"{S} x {T} gözelik yaprak hiçbir ekrana iki kat büyütülerek sığmıyor")
+    w = np.array([ağırlık[k] for k in ad], float)
+    e = ad[int(r.choice(len(ad), p=w / w.sum()))]
+    k = int(r.integers(2, kat[e] + 1))
     cam = EKRANLAR[e]["cam"]
     a = EkranAyarı(ekran=e, ölçek=k, biçim="goze" if r.random() < 0.75 else "damla", yaprak=int(r.integers(0, 4)))
     a.telefon = str(r.choice(["12mp", "12mp", "12mp_buyuk", "24mp", "8mp", "4k"]))

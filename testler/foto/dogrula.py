@@ -10,8 +10,11 @@ gri kareler basılmış bir hedef, aynı ışık-mercek-algılayıcı-işlemci z
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import cv2
 import numpy as np
@@ -224,31 +227,39 @@ def yakınsama(b, tohum=3):
 def ana():
     ç = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ç.add_argument("--telefon", default="8mp,12mp,12mp_buyuk,24mp")
+    ç.add_argument("--yalniz", default="keskinlik,gurultu,yer,yakinsama", help="virgülle ayrılmış ölçümler")
     ç.add_argument("--json")
     s = ç.parse_args()
     cv2.setNumThreads(2)
     from ornek_sayfa import a4
     en, boy, damlalar, yapraklar = a4(1)
     b = baski.kur(en, boy, damlalar, None, "ornek")
-    çıktı = {"keskinlik": {}, "gürültü": {}}
-    print("KESKİNLİK (JPEG'den, 4:1 eğik kenar; MTF50 çevrim/piksel)")
-    for t in s.telefon.split(","):
-        k = çıktı["keskinlik"][t] = keskinlik(b, t)
-        for ad, v in k.items():
-            print(f"  {t:11s} {ad:6s} MTF50 {v['mtf50']:.3f}  ({v['lw_ph']} LW/PH)  taşma %{v['taşma_yüzde']:.1f}  10-90 yükselme {v['yükselme_px']:.2f} px", flush=True)
-    for ad, a, b2 in YAYIMLANMIŞ_MTF:
-        print(f"  yayımlanmış: {ad}: {a:.3f}-{b2:.3f}")
-    print("GÜRÜLTÜ (tek kare; %18 gri)")
-    for t in [q for q in s.telefon.split(",") if q in ("12mp", "12mp_buyuk")]:
-        for iso, v in gürültü(b, t).items():
-            çıktı["gürültü"].setdefault(t, {})[iso] = v
-            print(f"  {t:11s} ISO {iso:5d}  ham İ/G {v['ham_18_dB']:.1f} dB  JPEG düzeyi {v['jpeg_düzey']}  σ {v['jpeg_σ']}", flush=True)
-    çıktı["yer"] = yer_doğruluğu(b)
-    print("YER DOĞRULUĞU (piksel)")
-    for v in çıktı["yer"]:
-        print("  ", v)
-    çıktı["yakınsama"] = yakınsama(b)
-    print("YAKINSAMA (2x2 ile 4x4 örnek arasındaki fark, kâğıt beyazına oranla)\n  ", çıktı["yakınsama"])
+    çıktı, iş = {}, s.yalniz.split(",")
+    if "keskinlik" in iş:
+        çıktı["keskinlik"] = {}
+        print("KESKİNLİK (JPEG'den, 4:1 eğik kenar; MTF50 çevrim/piksel)")
+        for t in s.telefon.split(","):
+            k = çıktı["keskinlik"][t] = keskinlik(b, t)
+            for ad, v in k.items():
+                print(f"  {t:11s} {ad:6s} MTF50 {v['mtf50']:.3f}  ({v['lw_ph']} LW/PH)  taşma %{v['taşma_yüzde']:.1f}  10-90 yükselme {v['yükselme_px']:.2f} px", flush=True)
+        for ad, a, b2 in YAYIMLANMIŞ_MTF:
+            print(f"  yayımlanmış: {ad}: {a:.3f}-{b2:.3f}")
+        print(f"  yayımlanmış taşma: %{YAYIMLANMIŞ_TAŞMA[0]}-{YAYIMLANMIŞ_TAŞMA[1]}")
+    if "gurultu" in iş:
+        çıktı["gürültü"] = {}
+        print("GÜRÜLTÜ (tek kare; %18 gri)")
+        for t in [q for q in s.telefon.split(",") if q in ("12mp", "12mp_buyuk")]:
+            for iso, v in gürültü(b, t).items():
+                çıktı["gürültü"].setdefault(t, {})[iso] = v
+                print(f"  {t:11s} ISO {iso:5d}  ham İ/G {v['ham_18_dB']:.1f} dB  JPEG düzeyi {v['jpeg_düzey']}  σ {v['jpeg_σ']}", flush=True)
+    if "yer" in iş:
+        çıktı["yer"] = yer_doğruluğu(b)
+        print("YER DOĞRULUĞU (piksel)")
+        for v in çıktı["yer"]:
+            print("  ", v, flush=True)
+    if "yakinsama" in iş:
+        çıktı["yakınsama"] = yakınsama(b)
+        print("YAKINSAMA (2x2 ile 4x4 örnek arasındaki fark, kâğıt beyazına oranla)\n  ", çıktı["yakınsama"])
     if s.json:
         Path(s.json).write_text(json.dumps(çıktı, ensure_ascii=False, indent=1), encoding="utf-8")
 

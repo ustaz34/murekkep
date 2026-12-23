@@ -30,13 +30,11 @@ Python 3.11 ve üstü:
     benzet.py baski.json v.png --telefon 1080p
     benzet.py baski.json s.jpg --ayar isik.yukseklik=18 --ayar kagit=krem --ayar zemin=keten
 
-    # tanıtım görüntüsü (benzetim olduğu belirtilerek kullanılmalı)
-    benzet.py baski.json vitrin.jpg --vitrin kahve
-
-    benzet.py --liste        # bütün ön ayarlar, hasarlar, telefonlar ve ayarlar
-    ornek_sayfa.py ornek.json --tohum 1       # deneme için geçerli bir A4 sayfa
-    sinama.py                # sınamalar
-    dogrula.py               # benzeticinin kendisini ölçer
+    benzet.py --liste                         # bütün ön ayarlar, hasarlar, telefonlar ve ayarlar
+    ornek_sayfa.py ornek.json --tohum 1       # deneme için, asıl kâğıtla aynı ölçüde geçerli bir A4 sayfa
+    ornek_sayfa.py tek.json --tek --m 6 --n 8 --onarim 48     # ekranda gösterilen boyda tek yaprak
+    sinama.py                                 # sınamalar
+    dogrula.py                                # benzeticinin kendisini ölçer
 
 Aynı girdi, tohum ve ayarlar aynı fotoğrafı verir. Çıktının uzantısı `.jpg`, `.png`, `.ppm` ya da
 `.pgm` olabilir; hepsi JPEG sıkıştırmasından geçmiş görüntüdür. Bağımlılıksız bir okuyucu için
@@ -58,10 +56,23 @@ küçük uçlu: `"MBSK"`, `u32` en, boy, damla sayısı, sonra damla başına ü
 | `olagan` | özenen birinin masada çektiği fotoğraf: hafif kıvrım, gölge, 4–18° eğim |
 | `zor` | 14–30° eğim, sert ışık, kıvrılmış kâğıt, bir hasar |
 | `acimasiz` | 22–38° eğim, karanlık, titrek, buruşuk, birkaç hasar; çoğu yaprak kuramsal olarak da okunmaz |
-| `ekran` | bir monitörde ya da telefonda gösterilen tek yaprak (2–4 kat) |
+| `ekran` | bir monitörde ya da telefonda gösterilen tek yaprak (ekrana sığdığı kadar, 2–8 kat) |
 
 Hasarlar: `kahve`, `kalem`, `fosfor`, `kat`, `yirtik` (köşe), `ceyrek`, `toz`, `burusuk`, `parmak`.
 Güç iki noktayla verilir: `kahve:1.8`.
+
+### Vitrin
+
+Tanıtım için kurulmuş üç sahne. Baskı, kâğıt, mercek ve algılayıcı modelleri aynıdır; masaya eşya,
+pencereden giren güneş ve bir dalın gölgesi eklenir. Çıkan görüntü fotoğraf değildir, benzetim olduğu
+belirtilerek kullanılmalıdır.
+
+    benzet.py baski.json kahve.jpg --vitrin kahve            # kupa, halkası kâğıtta, dolma kalem
+    benzet.py baski.json yirtik.jpg --vitrin yirtik          # sağ üst çeyreği yırtılmış kâğıt
+    benzet.py baski.json telefon.jpg --vitrin telefon --telefon-ekrani ekran.png
+
+`--vitrin-en` genişliği verir (2016; oran 4:3). 650'nin altında kaba ama hızlı bir taslak çizilir; tam
+boy bir görüntü birkaç dakika sürer. `--telefon-ekrani` telefonun ekranına konacak resimdir.
 
 ### Döküm
 
@@ -70,19 +81,22 @@ eksenlerindedir: sol üst pikselin sol üst köşesi (0, 0), ortası (0,5; 0,5).
 
     {"dosya": "zor_0007.jpg", "on_ayar": "zor", "tohum": 7, "en": 3024, "boy": 4032,
      "kagit_koseleri": [[x, y], ...],
-     "yapraklar": [{"no": 0, "m": 12, "n": 16,
+     "yapraklar": [{"no": 0, "m": 15, "n": 21,
                     "koseler": [[x, y] × 4],        sol üst, sağ üst, sağ alt, sol alt
                     "gozler": [[x, y] × 4], "goz_gorunur": [true, ...],
                     "pullar": (n+1) × (m+1) × [x, y],   köşelerde [null, null]
-                    "pul_gorunur": 217, "gorunen": 1.0, "goze_px": [2.6, 3.1]}, ...],
-     "kahin": [{"no": 0, "ham": {...}, "denk": {"bit_hatasi": 0.0004, "en_kotu_obek": 3,
-                                              "kunye_hatasi": 0, "okunur": true}}, ...],
+                    "pul_gorunur": 348, "gorunen": 1.0, "goze_px": [2.4, 2.7]}, ...],
+     "kahin": [{"no": 0, "ham": {...}, "denk": {...},
+                "tam": {"bit_hatasi": 0.0004, "en_kotu_obek": 3, "kunye_hatasi": 0, "okunur": true}}, ...],
      "ayar": {...}}
 
-**Kâhin**, bütün geometriyi bilen kusursuz bir okuyucudur: her gözenin gerçek yerindeki parlaklığa
-bakar. `ham` yerel eşikle, `denk` 5 × 5 komşuluklu doğrusal denkleştiriciyle okur ve öbeklerdeki
-bayt hatasını onarım sınırıyla karşılaştırır. Kâhinin de okuyamadığı yaprağı okuyamamak ayıp
-değildir; kâhin okuyup okuyucu okuyamıyorsa kusur okuyucudadır.
+**Kâhin**, bütün geometriyi bilen bir okuyucudur: her gözenin gerçek yerindeki parlaklığa bakar.
+`ham` yalnızca yerel eşikle okur. `denk` 5 × 5 gözelik doğrusal bir denkleştirici kullanır. `tam`,
+gözenin yarım göze aralıklı çevresini, bunların ikili çarpımlarını ve komşu gözelere verilen ilk
+kararları birlikte değerlendirir; fotoğrafta kalan bilginin sınırına yakındır. Süzgeçlerin ağırlıkları
+gerçek bitlerden bulunur, bu yüzden kâhin bir okuyucu değil ölçüttür. Her biri, öbeklerdeki bayt
+hatasını onarım sınırıyla karşılaştırır (`okunur`). `tam`ın da okuyamadığı yaprağı okuyamamak ayıp
+değildir; o okuyup okuyucu okuyamıyorsa kusur okuyucudadır.
 
 ## Nasıl çalışır
 
@@ -109,9 +123,34 @@ seyrek hesaplanıp ara değerle açılır.
 
 ## Ne kadar gerçek?
 
-`dogrula.py`, bir ölçüm hedefini aynı zincirden geçirip JPEG'i ölçer.
+`dogrula.py`, bir ölçüm hedefini aynı zincirden geçirip çıkan JPEG'i ölçer.
 
-@@ÖLÇÜMLER@@
+**Keskinlik** (4:1 karşıtlıkta eğik kenar, kusursuz netlik):
+
+| telefon | orta, MTF50 | köşe, MTF50 | kenar taşması | %10–90 yükselme |
+|---|---|---|---|---|
+| `8mp` | 0,307 çevrim/piksel (1503 LW/PH) | 0,236 | %3,8 | 1,5 piksel |
+| `12mp` | 0,308 (1864) | 0,249 | %4,0 | 1,5 |
+| `12mp_buyuk` | 0,334 (2017) | 0,273 | %4,9 | 1,4 |
+| `24mp` | 0,246 (2105) | 0,195 | %2,4 | 2,0 |
+| *yayımlanmış* | *0,187–0,369 (944–1764)* | | *%3–15, kimi kamerada %23* | |
+
+LW/PH olarak ortadaki değerler yayımlanmış aralığın üst ucunun biraz üstünde, köşedekiler içindedir.
+Gerçek çekimde netsizlik ve titreme bunun üstüne biner.
+
+**Gürültü** (tek kare, %18 gri; soldaki sayı ham işaretin gürültüye oranı, sağdaki JPEG'deki sapma):
+
+| | ISO 50 | ISO 200 | ISO 800 | ISO 3200 |
+|---|---|---|---|---|
+| `12mp` | 30 dB, 1,4/255 | 24 dB, 2,5 | 18 dB, 6,3 | 11 dB, 17 |
+| `12mp_buyuk` | 36 dB, 0,8 | 31 dB, 1,3 | 25 dB, 2,2 | 19 dB, 5,3 |
+
+Ham değerler yayımlanmış kuyu ve okuma gürültüsünden hesaplanır; işlenmiş JPEG gürültüsü için
+yayımlanmış bir ölçüm bulamadık, gürültü gidermenin gücü varsayımdır.
+
+**Kendi tutarlılığı.** 2784 pulun fotoğraftaki ağırlık merkezi, dökümde yazan yerden ortalama
+0,001 piksel, kök ortalama kareyle 0,06 piksel uzaktadır. Piksel başına 2 × 2 yerine 4 × 4 örnek
+alınınca algılayıcıya düşen ışık kâğıt beyazının %0,13'ü kadar değişir.
 
 Kaynaklar ve varsayımlar:
 

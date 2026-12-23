@@ -15,9 +15,12 @@ import ctypes
 import dataclasses
 import json
 import multiprocessing
+import os
 import sys
 import time
 from pathlib import Path
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import cv2
 import numpy as np
@@ -95,12 +98,16 @@ def hasar_listesi(yazı, var):
     return liste
 
 
-def ayarla(ad, tohum, s):
-    """Ön ayar + komut satırı seçenekleri. s: argparse sonucu ya da aynı adlı sözlük."""
+def ayarla(ad, tohum, s, b=None):
+    """Ön ayar + komut satırı seçenekleri. s: argparse sonucu ya da aynı adlı sözlük; b: baskı
+    (ekran çekiminde yaprağın kaç kat büyütülebileceği onun boyuna bağlıdır)."""
     ad = sadeleştir(ad)
     if ad not in ÖN_AYARLAR:
         raise SystemExit(f"bilinmeyen ön ayar: {ad} (seçenekler: {', '.join(ÖN_AYARLAR)})")
-    a = ekran.ekran_ayarı_çek(tohum) if ad == "ekran" else onayar.ayar_çek(ad, tohum)
+    if ad == "ekran":
+        a = ekran.ekran_ayarı_çek(tohum, b.yapraklar[0] if b and b.yapraklar else None)
+    else:
+        a = onayar.ayar_çek(ad, tohum)
     if s.get("telefon"):
         if s["telefon"] not in TELEFONLAR:
             raise SystemExit(f"bilinmeyen telefon: {s['telefon']} (seçenekler: {', '.join(TELEFONLAR)})")
@@ -125,7 +132,7 @@ def ayarla(ad, tohum, s):
 def çek_ve_yaz(b, ad, tohum, yol, s):
     """Bir fotoğraf çeker, dosyaya yazar, döküm kaydını döndürür."""
     t = time.time()
-    a = ayarla(ad, tohum, s)
+    a = ayarla(ad, tohum, s, b)
     f = (ekran.ekran_çek if ad == "ekran" else çek)(b, a, tohum, kâhin=not s.get("kahinsiz"))
     yaz(yol, f.rgb, a.isp.kalite, a.isp.renk_altı)
     kayıt = {"dosya": Path(yol).name, "on_ayar": ad, "tohum": tohum, **f.bilgi, "ayar": a.sözlük()}
@@ -163,7 +170,7 @@ def _sade_anahtar(d):
 
 def özet(k):
     """Ekrana yazılan tek satırlık özet."""
-    yaprak = " ".join(f"{q['no']}:{q['denk']['bit_hatasi']:.3f}{'+' if q['denk']['okunur'] else '-'}" for q in k.get("kahin", []))
+    yaprak = " ".join(f"{q['no']}:{q['tam']['bit_hatasi']:.4f}{'+' if q['tam']['okunur'] else '-'}" for q in k.get("kahin", []))
     hasar = ",".join(h["hasar"] for h in k["hasarlar"]) or "yok"
     return f"{k['dosya']}  {k['en']}x{k['boy']}  göze {min(y['goze_px'][0] for y in k['yapraklar']) if k['yapraklar'] else 0} px  hasar {hasar}  kâhin {yaprak or 'yok'}"
 
