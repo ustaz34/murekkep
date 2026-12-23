@@ -25,3 +25,18 @@ test('dört yaprak kâğıda sığıyor, kenarlarda pay kalıyor', () => {
 test('tarif bütün komutları, numaralarıyla sayıyor', () => {
   KOMUTLAR.forEach((ad, no) => assert.match(tarif, new RegExp(`^ {4} ?${no} ${ad}\\b`, 'm'), `${no} ${ad}`));
 });
+
+// Sayıyı okunduğu gibi yazar: 1008100 → "bir milyon sekiz bin yüz"
+export function yazıyla(n) {
+  const birler = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'];
+  const onlar = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
+  const üçlü = (k) => [k > 199 ? birler[k / 100 | 0] : '', k > 99 ? 'yüz' : '', onlar[k / 10 % 10 | 0], birler[k % 10]];
+  const m = n / 1e6 | 0, b = (n / 1000 | 0) % 1000;
+  return [...(m ? [...üçlü(m), 'milyon'] : []), ...(b > 1 ? üçlü(b) : []), b ? 'bin' : '', ...üçlü(n % 1000)].filter(Boolean).join(' ');
+}
+
+test('önsözdeki göze sayısı kâğıttakiyle aynı', () => {
+  assert.equal(yazıyla(1234), 'bin iki yüz otuz dört');
+  const göze = 4 * (28 * sabit('PUL_ENİ') + 5) * (28 * sabit('PUL_BOYU') + 5);
+  assert.ok(oku('kaynak/onsoz.txt').includes(`Üstümde ${yazıyla(göze)} göze var`), `önsözde "${yazıyla(göze)}" yazmalı`);
+});

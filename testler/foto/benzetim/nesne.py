@@ -228,7 +228,7 @@ class NesneGölgesi:
 class Ortam:
     """Eşyaların yansıttığı oda: ışığın geldiği yanda bir pencere, tavan, duvarlar."""
 
-    def __init__(self, ışık, pencere=5.0, en=38.0, alt=8.0, üst=52.0, bölme=(3, 2)):
+    def __init__(self, ışık, pencere=5.0, en=38.0, alt=8.0, üst=54.0, bölme=(3, 2)):
         self.renk_ışık = karaisim_rengi(ışık.dolgu_kelvin)
         dolgu = ışık.dolgu * self.renk_ışık
         W, H = 720, 180                                            # yarım küre: 0,5° / piksel
@@ -545,7 +545,9 @@ def telefon_nesnesi(konum, yön=0.0, görüntü=None, yükseklik=0.0, parlaklık
     ekran = cv2.GaussianBlur(srgb_çöz(tuval.astype(F) / 255), (0, 0), 1.3)
 
     def boya(q, n):
-        üstte = (n[:, 2] > 0.8) & (q[:, 2] > kalın - 0.6)
+        x, y = np.abs(q[:, 0]) - (en / 2 - 11.0), np.abs(q[:, 1]) - (boy / 2 - 11.0)
+        kıyı = np.hypot(np.maximum(x, 0), np.maximum(y, 0)) + np.minimum(np.maximum(x, y), 0) - 11.0
+        üstte = (kıyı < -1.0) & (q[:, 2] > kalın - 0.8)              # düz cam; pah ve yanlar metal
         x, y = np.abs(q[:, 0]) - (ew / 2 - 7.5), np.abs(q[:, 1]) - (eh / 2 - 7.5)
         d = np.hypot(np.maximum(x, 0), np.maximum(y, 0)) + np.minimum(np.maximum(x, y), 0) - 7.5
         cam = np.hypot(q[:, 0], q[:, 1] - (eh / 2 - 6.5)) > 1.9            # ön kamera deliği
@@ -553,7 +555,7 @@ def telefon_nesnesi(konum, yön=0.0, görüntü=None, yükseklik=0.0, parlaklık
         r = örnekle(ekran, (q[:, 0] / ew + 0.5) * px - 0.5, (0.5 - q[:, 1] / eh) * tuval.shape[0] - 0.5)
         metal = (~üstte)[:, None]
         return dict(renk=np.where(metal, F(0.03), F(0.004)).astype(F) * np.ones((len(q), 3), F),
-                    f0=np.where(metal, np.array([0.46, 0.47, 0.50], F), F(0.04)), alfa=np.where(metal[:, 0], 0.22, 0.02),
+                    f0=np.where(metal, np.array([0.40, 0.41, 0.44], F), F(0.04)), alfa=np.where(metal[:, 0], 0.34, 0.02),
                     ışıma=(r * m * F(parlaklık)).astype(F))
 
     return Nesne([(Levha(en, boy, kalın, 11.0), boya)], (*konum, yükseklik), döndür_z(yön), "telefon")
