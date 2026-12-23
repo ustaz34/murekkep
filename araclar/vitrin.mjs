@@ -12,13 +12,7 @@ const dizin = join(KÖK, 'belgeler/resim');
 const sistem = sistemiDerle({ sessiz: true });
 const beyin = join(KÖK, 'veri/sair/sair.bin');
 
-// Kapağı geçip içindekilerin i. bölümünü açar (1'den başlar; 0: içindekilerde kalır).
-function aç(i, dolap = {}) {
-  const b = new Başsız(sistem, { saklanan: dolapYap(dolap), gün: 20820 });
-  b.senaryo('bekle 130; tuş giriş; bekle 150');
-  if (i) { for (let k = 1; k < i; k++) b.senaryo('tuş aşağı'); b.senaryo('tuş giriş; bekle 60'); }
-  return b;
-}
+const aç = (i, dolap = {}) => new Başsız(sistem, { saklanan: dolapYap(dolap), gün: 20820 }).bölümeGit(i);
 
 // Parmağı verilen noktalardan geçirir.
 function çiz(b, noktalar) {

@@ -218,6 +218,15 @@ export class Başsız {
   tuş(h, tür = 1) { this.olaylar.push(tür << 24 | (typeof h === 'number' ? h : ÖZEL[h] ?? harfKodu(h))); }
   çek(yol, ölçek = 2) { const { gri, en, boy } = ekranGri(this.makine.bayt, this.adres, ölçek); writeFileSync(yol, png(gri, en, boy)); }
 
+  // Kapağı geçip içindekilerin i. bölümünü açar (1'den başlar; 0: içindekilerde kalır).
+  bölümeGit(i = 0) {
+    while (!this.makine.sözcük[2]) this.kareYürüt();      // kâğıttan açılıyorsa önce tohum işini bitirsin
+    this.senaryo('bekle 130; tuş giriş; bekle 150');
+    for (let k = 1; k < i; k++) this.senaryo('tuş aşağı');
+    if (i) this.senaryo('tuş giriş; bekle 60');
+    return this;
+  }
+
   // Senaryo: "bekle 10; dokun 100 200; tuş sağ; yaz merhaba; çek a.png 3; ölç 60; ses a.wav başla|bitir"
   senaryo(metin) {
     for (const komut of metin.split(/[;\n]/).map((s) => s.trim()).filter(Boolean)) {
