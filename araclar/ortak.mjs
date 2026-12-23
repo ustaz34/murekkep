@@ -131,7 +131,7 @@ export class Başsız {
   constructor(derlenmişYaDaVeri, seçenek = {}) {
     this.olaylar = []; this.günlük = []; this.ms = 0; this.kare = 0; this.adres = 0;
     this.sesler = []; this.sesKaydı = false; this.kuyruk = 0; this.saklanan = seçenek.saklanan ?? null;
-    this.damlalar = []; this.kâğıtlar = []; this.komutlar = [];
+    this.damlalar = []; this.kâğıtlar = []; this.komutlar = []; this.taranacak = [];
     this.kareMs = seçenek.kareMs ?? 1000 / 60; this.sesliGünlük = !!seçenek.sesliGünlük;
     const aygıtlar = {
       ekran: (a) => { this.adres = a; },
@@ -144,6 +144,7 @@ export class Başsız {
       damla: (x, y, ç) => { if (ç === 0) { this.kâğıtlar.push({ en: x, boy: y, damlalar: this.damlalar }); this.damlalar = []; } else this.damlalar.push([x, y, ç]); },
       sakla: (a, n) => { this.saklanan = this.makine.bayt.slice(a, a + n); return 1; },
       getir: (a, n) => { if (!this.saklanan) return 0; const k = Math.min(n, this.saklanan.length); this.makine.bayt.set(this.saklanan.subarray(0, k), a); return k; },
+      tara: (yer, n) => { this.taramaYeri = [yer, n]; },
       klavye: (n) => n ? seçenek.klavyeBoyu ?? 512 : 512,
       günlük: (h) => { this.günlük.push(h); if (this.sesliGünlük) process.stderr.write(metne([h])); },
       ...seçenek.aygıtlar,
@@ -159,11 +160,18 @@ export class Başsız {
     if (m.durum === EKRAN) { this.ms += this.kareMs; this.kuyruk = Math.max(0, this.kuyruk - 22050 * this.kareMs / 1000); m.yanıtla(Math.floor(this.ms)); }
     let durum;
     const adım = this.örnekler ? 499 : 5e6;
-    while ((durum = m.yürüt(adım)) === BÜTÇE) if (this.örnekler) this.örnekler.set(m.pc, (this.örnekler.get(m.pc) ?? 0) + 1); else if (m.sayaç - ilk > sınır) throw new Error(`bir kare ${sınır} komutu aştı (sonsuz döngü?)`);
+    while ((durum = m.yürüt(adım)) === BÜTÇE || durum === TARA) if (durum === TARA) this.#okut(); else if (this.örnekler) this.örnekler.set(m.pc, (this.örnekler.get(m.pc) ?? 0) + 1); else if (m.sayaç - ilk > sınır) throw new Error(`bir kare ${sınır} komutu aştı (sonsuz döngü?)`);
     if (durum === DURDU) throw Object.assign(new Error('makine durdu. günlük: ' + metne(this.günlük).slice(-500)), { durdu: true });
     this.kare++;
     const n = m.sayaç - ilk; this.komutlar.push(n);
     return n;
+  }
+
+  // Makine ek yaprak istedi: sıradaki "taranacak" verilir, yoksa vazgeçilmiş sayılır.
+  #okut() {
+    const [yer, n] = this.taramaYeri, veri = (this.taranacak.shift() ?? new Uint8Array(0)).subarray(0, n);
+    this.makine.bayt.set(veri, yer);
+    this.makine.yanıtla(veri.length);
   }
 
   // Hangi iş ne kadar çalışıyor? (her 499 komutta bir alınan örneklerden)

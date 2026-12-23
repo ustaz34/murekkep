@@ -12,7 +12,7 @@ import numpy as np
 
 from . import algilayici
 from .algilayici import ISPAyarı
-from .araclar import F, bulut, karaisim_rengi, sarmalı_bulanık, üreteç
+from .araclar import F, bulut, karaisim_rengi, sarmalı_bulanık, üreteç, ızgara_aç
 from .kahin import ölç
 from .kamera import TELEFONLAR, Kamera, titreme_çekirdeği
 from .sahne import Fotoğraf, _çevir, değişken_bulanıklaştır
@@ -210,9 +210,7 @@ def ekran_çek(baskı, ayar, tohum=0, K=3, kâhin=True):
     renk_b, renk_o = karaisim_rengi(ayar.beyaz_kelvin), karaisim_rengi(ayar.ortam_kelvin)
 
     def aç(harita, r0, r1, k):
-        s = adım * k
-        M = np.array([[1 / s, 0, 0.5 / s + 2 - 0.5], [0, 1 / s, (r0 * k + 0.5) / s + 2 - 0.5]])
-        return cv2.warpAffine(harita.astype(F), M, (w * k, (r1 - r0) * k), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
+        return ızgara_aç(harita.astype(F), adım * k, 2, r0 * k, r1 * k, w * k)
 
     # alt örnek ayak izine göre karoyu ön süz
     ayak = float(np.median(np.abs(np.diff(sx, axis=1)))) / adım / K
@@ -221,7 +219,7 @@ def ekran_çek(baskı, ayar, tohum=0, K=3, kâhin=True):
         karo = np.dstack([sarmalı_bulanık(karo[..., i], σk) for i in range(3)])
     kar = np.pad(karo, ((1, 1), (1, 1), (0, 0)), mode="wrap")
     σ0 = telefon.σ_mercek * (1 + 0.8 * ayar.mercek_kiri)
-    σ_ince = float(np.sqrt(max((σ0 * K) ** 2 - 0.25, 0.09)))      # karonun ön süzgeci düşülür
+    σ_ince = float(np.sqrt(max((σ0 * K) ** 2 - 1 / 6, 0.09)))      # karonun ön süzgeci düşülür
     pad = int(np.ceil(4 * σ0)) + 1
     çıktı = np.empty((h, w, 3), F)
     ce, kö = E["çerçeve"] / a, E["köşe"] / a

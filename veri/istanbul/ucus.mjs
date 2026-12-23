@@ -10,7 +10,7 @@ import { mf, bol, seç, mutlak, sn, ks, karma, zemin, kara, S, H, SICAKLAR } fro
 
 export const VARIŞ = [3234, -749], MEYDAN_YARIÇAPI = 78;
 export const U = {
-  x: 0, y: 0, z: 0, yön: 0, hız: 0, dik: 0, yat: 0, burun: 0, ca: 0, // yer (m), yön (24.8), hızlar (m/s), yatış, burnun eğimi, taşıma katsayısı
+  x: 0, y: 0, z: 0, yön: 0, hız: 0, dik: 0, yat: 0, burun: 0, yük: 0, // yer (m), yön (24.8), hızlar (m/s), yatış, burnun eğimi, kanadın yükü (g)
   hava: 0, yüksek: 0, süre: 0, hâl: 0,                   // havanın dikey hızı, yerden yükseklik, geçen adım, hâl
   sağa: 0, öne: 0,                                       // dümen: -1..1 (16.16); öne: burnu bastır
 };
@@ -47,14 +47,14 @@ export function adım() {                                 // 1/32 saniye ilerlet
   if (ca < -16000) ca = -16000;
   if (ca > 150000) ca = 150000;
   cs = 2228 + mf(mf(ca, ca), 2458);                      // sürükleme = asalak + taşımadan doğan
-  U.ca = ca;
   if (ca > 88000) {                                      // hücum açısı fazla: akış kopar, burun kendiliğinden düşer
     a = ca - 88000; cs += a >> 1; ca -= a + (a >> 1); U.burun -= a >> 2;
   }
   v = U.hız + bol(mf(U.dik, U.dik) << 7, U.hız >> 8);    // |hava hızı|
   k = mf(v, 388);                                        // v / 13²; 13 m/s'de taşıma katsayısı 1 ağırlığı taşır
   a = mf(k, U.hız); b = mf(k, U.dik);
-  U.yön += mf(mf(mf(ca, k), sn(U.yat)), 818000);
+  U.yük = mf(ca, k);
+  U.yön += mf(mf(U.yük, sn(U.yat)), 818000);
   ca = mf(ca, ks(U.yat));
   U.hız -= mf(YERÇEKİMİ, mf(cs, a) + mf(ca, b));
   U.dik += mf(YERÇEKİMİ, mf(ca, a) - mf(cs, b) - 65536);
@@ -78,13 +78,13 @@ export function uzaklık() {                              // Doğancılar'a kuş
   a += bol(b * b, a * 2 + 1);                            // |(a, b)| yaklaşığı: b < a için hata < %2
   return a - bol(bol(b * b, a + 1) * b, a * 8 + 1);
 }
-// İnişin puanı (0..1000): yakınlık, yumuşaklık, düzgünlük
+// İnişin puanı (0..1000). Meydanda: 600 + ortaya yakınlık (234), yumuşaklık (100), düzgünlük (66).
+// Karada: yakınlığa göre en çok 400. Suda: 0.
 export function puan() {
   if (U.hâl < KARADA) return 0;
-  let p = 700 - uzaklık() * seç(U.hâl === MEYDANDA, 2, 1), a = mutlak(U.dik + U.hava) >> 13;
-  if (p < 0) p = 0;
-  p += seç(a < 32, 200 - a * 6, 0); a = mutlak(U.yat) >> 6;
-  return p + seç(a < 100, 100 - a, 0);
+  const d = uzaklık(), a = 100 - (mutlak(U.dik + U.hava) >> 13) * 5, b = 66 - (mutlak(U.yat) >> 6);
+  if (U.hâl === KARADA) return seç(d < 1600, 400 - (d >> 2), 0);
+  return 600 + (MEYDAN_YARIÇAPI - d) * 3 + seç(a > 0, a, 0) + seç(b > 0, b, 0);
 }
 export function kamerayaKoy(zaman) {                     // motorun kamerasını ve kanatları uçuşa göre kur
   const e = bol(U.dik << 8, U.hız >> 8);                 // uçuş yolunun eğimi
@@ -93,5 +93,5 @@ export function kamerayaKoy(zaman) {                     // motorun kamerasını
   H.yat = U.yat - S.yat;
   if (U.hâl === KORKULUKTA) return;
   H.burun += U.burun - H.burun >> 4;
-  H.esneme += 500 + mf(mf(U.hız, 5000), mf(U.hız, 5000)) - H.esneme >> 3;
+  H.esneme += 700 + mf(U.yük, 1900) - H.esneme >> 2;       // kanat yük altında esner
 }

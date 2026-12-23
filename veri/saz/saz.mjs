@@ -61,15 +61,15 @@ function perdeleriKur() {
 
 // ---------------------------------------------------------------- gövde
 
-// Tel, gücünü gövdeye bir basamak gibi bindirir. Gövdenin bu basamağa yanıtı baştan hesaplanır
-// ve mızrabın vuruşuna katılır; çalarken ayrıca süzgeç gerekmez. Yanıt 48 kipin toplamıdır:
-// kipler sekizde bir sekizli arayla dizilir, tohumla hafifçe serpilir. Genlikleri "kipler"
-// metnindeki harflerdir: A 0 dB, sonraki her harf 1,5 dB aşağısı.
-const GÖVDE = 2052, GÖVDE_PAYI = 512;                 // 2052 = 57 öbek
-const Gövde = yer(GÖVDE_PAYI + GÖVDE) + GÖVDE_PAYI;
+// Tel, gücünü çalgının gövdesine bir basamak gibi bindirir. Gövdenin bu basamağa yanıtı (Tekne)
+// baştan hesaplanır ve mızrabın vuruşuna katılır; çalarken ayrıca süzgeç gerekmez. Yanıt 48
+// kipin toplamıdır: kipler sekizde bir sekizli arayla dizilir, tohumla hafifçe serpilir.
+// Genlikleri "kipler" metnindeki harflerdir: A 0 dB, sonraki her harf 1,5 dB aşağısı.
+const TEKNE = 2052, TEKNE_PAYI = 512;                 // 2052 = 57 öbek
+const Tekne = yer(TEKNE_PAYI + TEKNE) + TEKNE_PAYI;
 
-function gövdeKur(kipler, q, tohum) {
-  sıfırla(Gövde, GÖVDE);
+function tekneKur(kipler, q, tohum) {
+  sıfırla(Tekne, TEKNE);
   Tohum = tohum;
   let u = 20 << 16;                                   // 1/4096 tur: 20 birim = 107,7 Hz
   for (let k = 0; k < 48; k++) {
@@ -81,15 +81,15 @@ function gövdeKur(kipler, q, tohum) {
     const t = v * 25735 >> 8;                         // tur → radyan
     const r = 65536 - (t / q | 0), h = kesir(kos(v) * 2, 65536 - (t / q >> 1));
     let a = 0, b = kesir(g, sin(v));
-    for (let n = 1; n < GÖVDE; n++) {
-      B[Gövde + n] += b;
+    for (let n = 1; n < TEKNE; n++) {
+      B[Tekne + n] += b;
       const y = kesir(b, h) - kesir(a, r) | 0;
       a = b; b = y;
     }
     u = kesir(u, 71468);
   }
   for (let n = 0; n < 256; n++) {                     // sonu yumuşakça sıfıra insin
-    const i = Gövde + GÖVDE - 1 - n;
+    const i = Tekne + TEKNE - 1 - n;
     B[i] = (B[i] >> 8) * n;
   }
 }
@@ -148,17 +148,20 @@ function telYürüt(s, i, son, h0, h1, h2) {
     }
   } else {
     for (; i < son; i += 3) {
-      a = B[o + i]; z = kesir(a, h0) + kesir(b, h1) + kesir(c, h2) | 0; B[y + i] = z; B[x + i] += z;
-      c = B[o + 1 + i]; z = kesir(c, h0) + kesir(a, h1) + kesir(b, h2) | 0; B[y + 1 + i] = z; B[x + 1 + i] += z;
-      b = B[o + 2 + i]; z = kesir(b, h0) + kesir(c, h1) + kesir(a, h2) | 0; B[y + 2 + i] = z; B[x + 2 + i] += z;
+      a = B[o + i]; z = kesir(a, h0) + kesir(b, h1) + kesir(c, h2) | 0;
+      B[y + i] = z; B[x + i] += z;
+      c = B[o + 1 + i]; z = kesir(c, h0) + kesir(a, h1) + kesir(b, h2) | 0;
+      B[y + 1 + i] = z; B[x + 1 + i] += z;
+      b = B[o + 2 + i]; z = kesir(b, h0) + kesir(c, h1) + kesir(a, h2) | 0;
+      B[y + 2 + i] = z; B[x + 2 + i] += z;
     }
   }
   B[s + T_CAN] += mutlak(z) - B[s + T_CAN] >> 3;
 }
 
 function telÖbek(s) {
-  if (B[s + T_VUR] < GÖVDE) {                         // mızrabın vuruşunu tele kat
-    const v = Gövde + B[s + T_VUR], w = v - B[s + T_EN];
+  if (B[s + T_VUR] < TEKNE) {                         // mızrabın vuruşunu tele kat
+    const v = Tekne + B[s + T_VUR], w = v - B[s + T_EN];
     const o = B[s + T_BANT] + Bant_yeri - B[s + T_BOY], p = B[s + T_PARLAK], g = B[s + T_GÜÇ];
     let f = B[s + T_SÜZ];
     for (let i = 0; i < ÖBEK; i++) {
@@ -177,7 +180,8 @@ function telÖbek(s) {
       B[s + T_PERDE] += arada(B[s + T_HEDEF] - B[s + T_PERDE], -h, h);
       B[s + T_EVRE] += 20;                            // saniyede altı titreyiş
       B[s + T_TİTREK] += (B[s + T_OYNAK] << 7) - B[s + T_TİTREK] >> 7;          // giderek genişler
-      telAyar(s, B[s + T_PERDE] + (kesir(B[s + T_TİTREK], sin(B[s + T_EVRE])) >> 7) + B[s + T_AYRI]);
+      const tit = kesir(B[s + T_TİTREK], sin(B[s + T_EVRE])) >> 7;
+      telAyar(s, B[s + T_PERDE] + tit + B[s + T_AYRI]);
     }
     let h0 = B[s + T_H0], h1 = B[s + T_H1], h2 = B[s + T_H2];
     const n = B[s + T_SÖN];
@@ -305,31 +309,31 @@ function bölükBoyu(m) {
 const derece = (c) => (c < 58 ? c - 48 : c < 97 ? c - 55 : c - 123);
 
 // Boşlukla ayrılmış bölüklerden birini seçer; hepsi çalınmadan hiçbirini yinelemez.
-const Seçilen = yer(16);
+const Çalınan = yer(16);
 function nağmeSeç(m, havuz) {
   let n = 1;
   for (let i = 0; i < m.length; i++) if (harf(m, i) === 32) n++;
-  let r = rastgele(n), s = B[Seçilen + havuz];
+  let r = rastgele(n), s = B[Çalınan + havuz];
   if (s === (1 << n) - 1) s = 0;
   while (s >> r & 1) r = (r + 1) % n;
-  B[Seçilen + havuz] = s | 1 << r;
+  B[Çalınan + havuz] = s | 1 << r;
   while (r) { if (harf(m, 0) === 32) r--; m = m.slice(1); }
   return m;
 }
 
 // Bir nota üç sözcüktür: derece, uzunluk (4 bir birim), bayraklar.
 const NOTA = 960;
-const Notalar = yer(NOTA);
+const Ezgi = yer(NOTA);
 const KALIŞ = 1, AKICI = 2, GEÇKİLİ = 4, VURGU = 8;
-let Nota_ucu = 0, Geçkide = 0;
+let Ezgi_ucu = 0, Geçkide = 0;
 
 function notaEkle(d, u, b) {
-  const n = Nota_ucu;
-  if (n < Notalar + NOTA) {
+  const n = Ezgi_ucu;
+  if (n < Ezgi + NOTA) {
     B[n] = arada(d, -4, 11);
     B[n + 1] = u;
     B[n + 2] = b | Geçkide;
-    Nota_ucu = n + 3;
+    Ezgi_ucu = n + 3;
   }
 }
 
@@ -342,8 +346,8 @@ function geçitEkle(a, b, hücre, tartı) {
   for (let i = 1; i < (b - a) * s; i++) {
     for (let j = 0; j < n; j++) {
       notaEkle(a + (i + derece(harf(hücre, j))) * s, u, AKICI);
-      if (tartı === 1 && j === 0 || tartı === 2 && j === n - 1) B[Nota_ucu - 2] = 6;
-      if (j === 0) B[Nota_ucu - 1] |= VURGU;
+      if (tartı === 1 && j === 0 || tartı === 2 && j === n - 1) B[Ezgi_ucu - 2] = 6;
+      if (j === 0) B[Ezgi_ucu - 1] |= VURGU;
     }
   }
 }
@@ -351,9 +355,9 @@ function geçitEkle(a, b, hücre, tartı) {
 // Nağme yazısını (makamlar.mjs) okur, notalara çevirir.
 function nağmeOku(m) {
   let taban = 0, yol = 0, ilk = 0;
-  Nota_ucu = Notalar; Geçkide = 0;
+  Ezgi_ucu = Ezgi; Geçkide = 0;
   for (let i = 0; i < bölükBoyu(m); i++) {
-    const c = harf(m, i), son = Nota_ucu - 3;
+    const c = harf(m, i), son = Ezgi_ucu - 3;
     if (c === 68) taban = 0;                          // D
     else if (c === 71) taban = Güçlü;                 // G
     else if (c === 84) taban = Tiz;                   // T
@@ -362,7 +366,7 @@ function nağmeOku(m) {
     else if (c === 39) B[son + 1] = 2;                // '
     else if (c === 58) { B[son + 1] = 16; B[son + 2] |= KALIŞ; }                // :
     else if (c === 62) yol = 1;                       // >
-    else if (c === 40) ilk = Nota_ucu;                // (
+    else if (c === 40) ilk = Ezgi_ucu;                // (
     else if (c === 41) yol = 2;                       // )
     else if (c === 33) Geçkide ^= GEÇKİLİ;            // !
     else if (c === 38) {                              // &
@@ -371,9 +375,11 @@ function nağmeOku(m) {
       const d = taban + derece(c);
       if (yol === 1) geçitEkle(B[son], d, rastgele(4) ? nağmeSeç(HÜCRELER, 14) : Süs, rastgele(3));
       if (yol === 2) {                                // motif, sonu hedefe varana dek kayar
-        const n = Nota_ucu - ilk, s = d < B[ilk] ? -1 : 1;
-        while ((d - B[Nota_ucu - 3]) * s > 0 && Nota_ucu < Notalar + NOTA - 30) {
-          for (let j = 0; j < n; j += 3) notaEkle(B[Nota_ucu - n] + s, 3, j ? AKICI : AKICI | VURGU);
+        const n = Ezgi_ucu - ilk, s = d < B[ilk] ? -1 : 1;
+        while ((d - B[Ezgi_ucu - 3]) * s > 0 && Ezgi_ucu < Ezgi + NOTA - 30) {
+          for (let j = 0; j < n; j += 3) {
+            notaEkle(B[Ezgi_ucu - n] + s, 3, j ? AKICI : AKICI | VURGU);
+          }
         }
       }
       yol = 0;
@@ -462,22 +468,22 @@ function perdesi(n, d, yön) {
   return B[p + 4 + arada(d, -4, 11)];
 }
 
-// Notalar .. son arasını çalınacak olaylara çevirir. Cümle ağır girer, akar, sona doğru yayılır.
+// Ezgi .. son arasını çalınacak olaylara çevirir. Cümle ağır girer, akar, sona doğru yayılır.
 // hız 256 olağan (büyüğü ağır); güç: cümlenin şiddeti
 function icraEt(son, hız, güç) {
-  let önce = B[Notalar];
-  for (let n = Notalar; n < son; n += 3) {
+  let önce = B[Ezgi];
+  for (let n = Ezgi; n < son; n += 3) {
     const d = B[n], u = B[n + 1], b = B[n + 2];
     let s = n + 3, yön = -1;                          // ezgi nereye gidiyor?
-    while (s < Nota_ucu && B[s] === d) s += 3;
-    if (s < Nota_ucu) yön = B[s] - d;
+    while (s < Ezgi_ucu && B[s] === d) s += 3;
+    if (s < Ezgi_ucu) yön = B[s] - d;
     const ince = perdesi(n, d, yön), üst = perdesi(n, d + 1, -1);
-    let k = ((n - Notalar) * 9 / (son - Notalar) | 0) - 4;
+    let k = ((n - Ezgi) * 9 / (son - Ezgi) | 0) - 4;
     let süre = (u * Birim * (216 + k * k * 7) >> 10) * hız >> 8;
     if (b & AKICI) süre = süre * 7 >> 3;
     let ş = güç + d * 3 + rastgele(20);
     if (b & VURGU || u > 4) ş += 20;
-    else if (n - Notalar & 1) ş -= 14;
+    else if (n - Ezgi & 1) ş -= 14;
     ş = arada(ş, 60, 245);
     const duru = d === 0 || d === Güçlü || d === Tiz; // yapının direkleri dümdüz durur
     const oynak = duru ? 40 : 110 + rastgele(90);
@@ -532,12 +538,14 @@ function cümleKur() {
   }
   if (c === 109 || c === 77 || c === 78) { hız = 236; güç = 175; }              // meyan coşar
   nağmeOku(m);
-  const son = Nota_ucu;
-  let n = (son - Notalar) / 3;
+  const son = Ezgi_ucu;
+  let n = (son - Ezgi) / 3;
   if (!soluk) B[son - 2] = 8;                         // sonraki nağmeye bağlanacak
   if (c !== 114 && n > 9 && rastgele(5) < 2) {        // yarıda dur, baştan al
-    let k = Notalar + (n >> 1) * 3;
-    for (let i = Notalar + (n >> 2) * 3; i < Notalar + (n * 3 >> 2) * 3; i += 3) if (B[i + 1] > B[k + 1]) k = i;
+    let k = Ezgi + (n >> 1) * 3;
+    for (let i = Ezgi + (n >> 2) * 3; i < Ezgi + (n * 3 >> 2) * 3; i += 3) {
+      if (B[i + 1] > B[k + 1]) k = i;
+    }
     icraEt(k + 3, hız, güç - 15);
     olayEkle(DEM, 1, 80, 50 + rastgele(140));
   }
@@ -606,17 +614,17 @@ let Susan = 0, İzle = null;                           // yalnızca sınamalar i
 // çalgı hep aynı taksimi verir.
 export function sazKur(makam, tohum, çalgı = 0) {
   if (çalgı) {
-    gövdeKur(GÖVDELER[1], 14, 37);
+    tekneKur(GÖVDELER[1], 14, 37);
     Kayıp = 900; Hava = 4; Boğuk = 10000;
     Dar = 0; Oran = 22; Uç = 30000; Gür = 380; Kalın = 0; Kıvrak = 256;
   } else {
-    gövdeKur(GÖVDELER[0], 16, 15);
+    tekneKur(GÖVDELER[0], 16, 15);
     Kayıp = 229; Hava = 2; Boğuk = 5657;
     Dar = 17; Oran = 11; Uç = 9000; Gür = 40; Kalın = 1; Kıvrak = 120;
   }
   Tohum = tohum * 7919 + 1206 | 1;
   for (let i = 0; i < 9; i++) rastgele(2);
-  sıfırla(Seçilen, 16);
+  sıfırla(Çalınan, 16);
   makamKur(makam * ALAN);
   Süs = nağmeSeç(SÜSLER, 15);
   Birim = 82 + rastgele(22);
@@ -625,7 +633,7 @@ export function sazKur(makam, tohum, çalgı = 0) {
     const s = Teller + t * TEL_BOYU;
     sıfırla(B[s + T_BANT], GERİ + BANT);
     sıfırla(s + 1, TEL_BOYU - 1);
-    B[s + T_VUR] = GÖVDE;
+    B[s + T_VUR] = TEKNE;
     if (t < 2) B[s + T_AYRI] = 6 - t * 12;            // çift tel azıcık ayrık: ses canlı durur
     else if (t < 5) B[s + T_ETKİ] = 160;              // demler ezgiyle birlikte titreşir
     let ince = durak;
@@ -668,11 +676,11 @@ export const sazPerdesi = () => B[Teller + T_PERDE];
 // Kurulu makamın d derecesindeki perde (ince): −4 .. 11
 export const makamPerdesi = (d) => B[İnen + 4 + arada(d, -4, 11)];
 
-// En yakın perdenin adı
+// En yakın perdenin adı; ortada kalan, pesletilmiş bir üstteki sayılır (uşşakta segâh gibi).
 export function perdeAdı(ince) {
   const k = (ince + 128 >> 8) - RAST;
   let p = 0;
-  while (PERDELER[p + 2] <= k || PERDELER[p + 2] - k < k - PERDELER[p]) p += 2;
+  while (PERDELER[p + 2] <= k || PERDELER[p + 2] - k <= k - PERDELER[p]) p += 2;
   return PERDELER[p + 1];
 }
 
@@ -682,16 +690,27 @@ perdeleriKur();
 
 // Sınamaların ve ölçümlerin içeriye bakabilmesi için
 export const sınama = {
-  B, RAST, ÖBEK, TEL, TEL_BOYU, Teller, Gövde, T_CAN, T_BOY,
-  bellek: () => Boş, bölüm: () => Bölüm, durak: () => (B[Çıkan + 4] >> 8) - RAST,
-  diziler: () => [Çıkan, İnen, Geçki], makamKur: (m) => makamKur(m * ALAN), nağmeOku,
-  notalar: () => Array.from({ length: (Nota_ucu - Notalar) / 3 }, (_, i) => [0, 1, 2].map((j) => B[Notalar + i * 3 + j])),
-  tel: (t) => {                                       // telin şu anki perdesi (titremesiyle) ve tepesi
+  B, RAST, ÖBEK, TEL, TEL_BOYU, Teller, Tekne, T_CAN, T_BOY, nağmeOku,
+  bellek: () => Boş,
+  bölüm: () => Bölüm,
+  durak: () => (B[Çıkan + 4] >> 8) - RAST,
+  diziler: () => [Çıkan, İnen, Geçki],
+  makamKur: (m) => makamKur(m * ALAN),
+  notalar: () => {                                    // [derece, uzunluk, bayraklar]
+    const n = [];
+    for (let i = Ezgi; i < Ezgi_ucu; i += 3) n.push([B[i], B[i + 1], B[i + 2]]);
+    return n;
+  },
+  tel: (t) => {                                       // şu anki perdesi (titremesiyle), tepesi
     const k = Teller + t * TEL_BOYU, son = B[k + T_BANT] + Bant_yeri;
     let tepe = 0;
     for (let i = son - B[k + T_BOY]; i < son; i++) tepe = Math.max(tepe, mutlak(B[i]));
     return [B[k + T_PERDE] + (kesir(B[k + T_TİTREK], sin(B[k + T_EVRE])) >> 7), tepe];
   },
-  izle: (f) => { İzle = f; }, telleriSustur: (m) => { Susan = m; },
-  yalın: () => { Taksim = 0; Kubbe = 0; for (let t = 2; t < 5; t++) B[Teller + t * TEL_BOYU + T_ETKİ] = 0; },
+  izle: (f) => { İzle = f; },                         // her olayda çağrılır
+  telleriSustur: (m) => { Susan = m; },
+  yalın: () => {                                      // yalnız elle çekilen teller, yankısız
+    Taksim = 0; Kubbe = 0;
+    for (let t = 2; t < 5; t++) B[Teller + t * TEL_BOYU + T_ETKİ] = 0;
+  },
 };

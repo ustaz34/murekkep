@@ -116,7 +116,7 @@ static int nokta(const uint8_t *r, int x, int y) { return r[y * 48 + (x >> 3)] >
 /* Sayfayı uçbirime sığdırıp Braille harfleriyle (her biri 2 × 4 nokta) çizer. */
 static void çiz(const uint8_t *r, int sütun, int satır, int temizle) {
     static const int BRAILLE[4][2] = {{1, 8}, {2, 16}, {4, 32}, {64, 128}};
-    float artık[360] = {0};
+    double artık[360] = {0};
     en = bakış ? 360 : 4 * satır * 360 / 512;
     if (en > 2 * sütun) en = 2 * sütun;
     if (en > 360) en = 360;
@@ -132,14 +132,14 @@ static void çiz(const uint8_t *r, int sütun, int satır, int temizle) {
     for (int v0 = üst; v0 < boy && v0 < üst + 4 * satır; v0 += 4) {
         uint8_t harf[180] = {0};
         for (int v = v0; v < v0 + 4 && v < boy; v++) {
-            float sağa = 0;
+            double sağa = 0;
             for (int u = 0; u < en; u++) {
                 /* noktaya düşen mürekkebin payı; yuvarlama artığı sağa ve aşağı devredilir */
                 int dolu = 0, alan = 0;
                 for (int y = v * 360 / en; y < (v + 1) * 360 / en; y++)
                     for (int x = u * 360 / en; x < (u + 1) * 360 / en; x++) { dolu += nokta(r, x, y); alan++; }
-                float pay = (float)dolu / (float)alan + sağa + artık[u];
-                if (pay >= 0.5f) { harf[u / 2] |= (uint8_t)BRAILLE[v & 3][u & 1]; pay -= 1; }
+                double pay = (double)dolu / alan + sağa + artık[u];
+                if (pay >= 0.5) { harf[u / 2] |= (uint8_t)BRAILLE[v & 3][u & 1]; pay -= 1; }
                 sağa = artık[u] = pay / 2;
             }
         }

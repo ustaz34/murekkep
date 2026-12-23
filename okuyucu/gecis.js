@@ -1,0 +1,124 @@
+// Geçiş: kâğıdın noktalarının, makinenin ekranındaki ilk sayfaya dönüşmesi.
+//
+// İki adımdır. Önce kâğıt (kapaktaki ya da fotoğraftaki yapraklar) uçup makinenin ekranının
+// yerine oturur; bu sırada bilgisayar perde arkasında açılmaktadır. Sonra noktalar yerlerinden
+// kalkar, her biri ilk sayfanın bir noktası olur; artanlar dağılır. Son karede her nokta ekranın
+// tam o noktasının üstündedir: tuval kaldırılınca hiçbir şey oynamaz.
+import { hareketAz, renkler } from './olcu.js';
+import { izdüşüm, dikdörtgen, matris } from './izdusum.js';
+import { KÂĞIT_ENİ, KÂĞIT_BOYU, yaprakYeri } from './kagit.js';
+
+const UÇUŞ = 620, DÖNÜŞÜM = 1250;
+const EN_ÇOK_NOKTA = 130000;
+const yumuşak = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2);
+const rasgele = (i) => (Math.imul(i ^ i >>> 7, 0x9e3779b1) >>> 16) / 65536;
+
+// Bir yaprağın kâğıttaki dört köşesi, kâğıdın enine ve boyuna oranla
+export function yaprakKöşeleri(biçim, no) {
+  const { m, n, göze, sol, üst } = biçim, [x, y] = yaprakYeri(biçim, no), S = 28 * m + 5, T = 28 * n + 5;
+  return dikdörtgen(S, T).map(([a, b]) => ({ x: (sol + (x + a - 0.5) * göze) / KÂĞIT_ENİ, y: (üst + (y + b - 0.5) * göze) / KÂĞIT_BOYU }));
+}
+
+// Mürekkepli gözelerin kâğıttaki yerleri, [x, y, …] 0 … 1. gözeler(i): i. göze mürekkepli mi?
+export function gözeNoktaları(biçim, x0, y0, en, boy, mürekkepli) {
+  const n = [];
+  for (let y = 0, i = 0; y < boy; y++) for (let x = 0; x < en; x++, i++) {
+    if (mürekkepli(i)) n.push((biçim.sol + (x0 + x) * biçim.göze) / KÂĞIT_ENİ, (biçim.üst + (y0 + y) * biçim.göze) / KÂĞIT_BOYU);
+  }
+  return n;
+}
+
+// levhalar: [{ tuval, nereden, nereye }] köşeler; nereden CSS pikseli, nereye kâğıda oranla
+// yer: makinenin ekranının yeri (yerleşim()); noktalar: gözeNoktaları; hazır: ilk ekranın sözü
+export async function geçiş({ levhalar, noktalar, yer, hazır, başlarken }) {
+  if (hareketAz()) { const ekran = await hazır; başlarken?.(); return ekran; }
+  const sahne = document.createElement('div');
+  sahne.id = 'geçiş';
+  document.body.append(sahne);
+  const kâğıdaKoy = ({ x, y }) => ({ x: yer.sol + x * yer.en, y: yer.üst + (yer.boy - yer.en * KÂĞIT_BOYU / KÂĞIT_ENİ) / 2 + y * yer.en * KÂĞIT_BOYU / KÂĞIT_ENİ });
+  const uçuşlar = levhalar.map(({ tuval, nereden, nereye }) => {
+    const son = nereye.map(kâğıdaKoy), köşe = dikdörtgen(tuval.width, tuval.height);
+    // Bakış açısı düzelirken köşeler doğru çizgilerde gitsin: ara duruşlar tek tek hesaplanır.
+    const kareler = Array.from({ length: 13 }, (_, i) => {
+      const t = yumuşak(i / 12);
+      return { transform: matris(izdüşüm(köşe, nereden.map((p, j) => ({ x: p.x + (son[j].x - p.x) * t, y: p.y + (son[j].y - p.y) * t })))) };
+    });
+    tuval.className = 'levha';
+    tuval.removeAttribute('style');
+    sahne.append(tuval);
+    return tuval.animate(kareler, { duration: UÇUŞ, fill: 'both' }).finished;
+  });
+  başlarken?.();
+  const [ekran] = await Promise.all([hazır, ...uçuşlar]);
+  if (ekran) await dönüştür(sahne, levhalar, noktalar(), yer, ekran);
+  sahne.remove();
+  return ekran;
+}
+
+// Noktaları ve hedefleri aynı düzende dizer: önce yatay şeritlere ayırır, her şeridi soldan sağa.
+// Böylece her nokta yakınındaki bir hedefe gider, yollar az kesişir.
+function sırala(yerler, xi, yi) {
+  yerler.sort((a, b) => yi(a) - yi(b));
+  const şerit = Math.max(1, Math.round(yerler.length / 72));
+  for (let i = 0; i < yerler.length; i += şerit) yerler.subarray(i, i + şerit).sort((a, b) => xi(a) - xi(b));
+  return yerler;
+}
+
+function dönüştür(sahne, levhalar, noktalar, yer, ekran) {
+  const { k, d } = yer, W = Math.round(yer.en * d), H = Math.round(yer.boy * d), r = renkler();
+  const tuval = document.createElement('canvas'), ç = tuval.getContext('2d');
+  tuval.width = W;
+  tuval.height = H;
+  Object.assign(tuval.style, { left: `${yer.sol}px`, top: `${yer.üst}px`, width: `${yer.en}px`, height: `${yer.boy}px` });
+
+  const hedef = [];
+  for (let y = 0; y < 512; y++) for (let x = 0; x < 360; x++) if (ekran[y * 48 + (x >> 3)] >> (x & 7) & 1) hedef.push(x << 16 | y);
+  const N = noktalar.length / 2, seçilen = Math.min(N, EN_ÇOK_NOKTA), adım = N / seçilen;
+  const xi = new Float32Array(seçilen), yi = new Float32Array(seçilen);
+  const üst = (H - W * KÂĞIT_BOYU / KÂĞIT_ENİ) / 2;
+  for (let i = 0; i < seçilen; i++) {
+    const j = Math.min(N - 1, Math.floor((i + rasgele(i)) * adım));
+    xi[i] = noktalar[2 * j] * W;
+    yi[i] = noktalar[2 * j + 1] * W * KÂĞIT_BOYU / KÂĞIT_ENİ + üst;
+  }
+  // Hedef sayısı kadar nokta rastgele seçilip hedeflerle eşlenir; hedef çoksa noktalar bölünür.
+  const n = hedef.length, sıra = Uint32Array.from({ length: n }, (_, i) => Math.floor((i + rasgele(i + 77)) * seçilen / n) % Math.max(1, seçilen));
+  const yolcu = new Uint8Array(seçilen);
+  for (const i of sıra) yolcu[i] = 1;
+  sırala(sıra, (i) => xi[i], (i) => yi[i]);
+  const varış = sırala(Uint32Array.from(hedef), (h) => h >> 16, (h) => h & 65535);
+  const kalan = [];
+  for (let i = 0; i < seçilen; i++) if (!yolcu[i]) kalan.push(i);
+
+  const resim = ç.createImageData(W, H), p = new Uint32Array(resim.data.buffer), siyah = r.mürekkep.abgr;
+  const kare = (t) => {
+    p.fill(r.kâğıt.abgr);
+    for (const i of kalan) {
+      if (t > 0.06 + 0.5 * rasgele(i * 3 + 1) ** 1.3) continue;
+      p[Math.min(H - 1, Math.max(0, yi[i] | 0)) * W + Math.min(W - 1, Math.max(0, xi[i] | 0))] = siyah;
+    }
+    for (let j = 0; j < n; j++) {
+      const i = sıra[j], h = varış[j], hx = (h >> 16) * k, hy = (h & 65535) * k;
+      const gecik = 0.1 + 0.22 * (yi[i] / H) + 0.14 * rasgele(j), u = Math.max(0, Math.min(1, (t - gecik) / 0.54)), v = yumuşak(u);
+      // Yolun ortasında hafif bir savrulma: noktalar düz çizgide değil, üflenmiş gibi gider.
+      const s = Math.sin(Math.PI * v) * k * 5, a = rasgele(j + 13) * 6.283;
+      const x = Math.round(xi[i] + (hx - xi[i]) * v + s * Math.cos(a)), y = Math.round(yi[i] + (hy - yi[i]) * v + s * Math.sin(a));
+      const b = u >= 1 ? k : Math.max(1, Math.round(1 + (k - 1) * v));
+      for (let yy = Math.max(0, y), ys = Math.min(H, y + b); yy < ys; yy++) for (let xx = Math.max(0, x), xs = Math.min(W, x + b); xx < xs; xx++) p[yy * W + xx] = siyah;
+    }
+    ç.putImageData(resim, 0, 0);
+  };
+  kare(0);
+  sahne.prepend(tuval);
+  for (const { tuval: l } of levhalar) l.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' });
+  return new Promise((bitti) => {
+    let baş = null;
+    const çiz = (an) => {
+      baş ??= an;
+      const t = Math.min(1, (an - baş) / DÖNÜŞÜM);
+      kare(t);
+      if (t < 1) requestAnimationFrame(çiz); else bitti();
+    };
+    requestAnimationFrame(çiz);
+  });
+}

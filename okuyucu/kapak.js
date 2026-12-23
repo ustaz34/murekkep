@@ -16,7 +16,7 @@ export class Kapak {
     this.yakından = bul('.yakından');
     this.#listeleriDiz();
     bul('[data-iş="dil"]').addEventListener('click', () => { dilDeğiştir(); this.#listeleriDiz(); this.#başlığıYaz(true); });
-    for (const ad of ['oku', 'dene', 'sonuncu']) bul(`[data-iş="${ad}"]`).addEventListener('click', işler[ad]);
+    for (const ad of ['oku', 'dene', 'sürdür', 'sonuncu']) bul(`[data-iş="${ad}"]`).addEventListener('click', işler[ad]);
     this.sonuncu = bul('[data-iş="sonuncu"]');
     this.#büyüteciKur();
     let saat = 0;
@@ -56,7 +56,7 @@ export class Kapak {
     if (this.yazı) this.yazı.iptal = true;
     const d = devicePixelRatio || 1, kutu = this.başlık.parentElement, geniş = innerWidth >= 900;
     const bölüşler = sözcük('kapak.bölüşler').split('\n').map((s) => s.split('|'));
-    const düzen = düzenle(bölüşler, Math.floor(kutu.clientWidth * d), Math.round((geniş ? 46 : 40) * d), Math.round(innerHeight * (geniş ? 0.5 : 0.36) * d));
+    const düzen = düzenle(bölüşler, Math.floor(kutu.clientWidth * d), Math.round((geniş ? 64 : 40) * d), Math.round(innerHeight * (geniş ? 0.5 : 0.36) * d));
     this.yazı = new Yazı(this.başlık, düzen, renkler().mürekkep.abgr);
     this.başlık.style.width = `${düzen.en / d}px`;
     if (hemen) this.yazı.ilerle(1); else this.yazı.yaz(YAZI_SÜRESİ);

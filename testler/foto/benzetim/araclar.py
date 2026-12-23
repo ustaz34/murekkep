@@ -166,3 +166,16 @@ def disk_çekirdek(yarıçap):
     d = ((X * X + Y * Y) <= max(r, 1e-3) ** 2).astype(F)
     ç = d.reshape(2 * n + 1, a, 2 * n + 1, a).mean((1, 3))
     return (ç / ç.sum()).astype(F)
+
+
+def ızgara_aç(h, s, pay, r0, r1, n):
+    """Kaba ızgarada kurulmuş bir haritayı s kat sıklaştırır; [r0, r1) satır, [0, n) sütun.
+
+    Kaba hücre c'nin ortası, ince ızgarada (c - pay + 0,5)·s noktasındadır. Ara değer doğrusaldır ve
+    yer hesabı tamdır (warpAffine yeri 1/32 hücreye yuvarlar; koordinat haritası için bu kabadır).
+    """
+    ü, a = r0 // s + pay - 1, min(h.shape[0], (r1 - 1) // s + pay + 2)
+    l, r = pay - 1, min(h.shape[1], (n - 1) // s + pay + 2)
+    q = cv2.resize(h[ü:a, l:r], ((r - l) * s, (a - ü) * s), interpolation=cv2.INTER_LINEAR)
+    k = r0 - (ü - pay) * s
+    return q[k:k + r1 - r0, s:s + n]

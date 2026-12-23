@@ -10,6 +10,8 @@ const BURASI = dirname(fileURLToPath(import.meta.url));
 // Komutlarda $K kaynak dosyanın, $D derlenenlerin konduğu dizinin yeridir.
 export const MAKİNELER = [
   { ad: 'C', dosya: 'c/makine.c', derle: 'cc -O2 -o $D/makine $K', çalıştır: '$D/makine' },
+  { ad: 'Rust', dosya: 'rust/makine.rs', derle: 'rustc -O --edition 2021 -o $D/makine $K', çalıştır: '$D/makine' },
+  { ad: 'Go', dosya: 'go/makine.go', derle: 'go build -o $D/makine $K', çalıştır: '$D/makine' },
   { ad: 'Python', dosya: 'python/makine.py', çalıştır: 'python3 $K' },
 ].map((m) => ({ ...m, dizin: dirname(m.dosya) }));
 

@@ -175,14 +175,19 @@ export function adim(m, h, g, logit) {
 const LOG2E = 94548;   // log2(e), 16.16
 
 // logit'ten izinli harflerden birini seçer. sicaklik yüzde birim (100 = 1,0).
-// izin: Uint8Array(V), 1 = seçilebilir.
-export function ornekle(m, logit, izin, sicaklik, r) {
+// izin: Uint8Array(V), 1 = seçilebilir. esik (yüzde): olasılığı en olası harfinkinin bu
+// kadarından az olan harfler hiç seçilmez ("en az p" örneklemesi; uydurma sözcükleri keser).
+export function ornekle(m, logit, izin, sicaklik, r, esik = 0) {
   let en = -0x7fffffff;
   for (let c = 0; c < V; c++) if (izin[c] && logit[c] > en) en = logit[c];
-  const K = (LOG2E * 100 / sicaklik) | 0;
+  const K = (LOG2E * 100 / sicaklik) | 0, alt = Math.imul(65535, esik) / 100 | 0;
   const w = new Int32Array(V);
   let top = 0;
-  for (let c = 0; c < V; c++) if (izin[c]) { w[c] = us2(m, kesir(logit[c] - en, K)); top += w[c]; }
+  for (let c = 0; c < V; c++) if (izin[c]) {
+    w[c] = us2(m, kesir(logit[c] - en, K));
+    if (w[c] < alt) w[c] = 0;
+    top += w[c];
+  }
   if (top <= 0) return -1;
   let u = rastgele(r) % top;
   for (let c = 0; c < V; c++) { u -= w[c]; if (u < 0) return c; }
@@ -259,9 +264,16 @@ function duraklar(k) {
 
 // ============================================================ 5. şiir
 
+// Türkçe sözcüğün sesleri üstüne üç kural (derlemdeki sözcüklerin %99,9'u uyar):
+//   * sözcük ünsüz öbeğiyle başlamaz ("tren" gibi alıntılar dışında),
+//   * sözcük sonunda en çok iki ünsüz olur, o da şu ikililerden biridir (aşk, dert, üst, renk…),
+//   * sözcük içinde üç ünsüz yan yana ancak ilk ikisi bu ikililerden biriyse gelir (dertli).
+const SON_IKILI = new Uint8Array(V * V);
+for (const ik of "rt st şk rk nç lk ft nt rd nk lt rp nd vk lp şt rs rz ht ks rç rş".split(" "))
+  SON_IKILI[ALFABE.indexOf(ik[0]) * V + ALFABE.indexOf(ik[1])] = 1;
+
 // Bir dize adayı. Dize tersinden üretilir: önce son harfi. Döndürür: harfler (doğal sırada),
-// puan (harf başına ortalama log2 olasılık, 16.16), en zayıf sözcüğün harf başına ortalaması
-// (uydurma sözcükleri ele vermesi için) ve dize bitince ağın durumu.
+// puan (harf başına ortalama log2 olasılık, 16.16) ve dize bitince ağın durumu.
 //   on:  dizenin sonu (kafiye ya da ayak), ilk yazılır
 //   bas: dizenin başı (mahlas), en son yazılır
 // Sözcüğün ilk harfi (ters yazımda: son harfi) sec.sicaklik ile, öbür harfleri daha düşük
@@ -271,7 +283,7 @@ function dizeUret(m, h0, ilk, hece, yer, tur, on, bas, sec, r) {
   const zorOn = on.slice().reverse(), zorBas = bas.slice().reverse();
   const basHece = heceSay(bas);
   let kalan = hece, onceki = ilk, puan = 0, n = 0, basKipi = false;
-  let sozPuan = 0, sozN = 0, enZayif = 0x7fffffff;
+  let dizi = 0, sesli = false;          // sözcükte (ters yazımda) art arda ünsüz sayısı; ünlü geldi mi
   const ters = [];
   for (let adimNo = 0; adimNo < 64; adimNo++) {
     g[0] = onceki; g[1] = kalan > 12 ? 12 : kalan; g[2] = yer; g[3] = tur;
@@ -280,33 +292,37 @@ function dizeUret(m, h0, ilk, hece, yer, tur, on, bas, sec, r) {
     if (zorOn.length) c = zorOn.shift();
     else if (basKipi) c = zorBas.length ? zorBas.shift() : SON;
     else {
-      for (let i = 0; i < V; i++) izin[i] = 1;
-      if (kalan > 0) izin[SON] = izin[KITA] = 0;
-      if (kalan === 0) { for (let i = 0; i < V; i++) if (UNLU[i]) izin[i] = 0; izin[BOSLUK] = 0; }
-      if (onceki === BOSLUK || onceki === SON || onceki === KITA) izin[BOSLUK] = 0;
+      const sozBasi = onceki === BOSLUK || onceki === SON || onceki === KITA;
+      for (let i = 0; i < V; i++) {
+        let iz = 1;
+        if (i === SON || i === KITA) iz = kalan === 0 && sesli && dizi <= 1 ? 1 : 0;
+        else if (i === BOSLUK) iz = kalan > 0 && sesli && dizi <= 1 ? 1 : 0;
+        else if (UNLU[i]) iz = kalan > 0 ? 1 : 0;
+        else if (kalan === 0) iz = dizi === 0 ? 1 : 0;      // ilk hecenin tek ünsüzü
+        else if (dizi === 1 && !sesli) iz = SON_IKILI[i * V + onceki];
+        else if (dizi === 2) iz = sesli ? SON_IKILI[i * V + onceki] : 0;
+        else if (dizi >= 3) iz = 0;
+        izin[i] = iz;
+      }
       if (bas.length && kalan === basHece) {               // mahlas yeri: ünlü yok, söz bitmeli
         for (let i = 0; i < V; i++) if (UNLU[i]) izin[i] = 0;
         izin[SON] = izin[KITA] = 0;
+        izin[BOSLUK] = sesli && dizi <= 1 ? 1 : 0;
       }
       if (bas.length && kalan < basHece) return null;
-      const sozBasi = onceki === BOSLUK || onceki === SON || onceki === KITA;
-      c = ornekle(m, logit, izin, sozBasi ? sec.sicaklik : sec.icSicaklik, r);
+      c = ornekle(m, logit, izin, sozBasi ? sec.sicaklik : sec.icSicaklik, r, sec.esik);
       if (c < 0) return null;
     }
     const son = c === SON || c === KITA;
-    const lp = logOlasilik(m, logit, son ? (yer === 3 ? KITA : SON) : c);
-    puan += lp; n++; sozPuan += lp; sozN++;
-    if (son || c === BOSLUK) {                           // bir sözcük bitti
-      const o = (sozPuan / sozN) | 0;
-      if (o < enZayif) enZayif = o;
-      sozPuan = 0; sozN = 0;
-    }
+    puan += logOlasilik(m, logit, son ? (yer === 3 ? KITA : SON) : c); n++;
     if (son) {
       if (kalan !== 0) return null;
-      return { k: ters.reverse(), puan: (puan / n) | 0, enZayif, h };
+      return { k: ters.reverse(), puan: (puan / n) | 0, h };
     }
     ters.push(c);
-    if (UNLU[c]) kalan--;
+    if (c === BOSLUK) { dizi = 0; sesli = false; }
+    else if (UNLU[c]) { dizi = 0; sesli = true; kalan--; }
+    else dizi++;
     if (kalan < 0) return null;
     if (bas.length && !basKipi && c === BOSLUK && kalan === basHece) basKipi = true;
     onceki = c;
@@ -315,8 +331,8 @@ function dizeUret(m, h0, ilk, hece, yer, tur, on, bas, sec, r) {
 }
 
 // Bir dizeyi değerlendirir: ağın olasılığına durak, kafiye ve yineleme payları eklenir.
-function degerle(aday, plan, dizeler, hece, sec) {
-  let p = aday.puan + ((Math.imul(aday.enZayif, sec.zayif) / 100) | 0);
+function degerle(aday, plan, dizeler, hece) {
+  let p = aday.puan;
   const d = duraklar(aday.k);
   const durak = hece === 7 ? [4] : hece === 8 ? [4] : hece === 11 ? [6, 4] : [];
   if (durak.length && durak.some(x => d.includes(x))) p += 6000;
@@ -348,7 +364,7 @@ function kitaUret(m, plan, tur, sec, r, kitaDizeleri) {
       for (let a = 0; a < sec.aday; a++) {
         const d = dizeUret(m, h, ilk, p.hece, i, tur, on, p.bas || [], sec, r);
         if (!d) continue;
-        const puan = degerle(d, { kafiye: ref || null }, dizeler.concat(kitaDizeleri), p.hece, sec);
+        const puan = degerle(d, { kafiye: ref || null }, dizeler.concat(kitaDizeleri), p.hece);
         if (puan !== null && puan > enPuan) { en = d; enPuan = puan; }
       }
     }
@@ -364,7 +380,7 @@ const MAHLAS = { 11: "mürekkep der ki", 8: "mürekkep der" };
 // Şiir yazar. sec: { bicim: "mani" | "kosma" | "semai" | "ilahi", ayak: söz, tohum, sicaklik
 // (yüzde, öntanımlı 80), aday (dize başına aday, öntanımlı 12), mahlas (true) }
 export function siir(m, sec = {}) {
-  sec = { bicim: "mani", tohum: 1, sicaklik: 80, icSicaklik: 80, zayif: 0, aday: 12, mahlas: true, ...sec };
+  sec = { bicim: "mani", tohum: 1, sicaklik: 100, icSicaklik: 50, esik: 0, aday: 12, mahlas: true, ...sec };
   const r = rastgeleKur(sec.tohum);
   m.islem = 0;
   let ayak = sec.ayak ? kodla(temizle(sec.ayak)) : [];

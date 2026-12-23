@@ -13,7 +13,7 @@ const çizim = readFileSync(new URL('./gravur.txt', import.meta.url), 'latin1');
 function makinede(en, boy, ölçek) {
   const d = new Derleyici();
   const giriş = d.derle(oku('cekirdek.kalem') + oku('sayilar.kalem') + oku('./gravur.kalem', import.meta.url)
-    + `#: sınama\ngravür(${ÇİZİM}, ${TUVAL}, ${en}, ${boy}, ${ölçek}, 0)\naygıt(0)\n`);
+    + `#: sınama\ngravür(${ÇİZİM}, ${TUVAL}, ${en}, ${boy}, ${ölçek})\naygıt(0)\n`);
   if (d.Hata) throw new Error(`${d.Hata.dosya}:${d.Hata.satır}: ${d.Hata.ileti}`);
   const m = new Makine();
   m.aç(d.bellek);

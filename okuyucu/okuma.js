@@ -80,7 +80,7 @@ export class Okuma {
       izci: new İşçi(işçiMetni), çözücü: new İşçi(işçiMetni), kamera: new Kamera(bul('video')),
     });
     this.düğmeler = Object.fromEntries([...kap.querySelectorAll('[data-iş]')].map((d) => [d.dataset.iş, d]));
-    this.düğmeler.vazgeç.addEventListener('click', () => this.#bitir(null));
+    this.düğmeler.vazgeç.addEventListener('click', () => this.vazgeç());
     this.düğmeler.çek.addEventListener('click', () => { this.çekilsin = true; });
     this.düğmeler.kamera.addEventListener('click', () => this.#kamerayıAç());
     this.düğmeler.ışık.addEventListener('click', async (e) => {
@@ -94,13 +94,13 @@ export class Okuma {
 
   get açık() { return !this.kap.hidden; }
 
-  // Kâğıdı okutur. → { veri, sahne } ya da vazgeçildiyse null.
+  // Kâğıdı okutur. → { veri, levhalar } ya da vazgeçildiyse null.
   // tür 0: bilgisayar, 1: ek yaprak. dosyalar verilirse kamera açılmaz.
   oku({ tür = 0, dosyalar = null } = {}) {
     this.tür = tür;
     this.çerçeveler = [];
     this.ilerleme = null;
-    this.küçükler = new Map();
+    this.okunan = new Map();
     this.kuyruk = [];
     this.bitiyor = false;
     this.kaynak = null;
@@ -227,8 +227,8 @@ export class Okuma {
     this.yabancı = yapraklar.find((y) => y.künye && !y.uygun)?.künye ?? null;
     if (ilerleme.oran > 0) this.yabancı = null;
     for (const y of yapraklar) {
-      if (y.küçük) this.küçükler.set(y.no, y.küçük);
       if (y.no === undefined || !y.uygun) continue;
+      this.okunan.set(y.no, y);
       let ç = this.çerçeveler.find((b) => b.no === y.no);
       if (oran) {
         const köşeler = y.köşeler.map((p) => ({ x: p.x * oran, y: p.y * oran }));
@@ -379,7 +379,7 @@ export class Okuma {
     özet.style.width = `${özet.width / d}px`;
     const ç = özet.getContext('2d'), resim = ç.createImageData(özet.width, boy), p = new Uint32Array(resim.data.buffer);
     for (let no = 0; no < adet; no++) {
-      const x0 = no % sütun * (w + ara), y0 = Math.floor(no / sütun) * (h + ara), k = this.küçükler.get(no);
+      const x0 = no % sütun * (w + ara), y0 = Math.floor(no / sütun) * (h + ara), k = this.okunan.get(no)?.küçük;
       const örtü = this.çerçeveler.find((b) => b.no === no)?.örtü;
       const oran = Math.min(ilerleme?.yapraklar[no]?.oran ?? 0, örtü ? örtü.görünen : 1);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -451,12 +451,28 @@ export class Okuma {
     this.çerçeveler = this.çerçeveler.filter((ç) => !ç.solsun);
     this.#tazele();
     if (!hareketAz()) await bekle(750);
-    const v = this.vizör.getBoundingClientRect(), ö = this.özet.getBoundingClientRect();
-    const yapraklar = this.çerçeveler.filter((ç) => ç.örtü?.y).map(({ örtü }) => ({ H: örtü.H, ox: v.left, oy: v.top, S: örtü.S, T: örtü.T, gözeler: örtü.y.gözeler, küçük: örtü.y.küçük }));
-    this.#bitir({ veri, sahne: { yapraklar, özet: ö } });
+    // Geçişe verilecek levhalar: görünen yapraklar fotoğraftaki yerlerinden, ötekiler
+    // tezgâhtaki küçük kâğıttan havalanır.
+    const v = this.vizör.getBoundingClientRect(), ö = this.özet.getBoundingClientRect(), levhalar = [];
+    for (const [no, y] of this.okunan) {
+      const ç = this.çerçeveler.find((b) => b.no === no), S = 28 * y.m + 5, T = 28 * y.n + 5;
+      let tuval = ç?.örtü?.tuval, nereden = ç && this.#ekranda(ç.köşeler).map((p) => ({ x: p.x + v.left, y: p.y + v.top }));
+      if (!tuval) {
+        const örtü = new Örtü(document.createElement('div'), y.m, y.n), x = ö.left + (no & 1) * ö.width / 2, yy = ö.top + (no >> 1) * ö.height / 2;
+        örtü.doldur(y);
+        örtü.canlandır(1e6);
+        tuval = örtü.tuval;
+        nereden = dikdörtgen(ö.width / 2, ö.height / 2).map(([a, b]) => ({ x: x + a, y: yy + b }));
+      }
+      levhalar.push({ no, m: y.m, n: y.n, S, T, tuval, nereden, gözeler: y.gözeler });
+    }
+    this.#bitir({ veri, levhalar });
   }
 
+  vazgeç() { if (this.açık && !this.bitiyor) this.#bitir(null); }
+
   #bitir(sonuç) {
+    this.bitiyor = true;
     this.kamera.kapat();
     this.kaynak = null;
     this.bitti(sonuç);
