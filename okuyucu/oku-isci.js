@@ -39,18 +39,18 @@ function griyeÇevir(resim, en, boy) {
 // bir kez bulunan gözler sonraki karelerde yalnız eski yerlerinin çevresinde aranır.
 let izlenen = [], sıradakiArama = 0;
 
-// Yaprağın dört gözünün merkezlerinden (sol üst, sağ üst, sağ alt, sol alt), köşelerini kestirir.
-function köşeler({ gözler, m, n }) {
-  const S = 28 * m + 5, T = 28 * n + 5;
-  const H = izdüşüm([[7.5, 7.5], [S - 7.5, 7.5], [S - 7.5, T - 7.5], [7.5, T - 7.5]], gözler);
-  return dikdörtgen(S, T).map(([x, y]) => uygula(H, x, y));
-}
+// Yaprağın gözelerini resme götüren izdüşüm, dört gözünün merkezlerinden (sol üst, sağ üst, sağ
+// alt, sol alt)
+const yaprakİzdüşümü = ({ gözler, m, n }) => izdüşüm([[7, 7], [28 * m - 3, 7], [28 * m - 3, 28 * n - 3], [7, 28 * n - 3]], gözler);
+const köşeler = (y) => dikdörtgen(28 * y.m + 5, 28 * y.n + 5).map(([a, b]) => uygula(yaprakİzdüşümü(y), a - 0.5, b - 0.5));
 
 // Göz: siyah halka, beyaz halka, siyah göbek; yarıçapları 6,4 – 4,3 – 0 … 2 göze.
 const HALKALAR = [[6.43, 8, -0.5], [4.28, 8, 1], [1.7, 5, -0.4], [0, 1, -0.1]].flatMap(([r, n, ağırlık]) =>
   Array.from({ length: n }, (_, i) => [r * Math.cos(2 * Math.PI * i / n + r), r * Math.sin(2 * Math.PI * i / n + r), ağırlık / n]));
+const MENZİL = 14;                        // iki kare arasında bir göz en çok bu kadar piksel oynar
 
-function gözüİzle(gri, en, boy, { x, y, u }) {
+// Eski yerinin çevresinde gözü arar; döndürdüğü yer pikselden incedir.
+function gözüİzle(gri, en, boy, { x, y }, u) {
   const pay = Math.ceil(8 * u) + 1;
   const puan = (x, y) => {
     if (x < pay || y < pay || x >= en - pay || y >= boy - pay) return -1e9;
@@ -59,7 +59,7 @@ function gözüİzle(gri, en, boy, { x, y, u }) {
     return t;
   };
   let iyi = { x: Math.round(x), y: Math.round(y), p: -1e9 };
-  for (const [menzil, adım] of [[14, 2], [2, 1]]) {
+  for (const [menzil, adım] of [[MENZİL, 2], [2, 1]]) {
     const { x: x0, y: y0 } = iyi;
     for (let b = -menzil; b <= menzil; b += adım) for (let a = -menzil; a <= menzil; a += adım) {
       const p = puan(x0 + a, y0 + b);
@@ -67,7 +67,7 @@ function gözüİzle(gri, en, boy, { x, y, u }) {
     }
   }
   if (iyi.p < 24) return null;
-  // Göbeğin ağırlık merkezi: pikselden ince yer
+  // Göbeğin ağırlık merkezi
   const r = Math.max(2, Math.round(3.2 * u));
   let sx = 0, sy = 0, t = 0;
   for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) {
@@ -75,33 +75,59 @@ function gözüİzle(gri, en, boy, { x, y, u }) {
     const k = Math.max(0, 200 - gri[(iyi.y + b) * en + iyi.x + a]);
     sx += k * a; sy += k * b; t += k;
   }
-  return { x: iyi.x + (t ? sx / t : 0), y: iyi.y + (t ? sy / t : 0), u };
+  return { x: iyi.x + (t ? sx / t : 0), y: iyi.y + (t ? sy / t : 0) };
+}
+
+// Bulunan dört göz gerçekten bir yaprağın köşeleri mi? Kenarlardaki pullar yerinde olmalıdır:
+// ortası siyah, çevresi ak.
+function pullarıTutuyor(gri, en, boy, y) {
+  const { m, n } = y, H = yaprakİzdüşümü(y);
+  const bak = (a, b) => { const { x, y } = uygula(H, a, b); return x < 0 || y < 0 || x >= en - 1 || y >= boy - 1 ? 128 : gri[(y + 0.5 | 0) * en + (x + 0.5 | 0)]; };
+  let tutan = 0, bakılan = 0;
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) {
+    if ((i % m && j % n) || (!(i % m) && !(j % n))) continue;
+    const a = 2 + 28 * i, b = 2 + 28 * j;
+    bakılan++;
+    if (Math.min(bak(a - 2.3, b), bak(a + 2.3, b), bak(a, b - 2.3), bak(a, b + 2.3)) > bak(a, b) + 12) tutan++;
+  }
+  return tutan > 0.5 * bakılan;
+}
+
+// Bir yaprağı bir sonraki karede bulur; bulamazsa null.
+function yaprağıİzle(gri, en, boy, eski) {
+  const u = eski.göze, gözler = eski.gözler.map((g) => gözüİzle(gri, en, boy, g, u));
+  if (!gözler.every(Boolean)) return null;
+  const y = ölç({ ...eski, gözler });
+  return y.göze > 0.9 * u && y.göze < 1.1 * u && pullarıTutuyor(gri, en, boy, y) ? y : null;
+}
+
+// Gözesinin kaç piksel olduğunu yaprağa yazar.
+function ölç(y) {
+  const [a, b, c, d] = y.gözler, u = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  return { ...y, göze: (u(a, b) + u(d, c) + u(b, c) + u(a, d)) / (56 * (y.m + y.n) - 40) };
 }
 
 function izle(gri, en, boy, boylar, baştan) {
   if (baştan) { izlenen = []; sıradakiArama = 0; }
-  izlenen = izlenen.flatMap((y) => {
-    const gözler = y.gözler.map((g) => gözüİzle(gri, en, boy, g));
-    return gözler.every(Boolean) ? [{ ...y, gözler }] : [];
-  });
+  izlenen = izlenen.map((y) => yaprağıİzle(gri, en, boy, y)).filter(Boolean);
   let gözSayısı = 4 * izlenen.length;
   const an = performance.now();
   if (izlenen.length < 4 && an > sıradakiArama) {
     const gözler = _ic.gozleriBul(_ic.piramitKur(gri, en, boy)), alınan = new Set();
     gözSayısı = Math.max(gözSayısı, gözler.length);
-    for (const y of izlenen) for (const g of y.gözler) gözler.forEach((h, i) => { if (Math.hypot(g.x - h.x, g.y - h.y) < 8 * h.u) alınan.add(i); });
+    for (const y of izlenen) for (const g of y.gözler) gözler.forEach((h, i) => { if (Math.hypot(g.x - h.x, g.y - h.y) < 8 * y.göze) alınan.add(i); });
     for (const t of _ic.taslaklariBul(gözler, { boylar })) {
       if (t.puan > 6 || t.koseler.some((k) => k < 0 || alınan.has(k))) continue;
+      const [a, b, c, d] = t.koseler.map((k) => ({ x: gözler[k].x, y: gözler[k].y })), y = ölç({ gözler: [a, b, d, c], m: t.m, n: t.n });
+      if (!pullarıTutuyor(gri, en, boy, y)) continue;
       t.koseler.forEach((k) => alınan.add(k));
-      const [a, b, c, d] = t.koseler.map((k) => ({ x: gözler[k].x, y: gözler[k].y, u: gözler[k].u * 7 / 15 }));
-      izlenen.push({ gözler: [a, b, d, c], m: t.m, n: t.n });
+      izlenen.push(y);
     }
     // Aramalar zamanın küçük bir bölümünü tutsun; elde yaprak varken daha da seyrek olsun.
     const son = performance.now();
     sıradakiArama = son + Math.max(300, (son - an) * (izlenen.length ? 6 : 1.5));
   }
-  // Bir göze kaç piksel: uzaklığın ölçüsü
-  const ö = izlenen.flatMap((y) => { const k = köşeler(y); return Math.hypot(k[1].x - k[0].x, k[1].y - k[0].y) / (28 * y.m + 5); }).sort((a, b) => a - b);
+  const ö = izlenen.map((y) => y.göze).sort((a, b) => a - b);
   return { dörtlüler: izlenen.map((y) => ({ köşeler: köşeler(y), m: y.m, n: y.n })), gözSayısı, göze: ö[ö.length >> 1] ?? 0 };
 }
 

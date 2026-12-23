@@ -15,7 +15,9 @@ const ÖRNEKLEME = 22050;
 const ÇALGI = ['tanbur', 'ud'];
 
 // "Uşşak" → "ussak": dosya adları ve komut satırı için
-export const yalın = (s) => s.toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, (h) => 'cgiosuaiu'['çğıöşüâîû'.indexOf(h)]);
+const ŞAPKALI = 'çğıöşüâîû', SADE = 'cgiosuaiu';
+export const yalın = (s) => (
+  s.toLocaleLowerCase('tr').replace(/[^a-z]/g, (h) => SADE[ŞAPKALI.indexOf(h)] ?? h));
 
 export function taksim(makam, tohum, çalgı) {
   sazKur(makam, tohum, çalgı);
@@ -58,6 +60,6 @@ if (import.meta.filename === process.argv[1]) {
     const t0 = performance.now(), ses = taksim(i, +tohum, ç), ms = performance.now() - t0;
     writeFileSync(yol, wav(ses));
     const sn = ses.length / ÖRNEKLEME;
-    console.log(`${yol}  ${adlar[i]}, ${çalgı}, ${sn.toFixed(1)} saniye, ${ms.toFixed(0)} ms'de çalındı`);
+    console.log(`${yol}  ${adlar[i]}, ${çalgı}, ${sn.toFixed(1)} saniye (${ms.toFixed(0)} ms'de)`);
   }
 }

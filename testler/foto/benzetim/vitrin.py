@@ -28,7 +28,7 @@ def vitrin_telefonu(en):
     """Telefonun iki kat yakınlaştıran kamerası (yaklaşık 50 mm eşdeğeri), verilen genişlikte."""
     boy = en * 3 // 4
     piksel = 1.4 * 4032 / en
-    return Telefon("vitrin", en, boy, 7.8, 1.9, piksel, 14000 * (en / 4032) ** -2, 1.6, 50, 0.62, 0.35, 0.45, False, 200)
+    return Telefon("vitrin", en, boy, 7.8, 1.3, piksel, 14000 * (en / 4032) ** -2, 1.6, 50, 0.62, 0.35, 0.45, False, 200)
 
 
 class YerelEngel:
@@ -162,8 +162,8 @@ def _merkez(ışık, z, hedef):
     return hedef[0] + z / np.tan(e) * np.cos(y), hedef[1] + z / np.tan(e) * np.sin(y)
 
 
-def pencere_gölgesi(ışık, hedef=(0, 0), z=950.0, cam=(230, 300), bölme=(3, 2), çıta=26.0, dönme=0.0, yatıklık=0.25):
-    """Pencere kayıtlarının gölgesi: camların arası ve dışı karanlık."""
+def pencere_gölgesi(ışık, hedef=(0, 0), z=950.0, cam=(330, 400), bölme=(3, 3), göz=(1, 1), çıta=26.0, dönme=0.0, yatıklık=0.2):
+    """Pencere kayıtlarının gölgesi: camların arası ve dışı karanlık. göz: ortası hedefe düşen cam."""
     n, a = 760, 4.0
     c = (np.arange(n) + 0.5 - n / 2) * a
     X, Y = np.meshgrid(c, -c)
@@ -171,7 +171,7 @@ def pencere_gölgesi(ışık, hedef=(0, 0), z=950.0, cam=(230, 300), bölme=(3, 
     x, y = X * np.cos(r) + Y * np.sin(r), -X * np.sin(r) + Y * np.cos(r)
     x = x + yatıklık * y
     en, boy = cam[0] + çıta, cam[1] + çıta
-    fx, fy = x / en + bölme[0] / 2, y / boy + bölme[1] / 2
+    fx, fy = x / en + göz[0] + 0.5, y / boy + göz[1] + 0.5
     içi = (fx > 0) & (fy > 0) & (fx < bölme[0]) & (fy < bölme[1])
     kx, ky = np.abs(fx - np.floor(fx) - 0.5) * en, np.abs(fy - np.floor(fy) - 0.5) * boy
     m = 1 - (içi & (kx < cam[0] / 2) & (ky < cam[1] / 2)).astype(F)
@@ -215,13 +215,13 @@ def _kağıt(b, tohum, tür="beyaz"):
     return k
 
 
-def _güneş(yön, yükseklik, dolgu=0.34, **ek):
-    return IşıkAyarı(**{**dict(yön=yön, yükseklik=yükseklik, uzaklık=20000.0, boy=95.0, kelvin=4700.0, dolgu=dolgu, dolgu_kelvin=7200.0,
+def _güneş(yön, yükseklik, dolgu=0.42, **ek):
+    return IşıkAyarı(**{**dict(yön=yön, yükseklik=yükseklik, uzaklık=20000.0, boy=140.0, kelvin=4700.0, dolgu=dolgu, dolgu_kelvin=7000.0,
                                dolgu_eğim=0.22, dolgu_yön=yön), **ek})
 
 
 def _isp(**ek):
-    return ISPAyarı(**{**dict(iso=64, kare=4, poz=0.80, beyaz_ayarı=0.80, giderme=0.5, keskin=0.7, ton=0.45, yerel_ton=0.16, doygunluk=1.10,
+    return ISPAyarı(**{**dict(iso=64, kare=4, poz=0.72, beyaz_ayarı=0.80, giderme=0.5, keskin=0.7, ton=0.45, yerel_ton=0.16, doygunluk=1.10,
                               parlama_sisi=0.010, kalite=93), **ek})
 
 
@@ -234,10 +234,10 @@ def kahve_sahnesi(b, tohum, en, **ek):
     d, k, y = _baskı(b, tohum), _kağıt(b, tohum), YüzeyAyarı(bükülme=5, bükülme_yönü=88, dalga=0.35, dalga_boyu=150, oynaklık=0.45,
                                                            kıvrımlar=[(315, 34, 22, 40), (45, 22, 13, 34)])
     r = üreteç(tohum, "vitrin", "kahve")
-    hasar.kahve(k, d, y, r, 1.5, yer=(150, 88), tür="halka", yarıçap=36.4)
+    hasar.kahve(k, d, y, r, 2.0, yer=(146, 92), tür="halka", yarıçap=36.4, dolgunluk=0.35)
     s.kâğıt_ekle(d, k, y)
     s.nesneler = [fincan((168, 112), 18, tohum=tohum), dolma_kalem((-160, -78), 84)]
-    s.engeller = [pencere_gölgesi(ı, (55, -10), dönme=30, cam=(300, 330)), dal_gölgesi(ı, r, (-95, 95), yön=248)]
+    s.engeller = [pencere_gölgesi(ı, (30, -20), dönme=27), dal_gölgesi(ı, r, (-105, 90), yön=246)]
     return s.çek(_isp())
 
 
@@ -255,14 +255,14 @@ def yırtık_sahnesi(b, tohum, en, **ek):
                  dönme=-17, kayma=(62, 36), tohum=5)
     r = üreteç(tohum, "vitrin", "gölge")
     s.nesneler = [dolma_kalem((108, -96), 152)]
-    s.engeller = [pencere_gölgesi(ı, (40, 20), dönme=48, cam=(330, 380), bölme=(3, 3)), dal_gölgesi(ı, r, (-140, 120), yön=262)]
+    s.engeller = [pencere_gölgesi(ı, (45, 5), dönme=36, cam=(380, 420)), dal_gölgesi(ı, r, (-130, 110), yön=250)]
     return s.çek(_isp())
 
 
 def telefon_sahnesi(b, tohum, en, ekran=None, **ek):
     """Kâğıdın yanında, ondan açılmış bilgisayarı çalıştıran telefon."""
     ı = _güneş(124, 43, 0.40)
-    s = Sahne(en, dict(dikey=False, eğim=33, yön=268, dönme=-9, hedef=(44, -6, 0), uzaklık=760, odak_yeri=(0.60, 0.58)), ı, "keten", 12, tohum)
+    s = Sahne(en, dict(dikey=False, eğim=33, yön=268, dönme=-9, hedef=(44, -6, 0), uzaklık=760, odak_yeri=(0.60, 0.58)), ı, "koyu_keten", 12, tohum)
     d, k, y = _baskı(b, tohum), _kağıt(b, tohum), YüzeyAyarı(bükülme=5, bükülme_yönü=88, dalga=0.35, dalga_boyu=150, oynaklık=0.45,
                                                            kıvrımlar=[(135, 34, 20, 40)])
     s.kâğıt_ekle(d, k, y)
@@ -274,7 +274,7 @@ def telefon_sahnesi(b, tohum, en, ekran=None, **ek):
         resim = resim[..., ::-1]
     r = üreteç(tohum, "vitrin", "telefon")
     s.nesneler = [telefon_nesnesi((166, -52), -11, resim)]
-    s.engeller = [pencere_gölgesi(ı, (30, 60), dönme=26, cam=(330, 360)), dal_gölgesi(ı, r, (-110, 80), yön=250)]
+    s.engeller = [pencere_gölgesi(ı, (45, -10), dönme=24, cam=(370, 410)), dal_gölgesi(ı, r, (-120, 85), yön=248)]
     return s.çek(_isp())
 
 

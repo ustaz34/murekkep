@@ -84,6 +84,14 @@ export function kunyeYaz({ tur, no, D, E, p, uzunluk, crc }) {
   return b;
 }
 
+/** Yaprağa basılan 64 baytlık künye: 16 bayt bilgi, 48 bayt onarım. */
+export function kunyeSozcugu(kunye) {
+  const b = new Uint8Array(64);
+  b.set(kunyeYaz(kunye));
+  b.set(rsKodla(b.subarray(0, 16), 48), 16);
+  return b;
+}
+
 /** 16 bayttan künye; tanınmayan ya da tutarsız künye için null. */
 export function kunyeOku(b) {
   if (b[0] !== 0x4d || b[1] !== 0xdc || b[2] !== SURUM) return null;
@@ -103,10 +111,7 @@ function yaprakKur(parca, kunye, m, n, p) {
   const { B, k } = kapasite(m, n, p);
   const gozeler = harita.slice();
 
-  const kb = new Uint8Array(64);
-  kb.set(kunyeYaz(kunye));
-  kb.set(rsKodla(kb.subarray(0, 16), 48), 16);
-  bitleriYaz(gozeler, kunyeYeri, kb);
+  bitleriYaz(gozeler, kunyeYeri, kunyeSozcugu(kunye));
 
   // Gövdenin j. baytı, (j mod B). öbeğin ⌊j/B⌋. baytıdır.
   const govde = new Uint8Array(Math.ceil(govdeYeri.length / 8));

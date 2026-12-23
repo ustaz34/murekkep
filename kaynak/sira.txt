@@ -19,3 +19,14 @@ icindekiler.kalem   içindekiler
 acilis.kalem        açılış
 ../veri/hat/hat.txt hat
 ../veri/gravur/gravur.txt gravür
+kilavuz.txt         kılavuz
+onsoz.txt           önsöz
+ornekler/merhaba.kalem     merhaba
+ornekler/yilan.kalem       yılan
+ornekler/agac.kalem        ağaç
+ornekler/kilim.kalem       kilim
+ornekler/ebru.kalem        ebru
+ornekler/kum.kalem         kum
+ornekler/yasam.kalem       yaşam
+ornekler/mandelbrot.kalem  mandelbrot
+ornekler/saat.kalem        saat

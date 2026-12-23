@@ -137,6 +137,22 @@ export function ekranGri(bayt, adres, ölçek = 1) {
   return { gri: g, en, boy };
 }
 
+// Ekranın 360 × 512 noktası, nokta başına bir bayt: 1 mürekkep, 0 kâğıt.
+export function ekranBit(bayt, adres) {
+  return Uint8Array.from({ length: 360 * 512 }, (_, i) => bayt[adres + (i / 360 | 0) * 48 + (i % 360 >> 3)] >> (i % 360 & 7) & 1);
+}
+
+// Aynı noktalar, kâğıt ve mürekkep renginde, "ölçek" kat büyütülmüş PNG olarak.
+export function renkliPng(bit, en, boy, ölçek = 1) {
+  const W = en * ölçek, H = boy * ölçek, n = W + 7 >> 3, ham = Buffer.alloc((n + 1) * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (bit[(y / ölçek | 0) * en + (x / ölçek | 0)]) ham[y * (n + 1) + 1 + (x >> 3)] |= 128 >> (x & 7);
+  }
+  const baş = Buffer.alloc(13); baş.writeUInt32BE(W, 0); baş.writeUInt32BE(H, 4); baş[8] = 1; baş[9] = 3;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), parça('IHDR', baş),
+    parça('PLTE', Buffer.from([0xf7, 0xf2, 0xe7, 0x16, 0x13, 0x0f])), parça('IDAT', deflateSync(ham, { level: 9 })), parça('IEND', [])]);
+}
+
 // ---------------------------------------------------------------------- başsız çalıştırma
 
 const ÖZEL = { sol: 1, sağ: 2, yukarı: 3, aşağı: 4, çalıştır: 5, sil: 8, sekme: 9, giriş: 10, çık: 27, boşluk: 32, 'ileri-sil': 127 };

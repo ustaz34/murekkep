@@ -99,7 +99,7 @@ iş kılavuz_çiz()
     ton(64)
     döngü k = 0 .. Kat * 2
         a = k * 2048 / Kat
-        döngü r = 6 .. 330 adım 6: nokta(EN / 2 + (kos(a) * r >> 16), BOY / 2 + (sin(a) * r >> 16))
+        döngü r = 6 .. 234 adım 6: nokta(EN / 2 + (kos(a) * r >> 16), BOY / 2 + (sin(a) * r >> 16))
 
 # Yeni bir ize başlamadan önce tuvalin bir kopyasını alır.
 iş geri_sakla(t, geri)

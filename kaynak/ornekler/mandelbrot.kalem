@@ -1,9 +1,11 @@
-# Mandelbrot: z = z² + c. Kuralı bir satır, kıyısı sonsuz.
-# Dokunduğun yer iki kat yaklaşır, dibe varınca başa döner. Oklar kaydırır.
+# Mandelbrot: kuralı bir satır, kıyısı sonsuz. Dokunduğun yer iki kat yaklaşır,
+# dibe varınca başa döner; oklar kaydırır.
+#
+# Kural: z = z² + c. Sayfanın her noktası başka bir c'dir.
 
 sabit BİR = 0x100000                     # sayıların 20 biti kesirdir
 
-# (a, b) noktası kaç adımda kaçıp gider? Hiç kaçmayan, kümenin içindedir.
+# c = a + bi ile başlayan z kaç adımda kaçıp gider? Hiç kaçmıyorsa c kümededir.
 iş kaçış(a, b)
     x = a; y = b
     döngü k = 0 .. Derinlik
@@ -19,7 +21,9 @@ aralık = 0; gerçek = 0; sanal = 0        # iki nokta arası, sayfanın ortası
 boy = 0; x = 0; y = 0
 döngü kare()
     eğer Dokundu veya Tuş veya değil aralık
-        eğer Tuş: Px = 180 + ((Tuş == 2) - (Tuş == 1)) * 90; Py = 267 + ((Tuş == 4) - (Tuş == 3)) * 90
+        eğer Tuş
+            Px = 180 + ((Tuş == 2) - (Tuş == 1)) * 90
+            Py = 267 + ((Tuş == 4) - (Tuş == 3)) * 90
         gerçek += (Py - 267) * aralık
         sanal += (Px - 180) * aralık
         eğer Dokundu veya Tuş > 4: aralık >>= 1; Derinlik += 16

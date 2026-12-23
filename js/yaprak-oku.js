@@ -11,7 +11,7 @@
 // sonra öbekleri çöz → çözülen öbeklerin bitleriyle süzgeci yeniden eğit, kalanları çöz.
 
 import { rsCoz, rsSendrom, crc32, US, LOG } from './gf.js';
-import { izgara, kapasite, maske, kunyeYaz, kunyeOku, GOZ, PUL } from './yaprak-yaz.js';
+import { izgara, kapasite, maske, kunyeSozcugu, kunyeOku, GOZ, PUL } from './yaprak-yaz.js';
 
 // =============================================================================================
 // 1. Piramit: her katı bir öncekinin yarısı
@@ -1368,7 +1368,7 @@ function guvenilir(n, p, f, t) {
 
 // Künyenin ilk üç baytı hep aynıdır: büyülü sayı ve sürüm. Yanlış yönler bununla çabuk elenir.
 const KUNYE_BASI = (() => {
-  const b = kunyeYaz({ tur: 0, no: 0, D: 1, E: 0, p: 64, uzunluk: 0, crc: 0 });
+  const b = kunyeSozcugu({ tur: 0, no: 0, D: 1, E: 0, p: 64, uzunluk: 0, crc: 0 });
   return Int8Array.from({ length: 24 }, (_, i) => ((b[i >> 3] >> (i & 7)) & 1 ? 1 : -1));
 })();
 
@@ -1401,14 +1401,41 @@ function kunyeDene(z) {
   return null;
 }
 
-/** Süzgeçlerden biriyle künyeyi okumaya çalışır; başarırsa yönü ve süzgeci de verir. */
-function kunyeAra(A, m2, n2, suzgecler) {
+/**
+ * Aynı kâğıdın başka bir yaprağı okunmuşsa künyenin yalnız sıra numarası bilinmiyordur: bütün
+ * olası künyeler hesaplanıp z ile karşılaştırılır. Üçte bire yakın hatayla bile şaşmaz.
+ */
+function kunyeTani(z, tanidik) {
+  let toplam = 0;
+  for (let i = 0; i < 512; i++) toplam += Math.abs(z[i]);
+  let enIyi = null;
+  let ilk = 0;
+  let ikinci = 0;
+  for (const { D, E, ...kalan } of tanidik) {
+    for (let no = 0; no < D + E; no++) {
+      const kunye = { ...kalan, D, E, no };
+      const sozcuk = kunyeSozcugu(kunye);
+      let uyum = 0;
+      for (let i = 0; i < 512; i++) uyum += (sozcuk[i >> 3] >> (i & 7)) & 1 ? z[i] : -z[i];
+      if (uyum > ilk) { ikinci = ilk; ilk = uyum; enIyi = { kunye, sozcuk }; }
+      else if (uyum > ikinci) ikinci = uyum;
+    }
+  }
+  return ilk > 0.4 * toplam && ilk - ikinci > 0.15 * toplam ? enIyi : null;
+}
+
+/**
+ * Süzgeçlerden biriyle künyeyi okumaya çalışır; başarırsa yönü ve süzgeci de verir.
+ * tanidik: önceden bilinen künyeler (aynı kâğıdın başka yaprakları).
+ */
+function kunyeAra(A, m2, n2, suzgecler, tanidik) {
   const W = 2 * (28 * m2 + 5 + 2 * PAY);
   const z = new Float32Array(512);
   for (const suzgec of suzgecler) {
     for (const bakisim of BAKISIM) {
-      suz(A, W, suzgec, yerHaritasi(m2, n2, bakisim).kunye.yer, z);
-      const s = kunyeDene(z);
+      const h = yerHaritasi(m2, n2, bakisim);
+      suz(A, W, suzgec, h.kunye.yer, z);
+      const s = kunyeDene(z) ?? kunyeTani(z, tanidik.filter((k) => k.m === h.m && k.n === h.n));
       if (s) return { ...s, bakisim, suzgec };
     }
   }
@@ -1489,7 +1516,15 @@ class Govde {
     this.obekler = new Array(this.B).fill(null);
     this.bilinen = new Int8Array(this.bit); // çözülen öbeklerin bitleri: ±1; bilinmeyen: 0
     this.cozulen = 0;
-    this.yanlisBit = 0; // çözülen öbeklerde onarılan bit
+    this.yanlisBit = 0; // burada çözülen öbeklerde onarılan bit
+    this.denenenBit = 0;
+  }
+
+  /** Başka bir fotoğrafta çözülmüş öbekleri devralır. */
+  devral({ obekler, bilinen, cozulen }) {
+    this.obekler = obekler.slice();
+    this.bilinen.set(bilinen);
+    this.cozulen = cozulen;
   }
 
   /**
@@ -1518,6 +1553,7 @@ class Govde {
       const c = rsSendrom(s, p, S) ? obekOnar(s, p, S, hata) : s.slice();
       if (!c) continue;
       yeni++;
+      this.denenenBit += 2040;
       obekler[b] = c.slice(0, k);
       for (let i = 0; i < 255; i++) {
         const j = 8 * (b + B * i);
@@ -1836,15 +1872,16 @@ function koseleriBul(kafes, bakisim) {
  *
  * gri: satır satır, piksel başına bir bayt (0 siyah … 255 beyaz).
  * secenek:
- *   hizli    canlı görüntü için: az emek (varsayılan false)
- *   biten    çözülmüş yaprakların numaraları (Set); bunların yalnız künyesi okunur
- *   boylar   beklenen yaprak boyları, varsayılan [[12, 16]]; başka boylar da bulunur
+ *   hizli      canlı görüntü için: az emek (varsayılan false)
+ *   toplayici  önceki karelerin Toplayici'si: tamamlanmış yapraklar yeniden çözülmez, bilinen
+ *              künye ve öbekler yeni fotoğrafın okunmasına yardım eder
+ *   boylar     beklenen yaprak boyları, varsayılan [[12, 16]]; başka boylar da bulunur
  *
  * Dönen dizinin her öğesi: { koseler, m, n, kunye, B, obekler, cozulen, yumusak, istatistik }.
  * Künyesi okunamayan yaprak kunye: null ile döner (yeri bellidir, yaklaşmak gerekir).
  */
 export function yapraklariBul(gri, en, boy, secenek = {}) {
-  const { hizli = false, biten = null, izle } = secenek;
+  const { hizli = false, toplayici = null, izle } = secenek;
   const katlar = piramitKur(gri, en, boy);
   const gozler = gozleriBul(katlar);
   izle?.('gozler', gozler);
@@ -1860,76 +1897,97 @@ export function yapraklariBul(gri, en, boy, secenek = {}) {
   const kullanilan = new Set(); // yeri kesinleşmiş gözler
   const cikti = [];
   const kunyesiz = [];
+  const tanidik = toplayici?.kunyeler() ?? [];
   let basarisiz = 0;
-  const cakisir = (y, kose, orta) => icinde(y.koseler, orta.x, orta.y) || icinde(kose, y.orta.x, y.orta.y);
+  const cakisir = (y, z) => icinde(y.koseler, z.orta.x, z.orta.y) || icinde(z.koseler, y.orta.x, y.orta.y);
   for (const taslak of taslaklar) {
     const gozleri = taslak.koseler.filter((_, c) => taslak.bilgi[c]?.puan >= KOSE_ESIGI);
     if (gozleri.some((k) => kullanilan.has(k))) continue;
     if (basarisiz >= (hizli ? 2 : 8)) break;
     const kafes = kafesKur(katlar, taslak, taslak.bilgi);
     if (!kafes) continue;
-    const kose = koseleriBul(kafes, [0, 0, 0]);
-    const orta = { x: 0, y: 0 };
-    for (const k of kose) { orta.x += k.x / 4; orta.y += k.y / 4; }
-    if (cikti.some((y) => cakisir(y, kose, orta))) continue;
-
-    const { kat, dar, orta: piksel } = katSec(katlar, kafes);
-    const gorunen = gorunenPay(kafes, en, boy);
-    const istatistik = { piksel, dar, gorunen, pul: [kafes.bulunan, kafes.toplam] };
-    const okunamadi = () => {
-      izle?.('kunyesiz', kafes);
-      kunyesiz.push({ koseler: kose, orta, m: kafes.m, n: kafes.n, kunye: null, B: 0, obekler: [], cozulen: 0, yumusak: null, istatistik });
-    };
-    if (gorunen < (hizli ? 0.72 : 0.3)) { okunamadi(); continue; }
-    const S2 = 28 * kafes.m + 5;
-    const T2 = 28 * kafes.n + 5;
-    const W = 2 * (S2 + 2 * PAY);
-    const { harita } = izgara(kafes.m, kafes.n);
-    const A = duzle(ornekle(kat, kafes, S2, T2), S2, T2, harita);
-    const adaylar = suzgecSec(A, W, ornekYerler(harita, S2, 2500));
-    izle?.('aile', adaylar);
-    const { d: kor, w: w0 } = adaylar[0];
-    let bulgu = kunyeAra(A, kafes.m, kafes.n, adaylar.slice(0, hizli ? 2 : 5).map((a) => a.w));
-    if (!bulgu && kor < 0.5 && kafes.bulunan > 0.4 * kafes.toplam) {
-      // Olağan süzgeçler yetmediyse süzgeç künyesiz, yalnız kararlarla eğitilir.
-      const yerler = ornekYerler(harita, S2, 6000);
-      const w1 = kararlaEgit(A, W, w0, yerler, 3);
-      bulgu = kunyeAra(A, kafes.m, kafes.n, [w1]);
-      if (!bulgu && !hizli) bulgu = kunyeAra(A, kafes.m, kafes.n, [kararlaEgit(A, W, w1, yerler, 4)]);
-    }
-    if (!bulgu) {
-      basarisiz++;
-      // Kafesi eksiksiz oturan yaprak bulunmuş demektir; okunamaması bulanıklıktandır.
-      if (gozleri.length > 1 && kafes.bulunan > 0.97 * kafes.toplam) for (const k of gozleri) kullanilan.add(k);
-      okunamadi();
+    const yaprak = yaprakKur(kafes);
+    if (cikti.some((y) => cakisir(y, yaprak))) continue;
+    // Aynı yerde aynı boyda okunamayan yaprak, daha çok pul bulunmadıkça yeniden denenmez.
+    if (kunyesiz.some((y) => Math.min(y.m, y.n) === Math.min(kafes.m, kafes.n) && Math.max(y.m, y.n) === Math.max(kafes.m, kafes.n)
+      && Math.hypot(y.orta.x - yaprak.orta.x, y.orta.y - yaprak.orta.y) < 0.05 * Math.hypot(y.koseler[0].x - y.koseler[2].x, y.koseler[0].y - y.koseler[2].y)
+      && kafes.bulunan < 1.05 * y.istatistik.pul[0])) continue;
+    yaprak.istatistik.gorunen = gorunenPay(kafes, en, boy);
+    const okundu = yaprak.istatistik.gorunen >= (hizli ? 0.72 : 0.3) && yaprakOku(katlar, yaprak, tanidik, secenek);
+    if (okundu) {
+      for (const k of gozleri) kullanilan.add(k);
+      if (!tanidik.some((k) => ayniTakim(k, yaprak))) tanidik.push({ ...yaprak.kunye, m: yaprak.m, n: yaprak.n });
+      cikti.push(yaprak);
       continue;
     }
-    bulgu.kor = kor;
-    for (const k of gozleri) kullanilan.add(k);
-    const sayfa = new Sayfa(kat, kafes, bulgu, A);
-    const { govde } = sayfa;
-    if (!biten?.has(bulgu.kunye.no)) govdeCoz(sayfa, { izle, enCokTur: hizli ? 0 : 8 });
-    istatistik.bitHatasi = govde.cozulen ? govde.yanlisBit / (govde.cozulen * 2040) : null;
-    cikti.push({
-      koseler: koseleriBul(sayfa.kafes, bulgu.bakisim),
-      orta,
-      m: sayfa.m,
-      n: sayfa.n,
-      kunye: bulgu.kunye,
-      B: govde.B,
-      obekler: govde.obekler,
-      cozulen: govde.cozulen,
-      yumusak: sayfa.llr && govde.cozulen < govde.B ? yumusat(sayfa) : null,
-      istatistik,
-    });
+    izle?.('kunyesiz', kafes);
+    basarisiz++;
+    // Kafesi eksiksiz oturan yaprak bulunmuş demektir; okunamaması bulanıklıktandır.
+    if (gozleri.length > 1 && kafes.bulunan > 0.97 * kafes.toplam) for (const k of gozleri) kullanilan.add(k);
+    yaprak.tanidikSayisi = tanidik.length;
+    kunyesiz.push(yaprak);
   }
-  // Çözülen yapraklarla çakışmayan, pulları iyi oturmuş künyesizler de bildirilir.
-  for (const k of kunyesiz) {
-    if (k.istatistik.pul[0] < 0.5 * k.istatistik.pul[1]) continue;
-    if (cikti.some((y) => cakisir(y, k.koseler, k.orta))) continue;
-    cikti.push(k);
+  // Okunamayanlardan, çözülen yapraklarla çakışmayan ve pulları iyi oturmuş olanlar: bu arada
+  // aynı kâğıdın başka bir yaprağı okunduysa bir kez daha denenir, olmazsa yerleri bildirilir.
+  for (const yaprak of kunyesiz) {
+    const { pul } = yaprak.istatistik;
+    if (pul[0] < 0.5 * pul[1] || cikti.some((y) => cakisir(y, yaprak))) continue;
+    if (!hizli && tanidik.length > yaprak.tanidikSayisi) yaprakOku(katlar, yaprak, tanidik, secenek);
+    cikti.push(yaprak);
   }
+  for (const y of cikti) { delete y.kafes; delete y.tanidikSayisi; }
   return cikti;
+}
+
+const ayniTakim = (a, b) => a.m === b.m && a.n === b.n && ['tur', 'D', 'E', 'p', 'uzunluk', 'crc'].every((k) => a[k] === (b.kunye ?? b)[k]);
+
+/** Yalnız yeri bilinen yaprak. */
+function yaprakKur(kafes) {
+  const koseler = koseleriBul(kafes, BAKISIM[0]);
+  const orta = { x: 0, y: 0 };
+  for (const k of koseler) { orta.x += k.x / 4; orta.y += k.y / 4; }
+  const { m, n, bulunan, toplam } = kafes;
+  return { kafes, koseler, orta, m, n, kunye: null, B: 0, obekler: [], cozulen: 0, yumusak: null, istatistik: { pul: [bulunan, toplam] } };
+}
+
+/** Yeri bilinen yaprağın künyesini ve gövdesini çözer, bulduklarını yaprağa yazar. */
+function yaprakOku(katlar, yaprak, tanidik, { hizli = false, toplayici = null, izle }) {
+  const { kafes, istatistik } = yaprak;
+  const { m, n } = kafes;
+  const { A, S2, kat, dar, piksel } = hazirla(katlar, kafes);
+  Object.assign(istatistik, { piksel, dar });
+  const W = 2 * (S2 + 2 * PAY);
+  const { harita } = izgara(m, n);
+  const adaylar = suzgecSec(A, W, ornekYerler(harita, S2, 2500));
+  izle?.('aile', adaylar);
+  const { d: kor, w: w0 } = adaylar[0];
+  let bulgu = kunyeAra(A, m, n, adaylar.slice(0, hizli ? 2 : 5).map((a) => a.w), tanidik);
+  if (!bulgu && kor < 0.6 && kafes.bulunan > 0.4 * kafes.toplam) {
+    // Olağan süzgeçler yetmediyse süzgeç künyesiz, yalnız kararlarla eğitilir.
+    const yerler = ornekYerler(harita, S2, 6000);
+    const w1 = kararlaEgit(A, W, w0, yerler, 3);
+    bulgu = kunyeAra(A, m, n, [w1], tanidik);
+    if (!bulgu && !hizli) bulgu = kunyeAra(A, m, n, [kararlaEgit(A, W, w1, yerler, 4)], tanidik);
+  }
+  if (!bulgu) return false;
+  bulgu.kor = kor;
+  const sayfa = new Sayfa(kat, kafes, bulgu, A);
+  const { govde } = sayfa;
+  const onceki = toplayici?.govdesi(sayfa.m, sayfa.n, bulgu.kunye);
+  if (onceki) govde.devral(onceki);
+  if (govde.cozulen < govde.B) govdeCoz(sayfa, { izle, enCokTur: hizli ? 0 : 8 });
+  istatistik.bitHatasi = govde.denenenBit ? govde.yanlisBit / govde.denenenBit : null;
+  Object.assign(yaprak, {
+    koseler: koseleriBul(sayfa.kafes, bulgu.bakisim),
+    m: sayfa.m,
+    n: sayfa.n,
+    kunye: bulgu.kunye,
+    B: govde.B,
+    obekler: govde.obekler,
+    cozulen: govde.cozulen,
+    yumusak: sayfa.llr && govde.cozulen < govde.B ? yumusat(sayfa) : null,
+  });
+  return true;
 }
 
 /** Kafesi bulunmuş yaprağın düzleştirilmiş resmi ve ölçeği. */
@@ -1989,8 +2047,8 @@ export class Toplayici {
     let yeni = 0;
     for (const y of Array.isArray(sonuc) ? sonuc : [sonuc]) {
       if (!y?.kunye) continue;
-      const { tur, D, E, p, uzunluk, crc, no } = y.kunye;
-      const ad = [y.m, y.n, tur, D, E, p, uzunluk, crc].join('/');
+      const { p, no } = y.kunye;
+      const ad = takimAdi(y.m, y.n, y.kunye);
       let t = this.takimlar.get(ad);
       if (!t) this.takimlar.set(ad, (t = { ...y.kunye, m: y.m, n: y.n, B: y.B, k: 255 - p, yapraklar: new Map(), veri: null }));
       this.son = t;
@@ -2012,6 +2070,16 @@ export class Toplayici {
       if (govde.cozulen === govde.B) h.toplam = null;
     }
     return yeni;
+  }
+
+  /** Şimdiye kadar okunan künyeler, takım başına bir tane. */
+  kunyeler() {
+    return [...this.takimlar.values()].map(({ m, n, tur, no, D, E, p, uzunluk, crc }) => ({ m, n, tur, no, D, E, p, uzunluk, crc }));
+  }
+
+  /** Bir yaprağın şimdiye kadar çözülen öbekleri; hiç görülmediyse null. */
+  govdesi(m, n, kunye) {
+    return this.takimlar.get(takimAdi(m, n, kunye))?.yapraklar.get(kunye.no)?.govde ?? null;
   }
 
   /**
@@ -2050,6 +2118,8 @@ export class Toplayici {
     return null;
   }
 }
+
+const takimAdi = (m, n, { tur, D, E, p, uzunluk, crc }) => [m, n, tur, D, E, p, uzunluk, crc].join('/');
 
 /** Öbek öbek birleştirme: her öbek sırasında en çok E yaprağın öbeği eksik olabilir. */
 function birlestir({ D, E, B, k, uzunluk, crc, yapraklar }) {

@@ -218,11 +218,12 @@ class Uçbirim < Başsız
     (@üst...[boy, @üst + 4 * satır].min).step(4) do |v0|
       harfler = [0x2800] * (@en / 2)
       (v0...[boy, v0 + 4].min).each do |v|
-        altındaki, sağa = satırlar[v * 360 / @en...(v + 1) * 360 / @en], 0.0
+        dikey, sağa = v * 360 / @en...(v + 1) * 360 / @en, 0.0
+        dolular = satırlar[dikey].select { _1.include?("1") }
         @en.times do |u|
           # noktaya düşen mürekkebin payı; yuvarlama artığı sağa ve aşağı devredilir
-          aralık = u * 360 / @en...(u + 1) * 360 / @en
-          pay = altındaki.sum { _1[aralık].count("1") }.fdiv(aralık.size * altındaki.size) + sağa + artık[u]
+          yatay = u * 360 / @en...(u + 1) * 360 / @en
+          pay = dolular.sum { _1[yatay].count("1") }.fdiv(yatay.size * dikey.size) + sağa + artık[u]
           if pay >= 0.5
             harfler[u / 2] |= BRAILLE[v % 4][u % 2]
             pay -= 1

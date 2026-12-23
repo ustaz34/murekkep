@@ -174,15 +174,17 @@ def braille(resim, en, üst, alt):
     for v0 in range(üst, alt, 4):
         harfler = [0x2800] * (en // 2)
         for v in range(v0, min(v0 + 4, alt)):
-            altındaki, sağa = satırlar[v * 360 // en:(v + 1) * 360 // en], 0.0
+            y, h, sağa = v * 360 // en, (v + 1) * 360 // en - v * 360 // en, 0.0
+            dolular = [s for s in satırlar[y:y + h] if s]
             for u in range(en):
                 # noktaya düşen mürekkebin payı; yuvarlama artığı sağa ve aşağı devredilir
                 x, g = u * 360 // en, (u + 1) * 360 // en - u * 360 // en
-                pay = sum((s >> x & (1 << g) - 1).bit_count() for s in altındaki) / (g * len(altındaki))
-                pay += sağa + artık[u]
-                dolu = pay >= 0.5
-                if dolu: harfler[u >> 1] |= BRAILLE[v & 3][u & 1]
-                sağa = artık[u] = (pay - dolu) / 2
+                dolu = sum((s >> x & (1 << g) - 1).bit_count() for s in dolular)
+                pay = dolu / (g * h) + sağa + artık[u]
+                if pay >= 0.5:
+                    harfler[u >> 1] |= BRAILLE[v & 3][u & 1]
+                    pay -= 1
+                sağa = artık[u] = pay / 2
         yield "".join(map(chr, harfler))
 
 
