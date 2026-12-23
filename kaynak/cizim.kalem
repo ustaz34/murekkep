@@ -51,7 +51,7 @@ iş yatay(x0, x1, y)
     eğer n: p[b] ^= (p[b] ^ d) & n
 
 iş kutu(x, y, g, b)
-    döngü i = y .. y + b: yatay(x, x + g, i)
+    döngü i = büyüğü(y, 0) .. küçüğü(y + b, BOY): yatay(x, x + g, i)
 
 iş çerçeve(x, y, g, b)
     kutu(x, y, g, 1)
@@ -64,8 +64,13 @@ iş nokta(x, y)
     boya(Hedef + y * ENİNE + (x >> 5) * 4, 1 << (x & 31), Desen[y & 7])
 
 iş çizgi(x0, y0, x1, y1)
+    eğer büyüğü(x0, x1) < 0 veya küçüğü(x0, x1) >= EN: dön
+    eğer büyüğü(y0, y1) < 0 veya küçüğü(y0, y1) >= BOY: dön
     dx = mutlak(x1 - x0)
     dy = -mutlak(y1 - y0)
+    eğer dx > 5000 veya dy < -5000          # çok uzunsa ortasından böl
+        x = (x1 - x0) / 2 + x0; y = (y1 - y0) / 2 + y0
+        çizgi(x0, y0, x, y); çizgi(x, y, x1, y1); dön
     sx = 1; eğer x0 > x1: sx = -1
     sy = 1; eğer y0 > y1: sy = -1
     h = dx + dy
@@ -79,7 +84,7 @@ iş çizgi(x0, y0, x1, y1)
 # Dizinlerdeki seyrek noktalı çizgi; alt alta gelen çizgilerin noktaları hizalıdır.
 iş ince_nokta(x0, x1, y): döngü x = x0 + 3 & -4 .. x1 adım 4: nokta(x, y)
 
-# İçi dolu elips; r yarıçapları
+# İçi dolu elips; r yarıçapları (ry en çok 2896)
 iş elips(x, y, rx, ry)
     döngü i = -ry .. ry + 1
         g = rx * karekök((ry * ry - i * i) << 8) / (ry << 4)
@@ -92,8 +97,9 @@ iş çember(x, y, r)
     b = 0
     h = 1 - r
     döngü b <= a
-        nokta(x + a, y + b); nokta(x - a, y + b); nokta(x + a, y - b); nokta(x - a, y - b)
-        nokta(x + b, y + a); nokta(x - b, y + a); nokta(x + b, y - a); nokta(x - b, y - a)
+        nokta(x + a, y + b); nokta(x - b, y + a); nokta(x - a, y - b); nokta(x + b, y - a)
+        eğer b ve b < a             # aynadaki dört nokta başka yerdeyse
+            nokta(x + b, y + a); nokta(x - a, y + b); nokta(x - b, y - a); nokta(x + a, y - b)
         b += 1
         eğer h < 0: h += 2 * b + 1
         yoksa: a -= 1; h += 2 * (b - a) + 1
@@ -112,14 +118,15 @@ iş çokgen(p, n)
         k = 0
         a = p + (n - 1) * 8
         döngü i = 0 .. n
-            b = p + i * 8
-            eğer (a[1] <= y) != (b[1] <= y) ve k < 64
+            c = p + i * 8
+            eğer (a[1] <= y) != (c[1] <= y) ve k < 64
+                b = c; eğer b[1] <= y: b = a; a = c   # yukarıdan aşağıya: komşu çokgenler bitişsin
                 x = a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
                 j = k
                 döngü j > 0 ve Kesişim[j - 1] > x: Kesişim[j] = Kesişim[j - 1]; j -= 1
                 Kesişim[j] = x
                 k += 1
-            a = b
+            a = c
         döngü i = 0 .. k - 1 adım 2: yatay(Kesişim[i], Kesişim[i + 1], y)
 
 # Satırı "enine" bayt olan (4'ün katı) bir resmin g × b noktasını (x, y)'ye, Kip'e göre basar.
@@ -134,8 +141,10 @@ iş damga(resim, enine, x, y, g, b)
             döngü i = 0 .. g adım 32
                 w = q[0]
                 eğer g - i < 32: w &= ~(-1 << (g - i))
-                eğer x + i >= 0 ve x + i < EN ve w: boya(p, w << s, w << s)
-                eğer s ve x + i + 32 - s >= 0 ve x + i + 32 - s < EN: boya(p + 4, w >>> (32 - s), w >>> (32 - s))
+                k = x + i
+                eğer k >= 0 ve k < EN ve w: boya(p, w << s, w << s)
+                k += 32 - s
+                eğer s ve k >= 0 ve k < EN: boya(p + 4, w >>> (32 - s), w >>> (32 - s))
                 p += 4
                 q += 4
     Desen = d

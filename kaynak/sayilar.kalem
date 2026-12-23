@@ -29,6 +29,7 @@ iş kesir_böl(a, b)
     dön t
 
 iş karekök(n)
+    eğer n <= 0: dön 0
     r = 0
     b = 0x40000000
     döngü b > n: b >>= 2
@@ -56,7 +57,7 @@ iş açı(dx, dy)
     a = mutlak(dx)
     b = mutlak(dy)
     eğer değil (a | b): dön 0
-    döngü a + b > 0x7fff: a >>= 1; b >>= 1
+    döngü (a | b) >>> 15: a >>>= 1; b >>>= 1
     z = (b << 16) / a
     eğer a < b: z = (a << 16) / b
     t = (z + (z *. (1.0 - z)) *. (0.3116 + 0.0844 *. z)) >> 7
