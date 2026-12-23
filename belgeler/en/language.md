@@ -35,7 +35,7 @@ texts and arrays are the addresses where they lie in memory. Bits that overflow 
 |---|---|
 | `42`, `0x2A` | integer |
 | `'A'`, `'\n'` | the code of a letter (Windows-1254) |
-| `3.14` | 16.16 fixed-point number: 3.14 × 65536, rounded to the nearest |
+| `3.14` | 16.16 fixed-point number: 3.14 × 65536, rounded to the nearest (the first 8 digits after the point count) |
 | `"metin"` | letters ending in a 0 byte; the value is the address of the first letter |
 | `[1, 2, 3]` | four-byte words, laid down at compile time; the value is the address of the first |
 
@@ -85,14 +85,20 @@ iş topla(a, b)                 definition of a job (only at the outermost level
     dön a + b                  without "dön", or with a bare one, a job returns 0
 ```
 
-`eğer condition: … yoksa: …` can also be written on one line.
+`eğer condition: … yoksa: …` can also be written on one line; a block on one line cannot open an indented one.
+
+The counter of a loop is always a new local variable. Its first and last values are computed once, on entering
+the loop: a length that changes inside makes the loop neither longer nor shorter. The value of a constant must be
+known at compile time, and a constant is defined before it is used; `ve`, `veya`, `/.` and calls take no part in
+constant expressions.
 
 ## yaz
 
 `yaz` writes on the page. Inside its text, `{expression}` is written as a number and `{expression:format}` by
 the job `yaz_format`; the ready-made formats are `metin` (text), `harf` (letter), `kesir` (fixed-point) and
 `onaltılık` (hexadecimal). To add a format of your own, define a job `yaz_name(value)`. Several things can be
-written, separated by commas; a comma at the end keeps the pen on the same line.
+written, separated by commas; a comma at the end keeps the pen on the same line. The expression inside the braces
+cannot contain a quoted text.
 
 ```
 yaz "{ad:metin}: {puan} puan, {hız:kesir} m/s"
@@ -115,6 +121,9 @@ yaz "Adın ne? ",
 | `-x ~x` | |
 | `a[i] a{i} f(x)` | word, byte, call |
 
+Operators of the same tightness group from left to right, and values are computed from left to right.
+`a[i] += f()` first reads the old value, then calls `f`.
+
 `x *. y` multiplies two fixed-point numbers; if one of them is a plain integer, so is the result:
 `100 *. 0.5 = 50`.
 
@@ -124,6 +133,19 @@ The name of a job without parentheses is the address of that job; a job held in 
 
 - `aygıt(no, s0, s1, s2)` asks a device of the machine ([`machine.md`](machine.md)); `no` is a constant.
 - `kopyala(target, source, length)` and `doldur(target, byte, length)` do memory work in one instruction.
+
+## On top of the system
+
+A program written in Defter is compiled on top of the running system: it can call every job of the system and read
+and change its global variables. If the program gives a job or a constant a name that the system uses, its own is
+valid everywhere in the program; the system goes on using its own. Global variables are shared: `Tuş` or `Boş` is
+the variable of the system. When the program ends, the system returns to its old state.
+
+## Limits
+
+At most 99 nested blocks or brackets, 200 local variables in a job, 3,568 global variables, 16,000 items in an array,
+53,248 words of code, 224 KB of texts and arrays. A program that exceeds one of them does not compile, and the
+message says which.
 
 ## Grammar
 

@@ -561,10 +561,9 @@ export class Derleyici {
     const y = this.yerelBul(s);
     this.Etki = 0;
     if (y >= 0) { this.yazmaç(y); return; }
-    if (s.tür === S.SABİT) { this.sayı(s.değer); return; }
-    if (s.tür === S.YERLİ) { this.yerliÇağrı(s); return; }
     if (s.tür === S.YOK && this.büyükMü(s)) this.genelYap(s);
-    if (s.tür === S.İŞ && this.Tür !== c('(')) { s.anıldığı = this.katman; this.sayı(s.değer); return; }
+    if (s.tür === S.SABİT || s.tür === S.İŞ && this.Tür !== c('(')) { s.anıldığı = this.katman; this.sayı(s.değer); return; }
+    if (s.tür === S.YERLİ) { this.yerliÇağrı(s); return; }
     const h = this.geçici();
     if (s.tür === S.GENEL) { this.nKomut(K.GENELDEN, h, s.değer); this.yazmaç(h); return; }
     if (this.Tür === c('(')) {
@@ -828,16 +827,21 @@ export class Derleyici {
     return bitti;
   }
 
+  // Tanımlanan adın simgesi. Alttaki sistemin aynı türden bir adı, bu programda daha anılmadıysa,
+  // yeni bir simgeyle gölgelenir: sistemin kendisi eskisini kullanmayı sürdürür.
+  yeniAd(s, tür) {
+    if (s.tür === S.YOK || s.tür === S.BEKLEYEN && tür === S.İŞ) return s;
+    if (s.katman === this.katman || s.tür !== tür || s.anıldığı === this.katman) this.hata('zaten var', s);
+    return this.yeniSimge(s.ad);
+  }
+
   işTanımı() {
     this.sonraki();
     let s = this.Ad;
     if (this.Tür !== T.AD) { this.hata('burada işin adı bekleniyordu'); return 0; }
     if (this.büyükMü(s)) this.hata('işlerin adı küçük harfle başlar');
     if (this.Derin) this.hata('işler yalnızca en dış girintide tanımlanır');
-    if (s.tür !== S.YOK && s.tür !== S.BEKLEYEN) {
-      if (s.katman === this.katman || s.tür !== S.İŞ || s.anıldığı === this.katman) this.hata('zaten var', s);
-      s = this.yeniSimge(s.ad);
-    }
+    s = this.yeniAd(s, S.İŞ);
     this.sonraki();
     this.im(c('('));
     const üstünden = this.atla(K.GİT, 0), n = this.N;
@@ -864,9 +868,9 @@ export class Derleyici {
   sabitTanımı() {
     do {
       this.sonraki();
-      const s = this.Ad;
+      let s = this.Ad;
       if (this.Tür !== T.AD || !this.büyükMü(s)) { this.hata('sabitlerin adı büyük harfle başlar'); return; }
-      if (s.tür !== S.YOK) this.hata('zaten var', s);
+      s = this.yeniAd(s, S.SABİT);
       this.sonraki(); this.im(c('='));
       this.Y = this.N; this.ifade(1);
       if (this.Kt !== 0) this.hata('sabitin değeri derlenirken belli olmalı');

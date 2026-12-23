@@ -498,11 +498,13 @@ test('uzun adlar ve uzun biçimler', () => {
 // ------------------------------------------------------------------ katmanlar
 
 // Okurun programı, çalışan sistemin üstüne derlenir. Sistemin işlerini çağırabilir; aynı adla kendi
-// işini tanımlarsa, tanımından önce de sonra da kendi işi geçerlidir. Sistem kendininkini kullanır.
+// işini tanımlarsa, tanımından önce de sonra da kendi işi geçerlidir. Sabitleri de kendine göre
+// tanımlayabilir. Sistem kendininkileri kullanır.
 const SİSTEM = `${KÜTÜK}iş kare(a, b): yaz "sistemin karesi {a} {b}"; dön 1
 iş hazır(): dön 9
 iş dıştan(): dön hazır()
 sabit EKRANI = 7
+iş ekranı(): dön EKRANI
 Boşu = 3
 `;
 
@@ -537,7 +539,11 @@ test('okurun programı sistemin üstünde', () => {
     ['iş kare(x): dön x + 1\nf = kare\nyaz f(4), " ", kare(5)', '5 6\n'],
     ['iş kare(x): dön x + 1\nf = kare\nkare(1, 2)', '3: "kare" başka sayıda değer ister'],
     ['EKRANI = 5', '1: "EKRANI" değiştirilemez'],
-    ['sabit EKRANI = 5', '1: "EKRANI" zaten var'],
+    ['sabit EKRANI = 5\nyaz EKRANI, " ", ekranı()', '5 7\n'],
+    ['sabit KARE = 2, EKRANI = KARE + 1\niş f(): dön EKRANI\nyaz f()', '3\n'],
+    ['yaz EKRANI\nsabit EKRANI = 5', '2: "EKRANI" zaten var'],                                       // sistemin sabiti kullanıldı bile
+    ['sabit EKRANI = 5\nsabit EKRANI = 6', '2: "EKRANI" zaten var'],
+    ['sabit EKRANI = 5\nEKRANI = 6', '2: "EKRANI" değiştirilemez'],
     ['sabit Boşu = 5', '1: "Boşu" zaten var'],
   ]) assert.equal(üstte(kaynak), beklenen, `\n${kaynak}\n`);
 });

@@ -15,7 +15,7 @@ npm run site                     # okuyucu: yapim/site/index.html
   fotoğraf, okuyucuyu iyileştirecek bir sınamadır; “Kâğıdım açılmadı” başlığıyla gönder.
 - **Makineyi bildiğin bir dilde yaz.** Tarifi [`belgeler/makine.md`](belgeler/makine.md)'de, doğruluk
   sınavı `testler/uyum/` içinde. Bir öğleden sonralık iştir.
-- **Bir örnek program yaz.** En çok 1,5 KB, okuması da çalışması kadar zevkli olsun.
+- **Bir örnek program yaz.** Birkaç ekranı geçmesin, okuması da çalışması kadar zevkli olsun.
 - **Mürekkep'in içinde bir şey değiştir ve kendi kâğıdını bas.** Kâtip'te bir dosyayı aç, değiştir,
   sistemi yeniden kur, Matbaa'ya gir. Çıkan kâğıt senin sürümündür.
 
@@ -26,7 +26,8 @@ npm run site                     # okuyucu: yapim/site/index.html
 - Adlar ve açıklamalar Türkçedir. Bir satır en çok 100 harftir.
 - Kâğıtta yer dardır: `npm run yap` son satırında kaç bayt kaldığını söyler.
 - Derleyici iki kez yazılmıştır: `js/derleyici.js` ve `kaynak/derleyici.kalem`. İkisi aynı girdiden
-  bayt bayt aynı çıktıyı üretmelidir; birini değiştiren ötekini de değiştirir.
+  bayt bayt aynı çıktıyı üretmelidir; birini değiştiren ötekini de değiştirir, sonra ikisini rastgele
+  programlarla karşılaştırır: `node testler/derleyici-bulanik.mjs 2000`, bir de `--boz 4000` ile.
 - Dışarıdan kütüphane, yazı tipi, resim ya da ses eklenmez. Her şey ya burada yapılmıştır ya da
   kamu malıdır, kaynağı yazılıdır.
 
