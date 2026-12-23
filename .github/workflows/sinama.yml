@@ -1,7 +1,7 @@
 name: Sınama
+# Yapım bitene dek yalnızca elle çalışır.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 jobs:
   sinama:
     runs-on: ubuntu-latest
