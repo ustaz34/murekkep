@@ -50,10 +50,10 @@ iş dosya_sil(ad)
 
 # Dosyayı yazar ve saklar. Yer yoksa 0 döndürür. (Eski adresleri geçersiz kılar.)
 iş dosya_yaz(ad, metin, boy)
+    n = boy + 36 & -4
+    eğer Kayıtlar + Kayıtlar[1] + n > ÖZ veya Dosya_sayısı == 256: dön 0
     dosya_sil(ad)
     r = Kayıtlar + Kayıtlar[1]
-    n = boy + 36 & -4
-    eğer r + n > ÖZ: dön 0
     doldur(r, 0, n)
     r[0] = n
     r[1] = boy
