@@ -77,7 +77,8 @@ class Sahne:
         self.kam = Kamera(self.telefon, **kamera)
         self.kam.yerleştir(hedef, uzaklık)
         self.ışık, self.tohum, self.K = ışık, tohum, K
-        self.zemin_adı, self.zemin_dönmesi = zemin_adı, zemin_dönmesi
+        self.zemin_adı, self.zemin_dönmesi = zemin_adı, zemin_dönmesi     # ad ya da (üreteç, en, boy, adım) işlevi
+        self.ortam = {}                                         # yansıyan odanın pencere ölçüleri (nesne.Ortam)
         self.kâğıtlar, self.nesneler, self.engeller = [], [], []
         self.taslak = en < 1300                                 # küçük görüntü: kaba ışık ve zemin, hızlı deneme
 
@@ -119,7 +120,9 @@ class Sahne:
         kam.netlik_kur(lambda x, y: ışın.oku(ışın.z, x, y))
         bitti("yüzey")
 
-        zem = zemin.zemin_yap(self.zemin_adı, self.tohum, 1100, 900, 0.6 if self.taslak else 0.25)
+        adım = 0.5 if self.taslak else 0.16
+        zem = (self.zemin_adı(üreteç(self.tohum, "vitrin", "zemin"), 1100, 900, adım) if callable(self.zemin_adı)
+               else zemin.zemin_yap(self.zemin_adı, self.tohum, 1100, 900, adım))
         bitti("zemin")
         masa_ışık = VitrinMasası(zem, kam, self.ışık, engeller, gölgeler, kutu, *((2.0, 24, 10) if self.taslak else (1.0, 64, 28)))
         bitti("masanın ışığı")
@@ -139,12 +142,15 @@ class Sahne:
         bitti("kâğıt ve masa")
         z = ışın.z
         if self.nesneler:
-            ortam = Ortam(self.ışık)
-            başka = {id(n): self.engeller + ([NesneGölgesi([m for m in self.nesneler if m is not n], *kutu)] if len(self.nesneler) > 1 else [])
-                     for n in self.nesneler}
-            r = NesneRessamı(kam, self.nesneler, self.ışık, lambda n: başka[id(n)], ortam, ışın)
-            r.çiz(ışık, σ_ince, pad, K)
-            z = r.derinlik(z)
+            ortam = Ortam(self.ışık, **self.ortam)
+            for n in sorted(self.nesneler, key=lambda n: -np.linalg.norm(kam.C - n.konum)):         # uzaktan yakına
+                başka = [m for m in self.nesneler if m is not n]
+                gölge = self.engeller + ([NesneGölgesi(başka, *kutu)] if başka else [])
+                r = NesneRessamı(kam, [n], self.ışık, lambda _: gölge, ortam, ışın)
+                # görüntü iki kat büyük çekilip küçültüldüğü için piksel başına bir örnek çoğu eşyaya yeter
+                k = 1 if self.taslak else n.örnek
+                r.çiz(ışık, σ_ince if k == K else float(np.sqrt(max((σ0 * k) ** 2 - k * k / 12, 0.25))), pad, k)
+                z = r.derinlik(z)
             bitti("eşyalar")
         ışık = netsizlik_uygula(ışık, kam, ışın, z, σ0, titreme_çekirdeği(üreteç(self.tohum, "titreme"), titreme), 0.0)
         renk = (karaisim_rengi(self.ışık.kelvin) + self.ışık.dolgu * karaisim_rengi(self.ışık.dolgu_kelvin)) / (1 + self.ışık.dolgu)
@@ -221,24 +227,42 @@ def _güneş(yön, yükseklik, dolgu=0.42, **ek):
 
 
 def _isp(**ek):
-    return ISPAyarı(**{**dict(iso=64, kare=4, poz=0.72, beyaz_ayarı=0.80, giderme=0.5, keskin=0.7, ton=0.45, yerel_ton=0.16, doygunluk=1.10,
+    return ISPAyarı(**{**dict(iso=64, kare=4, poz=0.72, beyaz_ayarı=0.80, giderme=0.5, keskin=0.7, ton=0.45, yerel_ton=0.16, doygunluk=1.03,
                               parlama_sisi=0.010, kalite=93), **ek})
 
 
 # ---------------------------------------------------------------- sahneler
 
-def kahve_sahnesi(b, tohum, en, **ek):
+def _ekran_resmi(yol):
+    if not yol:
+        return None
+    resim = cv2.imread(str(yol), cv2.IMREAD_COLOR)
+    if resim is None:
+        raise SystemExit(f"ekran görüntüsü okunamadı: {yol}")
+    return resim[..., ::-1]
+
+
+def kahve_sahnesi(b, tohum, en, ekran=None, telefonlu=False, **ek):
     """Kâğıt ceviz masada; kupa üstünden yeni kalkmış, halkası yaprağın üstünde. Pencereden güneş."""
     ı = _güneş(128, 41)
-    s = Sahne(en, dict(dikey=False, eğim=35, yön=264, dönme=-13, hedef=(30, -2, 0), uzaklık=690, odak_yeri=(0.46, 0.55)), ı, "ceviz", 78, tohum)
+    s = Sahne(en, dict(dikey=False, eğim=35, yön=264, dönme=-13, hedef=(30, -2, 0), uzaklık=690, odak_yeri=(0.46, 0.55)), ı,
+              lambda r, e, h, a: zemin.ahşap(r, e, h, a, "ceviz", tahta=128, derz=0.0, budak_olasılığı=0.0), 78, tohum)
+    s.ortam = dict(en=45, kayma=-15, alt=8, üst=62, bölme=(3, 3))   # pencerenin kenarı kahvenin yüzüne vurur
     d, k, y = _baskı(b, tohum), _kağıt(b, tohum), YüzeyAyarı(bükülme=5, bükülme_yönü=88, dalga=0.35, dalga_boyu=150, oynaklık=0.45,
                                                            kıvrımlar=[(315, 34, 22, 40), (45, 22, 13, 34)])
     r = üreteç(tohum, "vitrin", "kahve")
     hasar.kahve(k, d, y, r, 2.0, yer=(147, 262), tür="halka", yarıçap=36.4, dolgunluk=0.35)
     s.kâğıt_ekle(d, k, y)
     s.nesneler = [fincan((172, 84), 18, tohum=tohum), dolma_kalem((-146, -70), 84)]
+    if telefonlu:
+        s.nesneler.append(telefon_nesnesi((178, -72), -14, _ekran_resmi(ekran)))
     s.engeller = [pencere_gölgesi(ı, (30, -20), dönme=27), dal_gölgesi(ı, r, (-105, 90), yön=246)]
     return s.çek(_isp())
+
+
+def masa_sahnesi(b, tohum, en, ekran=None, **ek):
+    """Kahve sahnesi, sağ altta kâğıttan açılmış bilgisayarı çalıştıran telefonla birlikte."""
+    return kahve_sahnesi(b, tohum, en, ekran, telefonlu=True)
 
 
 def yırtık_sahnesi(b, tohum, en, **ek):
@@ -256,7 +280,7 @@ def yırtık_sahnesi(b, tohum, en, **ek):
     s.kâğıt_ekle(d2, k2, YüzeyAyarı(bükülme=9, bükülme_yönü=70, dalga=0.5, dalga_boyu=120, oynaklık=0.5, kıvrımlar=[(238, 118, 16, 40)]),
                  dönme=-17, kayma=(62, 36), tohum=5)
     r = üreteç(tohum, "vitrin", "gölge")
-    s.nesneler = [dolma_kalem((172, -134), 101, 20)]
+    s.nesneler = [dolma_kalem((190, -150), 104, 20)]
     s.engeller = [pencere_gölgesi(ı, (45, 5), dönme=36, cam=(380, 420)), dal_gölgesi(ı, r, (-176, 96), yön=250)]
     return s.çek(_isp())
 
@@ -265,22 +289,17 @@ def telefon_sahnesi(b, tohum, en, ekran=None, **ek):
     """Kâğıdın yanında, ondan açılmış bilgisayarı çalıştıran telefon."""
     ı = _güneş(124, 43, 0.40)
     s = Sahne(en, dict(dikey=False, eğim=33, yön=268, dönme=-10, hedef=(52, -10, 0), uzaklık=655, odak_yeri=(0.62, 0.56)), ı, "koyu_keten", 12, tohum)
+    s.ortam = dict(en=45, kayma=-8, üst=54, bölme=(3, 2))           # telefonun camında pencerenin bir köşesi
     d, k, y = _baskı(b, tohum), _kağıt(b, tohum), YüzeyAyarı(bükülme=5, bükülme_yönü=88, dalga=0.35, dalga_boyu=150, oynaklık=0.45,
                                                            kıvrımlar=[(135, 34, 20, 40)])
     s.kâğıt_ekle(d, k, y)
-    resim = None
-    if ekran:
-        resim = cv2.imread(str(ekran), cv2.IMREAD_COLOR)
-        if resim is None:
-            raise SystemExit(f"ekran görüntüsü okunamadı: {ekran}")
-        resim = resim[..., ::-1]
     r = üreteç(tohum, "vitrin", "telefon")
-    s.nesneler = [telefon_nesnesi((158, -34), -13, resim)]
+    s.nesneler = [telefon_nesnesi((158, -34), -13, _ekran_resmi(ekran))]
     s.engeller = [pencere_gölgesi(ı, (45, -10), dönme=24, cam=(370, 410)), dal_gölgesi(ı, r, (-120, 85), yön=248)]
     return s.çek(_isp())
 
 
-VİTRİNLER = {"kahve": kahve_sahnesi, "yirtik": yırtık_sahnesi, "telefon": telefon_sahnesi}
+VİTRİNLER = {"kahve": kahve_sahnesi, "masa": masa_sahnesi, "yirtik": yırtık_sahnesi, "telefon": telefon_sahnesi}
 
 
 def ana(b, s):
@@ -296,7 +315,7 @@ def ana(b, s):
         rgb = cv2.resize(rgb, (rgb.shape[1] // çarpan, rgb.shape[0] // çarpan), interpolation=cv2.INTER_AREA)
     yol = Path(s["cikti"])
     if yol.suffix.lower() in (".jpg", ".jpeg"):
-        yol.write_bytes(jpeg(rgb, 90, "444"))
+        yol.write_bytes(jpeg(rgb, int(s.get("kalite") or 90), "444"))
     else:
         cv2.imwrite(str(yol), rgb[..., ::-1])
     print(f"{yol}  {rgb.shape[1]}x{rgb.shape[0]}  {time.time() - t:.0f} s")

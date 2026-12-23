@@ -5,7 +5,8 @@ import numpy as np
 
 from .araclar import F, bulut, karaisim_rengi, onaltılık, örnekle, yumuşak_basamak
 
-TENLER = ("#d9a184", "#c98a68", "#b0734f", "#8a5a3c", "#e3b398")
+# renk kartlarındaki iki ten örneğinin (açık: 194, 150, 130; koyu: 115, 82, 68) oranlarına uygun
+TENLER = ("#dbb09a", "#c79a83", "#ab7f69", "#7f5a49", "#e2c0ad")
 
 
 class Parmak:
@@ -14,19 +15,23 @@ class Parmak:
     def __init__(self, kamera, yüzey, ışık, rng, güç=1.0):
         self.a = a = 0.15
         en, boy = yüzey.en, yüzey.boy
-        kenar = int(rng.integers(0, 4))
-        t = rng.uniform(0.18, 0.82)
         girinti = rng.uniform(13, 24) * (0.7 + 0.45 * güç)
-        # uç noktası ve parmağın geldiği yön (dışarıdan içeri)
-        if kenar == 0:
-            uç, açı = (-en / 2 + girinti, boy * (0.5 - t)), 180.0
-        elif kenar == 1:
-            uç, açı = (en / 2 - girinti, boy * (0.5 - t)), 0.0
-        elif kenar == 2:
-            uç, açı = (en * (t - 0.5), -boy / 2 + girinti), 270.0
-        else:
-            uç, açı = (en * (t - 0.5), boy / 2 - girinti), 90.0
-        açı = np.deg2rad(açı + rng.normal(0, 16))
+        # uç noktası ve parmağın geldiği yön (dışarıdan içeri). Elin geri kalanı çizilmez, bu yüzden
+        # parmağın kökü karenin dışında kalan bir kenar seçilir.
+        en_iyi = None
+        for kenar in rng.permutation(4):
+            t = rng.uniform(0.18, 0.82)
+            uç, açı = (((-en / 2 + girinti, boy * (0.5 - t)), 180.0), ((en / 2 - girinti, boy * (0.5 - t)), 0.0),
+                       ((en * (t - 0.5), -boy / 2 + girinti), 270.0), ((en * (t - 0.5), boy / 2 - girinti), 90.0))[kenar]
+            açı = np.deg2rad(açı + rng.normal(0, 16))
+            kök = np.array(uç) + 74.0 * np.array([np.cos(açı), np.sin(açı)])
+            p, _ = kamera.izdüşür(np.array([[*kök, 7.0]]))
+            içeride = float(min(p[0, 0], p[0, 1], kamera.w - p[0, 0], kamera.h - p[0, 1]))    # > 0: kökü görünüyor
+            if en_iyi is None or içeride < en_iyi[0]:
+                en_iyi = (içeride, uç, açı)
+            if içeride < -20:
+                break
+        _, uç, açı = en_iyi
         self.uç, self.d = np.array(uç), np.array([np.cos(açı), np.sin(açı)])
         R = rng.uniform(8.8, 11.0)
         L, G = 95.0, 40.0
@@ -68,11 +73,11 @@ class Parmak:
         ana, dol = karaisim_rengi(ışık.kelvin), karaisim_rengi(ışık.dolgu_kelvin)
         sar = np.stack([np.clip((nl + k) / (1 + k), 0, 1) for k in (0.42, 0.22, 0.14)], -1)
         ton = onaltılık(TENLER[int(rng.integers(0, len(TENLER)))]) * 1.02
-        kız = np.array([1.06, 0.80, 0.80], F)
+        kız = np.array([1.05, 0.84, 0.85], F)
         deri = ton * (1 + 0.05 * bulut(rng, h, w, 40, 3))[..., None]
         uca = np.exp(-np.clip(s, 0, None) / 9.0)[..., None] * 0.45
         deri = deri * (1 - uca) + deri * kız * uca
-        tır_renk = ton * np.array([1.08, 0.86, 0.88], F)
+        tır_renk = 0.86 * ton * np.array([1.08, 0.90, 0.92], F) + 0.05
         tır_renk = tır_renk * (1 - 0.30 * ay[..., None]) + np.array([0.80, 0.70, 0.66], F) * 0.30 * ay[..., None]
         tır_renk = tır_renk * (1 - uç_beyaz[..., None]) + np.array([0.78, 0.72, 0.64], F) * uç_beyaz[..., None]
         renk = deri * (1 - tır[..., None]) + tır_renk * tır[..., None]

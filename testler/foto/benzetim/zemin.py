@@ -27,34 +27,47 @@ class Zemin:
 
 
 AĞAÇLAR = {
-    # açık ve koyu renk, halka aralığı (mm), gözenek, halka karşıtlığı, lif karşıtlığı
-    "mese": dict(açık="#c79f6e", koyu="#8a5f36", halka=3.4, gözenek=0.75, kar=0.42, lif=0.26),
-    "ceviz": dict(açık="#7d5638", koyu="#3e2718", halka=4.6, gözenek=0.55, kar=0.50, lif=0.30),
-    "cam": dict(açık="#dcb27a", koyu="#a8693a", halka=4.0, gözenek=0.0, kar=0.75, lif=0.16),
-    "tik": dict(açık="#a9713f", koyu="#5f3a1f", halka=5.0, gözenek=0.45, kar=0.45, lif=0.34),
+    # açık, orta, koyu renk; ortalama halka aralığı (mm) ve oynaklığı; halka, damar, lif, gözenek payları
+    "mese": dict(renkler=("#cdab82", "#b18c62", "#6f5033"), halka=3.0, oynaklık=0.36, kar=0.36, damar=0.13, lif=0.13, gözenek=0.52, dizili=0.9),
+    "ceviz": dict(renkler=("#8d6b4e", "#604532", "#281a13"), halka=5.2, oynaklık=0.55, kar=0.21, damar=0.31, lif=0.13, gözenek=0.40, dizili=0.35),
+    "cam": dict(renkler=("#e6c28d", "#d3a064", "#96582b"), halka=4.2, oynaklık=0.42, kar=0.62, damar=0.10, lif=0.07, gözenek=0.0, dizili=0.0),
+    "tik": dict(renkler=("#b88550", "#8f5f37", "#472a18"), halka=4.6, oynaklık=0.45, kar=0.28, damar=0.26, lif=0.16, gözenek=0.42, dizili=0.6),
 }
 
 
-def iz_k(rng, h, w, adım):
-    return bulut(rng, h, w, 8 / adım, 2)
+def _halkalar(rng, aralık, oynaklık, uzunluk):
+    """Yıl halkaları: her yılın sınırı (mm), koyuluğu ve boyar maddesi. Komşu yıllar birbirine benzer
+    ama hiçbiri ötekine eşit değildir; ahşabı ahşap gösteren de bu eşitsizliktir."""
+    n = int(uzunluk / aralık * 2) + 16
+
+    def sürüklenen(bağ):
+        g = rng.standard_normal(n)
+        for i in range(1, n):
+            g[i] = bağ * g[i - 1] + np.sqrt(1 - bağ * bağ) * g[i]
+        return g
+
+    sınır = np.concatenate([[0.0], np.cumsum(aralık * np.exp(oynaklık * sürüklenen(0.55) - oynaklık ** 2 / 2))])
+    return sınır, np.exp(0.45 * sürüklenen(0.3) - 0.1), sürüklenen(0.86)
 
 
-def ahşap(rng, en, boy, adım, ağaç="mese", tahta=None, derz=0.45, budak_olasılığı=0.15):
+def ahşap(rng, en, boy, adım, ağaç="mese", tahta=None, derz=0.45, budak_olasılığı=0.12):
     """Tomruktan biçilmiş tahtalar. Damar yönü x'tir.
 
     Tahta yüzeyi, eğri büğrü koni katmanlarından oluşan bir tomruğun kesitidir; "katedral" damarı
-    kendiliğinden, yüzeyin öze yaklaştığı yerlerde çıkar.
+    kendiliğinden, yüzeyin öze yaklaştığı yerlerde çıkar. Gözenekler (kesilmiş su boruları) ve lifler
+    tomruğun boyunca, hafifçe kıvrılarak akar. derz: tahtalar arasındaki aralık (mm); 0 ise tahtalar
+    birbirine yapıştırılmıştır, yalnız damar değişir.
     """
     a = AĞAÇLAR[ağaç]
     H, W = int(round(boy / adım)), int(round(en / adım))
-    açık, koyu = onaltılık(a["açık"]), onaltılık(a["koyu"])
+    açık, orta, koyu = (onaltılık(r) for r in a["renkler"])
     renk = np.empty((H, W, 3), F)
     kabart = np.zeros((H, W), F)
     x = ((np.arange(W) + 0.5) * adım)[None].astype(F)
     y0 = -rng.uniform(0, 60)
     tahta = tahta or rng.uniform(95, 140)
     while y0 < boy:
-        gen = tahta * rng.uniform(0.94, 1.06)
+        gen = tahta * rng.uniform(0.86, 1.14)
         i0, i1 = max(0, int(round(y0 / adım))), min(H, int(round((y0 + gen) / adım)))
         if i1 - i0 < 2:
             y0 += gen
@@ -62,42 +75,61 @@ def ahşap(rng, en, boy, adım, ağaç="mese", tahta=None, derz=0.45, budak_olas
         h = i1 - i0
         y = ((np.arange(i0, i1) + 0.5) * adım - y0)[:, None].astype(F)
         # tomruk kesiti: öz (yc, derin) noktasında, halkalar koninin içinde kayar
-        yc = gen * rng.uniform(-0.35, 1.35)
-        derin = rng.uniform(4, 26)
-        koni = rng.uniform(0.018, 0.05) * rng.choice([-1, 1])
-        eğri = 7.0 * bulut(rng, h, W, 420 / adım, 3, 0.45, ölçek_y=120 / adım)
-        eğri += 0.55 * bulut(rng, h, W, 90 / adım, 2, 0.5, ölçek_y=5 / adım)
-        ρ = np.sqrt((y - yc + 0.6 * eğri) ** 2 + (derin + 0.35 * eğri) ** 2) + koni * (x - en / 2) + 0.5 * eğri
+        yc = gen * rng.uniform(-0.45, 1.45)
+        derin = rng.uniform(5, 30)
+        koni = rng.uniform(0.015, 0.075) * rng.choice([-1, 1])
+        eğri = 8.0 * bulut(rng, h, W, 380 / adım, 3, 0.42, ölçek_y=110 / adım)
+        ρ = np.sqrt((y - yc + 0.7 * eğri) ** 2 + (derin + 0.4 * eğri) ** 2) + koni * (x - en / 2) + 0.4 * eğri
+        # liflerin kaçışı: halka sınırları ince ince tırtıklıdır
+        ρ += 0.30 * bulut(rng, h, W, 38 / adım, 2, 0.6, ölçek_y=2.2 / adım) + 0.10 * bulut(rng, h, W, 7 / adım, 1, ölçek_y=0.5 / adım)
         budak = 0.0
         if rng.random() < budak_olasılığı:
             bx, by, br = rng.uniform(0, en), gen * rng.uniform(0.2, 0.8), rng.uniform(2.5, 6)
-            u = np.hypot((x - bx) / 1.7, y - by) * (1 + 0.05 * iz_k(rng, h, W, adım))
+            u = np.hypot((x - bx) / 1.7, y - by) * (1 + 0.05 * bulut(rng, h, W, 8 / adım, 2))
             ρ = ρ + 24 * np.exp(-(u / (br * 1.8)) ** 1.25)
             budak = 0.75 * yumuşak_basamak(1.15, 0.55, u / br) + 0.30 * np.exp(-((u / br - 1.1) / 0.22) ** 2)
-        sıklık = 1 + 0.35 * np.sin(ρ / 17.0 + rng.uniform(0, 6)) + 0.15 * np.sin(ρ / 5.3)
-        faz = (ρ / a["halka"] + 0.7 * sıklık) % 1.0
-        yum = 0.10
-        halka = np.clip(faz, 0, 1) ** (2.4 if ağaç == "cam" else 1.6) * yumuşak_basamak(1.0, 1 - yum, faz)
-        iz = bulut(rng, h, W, 170 / adım, 3, 0.7, ölçek_y=0.9 / adım)
-        iz2 = bulut(rng, h, W, 45 / adım, 2, 0.7, ölçek_y=0.35 / adım)
-        ton = a["kar"] * halka + a["lif"] * (0.5 + 0.30 * iz + 0.22 * iz2)
-        ton += 0.10 * bulut(rng, h, W, 260 / adım, 2, 0.5, ölçek_y=45 / adım)
-        gözenek = 0.0
+        ρ -= min(float(ρ.min()), 0.0)
+        sınır, güç, boyar = _halkalar(rng, a["halka"], a["oynaklık"], float(ρ.max()))
+        yıl = np.interp(ρ, sınır, np.arange(len(sınır))).astype(F)
+        i = yıl.astype(np.int32)
+        faz = yıl - i
+        # ilkbahar odunu açık başlar, yaz odununa doğru koyulaşır, kışın birden kesilir
+        kalın = np.diff(sınır).astype(F)
+        halka = faz ** 2.2 * yumuşak_basamak(0.0, 0.42, (1 - faz) * kalın[np.minimum(i, len(kalın) - 1)]) * güç.astype(F)[np.minimum(i, len(güç) - 1)]
+        del i
+        damar = np.interp(yıl, np.arange(len(boyar)) + 0.5, boyar).astype(F)     # boyar madde birkaç yıllık kuşaklar yapar
+        damar = 0.75 * damar + 0.45 * bulut(rng, h, W, 330 / adım, 3, 0.55, ölçek_y=16 / adım)
+        # lif ve gözenek: ince, uzun, akışa uyan çizgiler
+        akış = (1.6 / adım) * bulut(rng, h, W, 260 / adım, 2, 0.5, ölçek_y=70 / adım)
+        Xi, Yi = np.meshgrid(np.arange(W, dtype=F), np.arange(h, dtype=F))
+        Yi += akış
+
+        def ak(g):
+            return cv2.remap(g, Xi, Yi, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+        lif = ak(0.50 * bulut(rng, h, W, 130 / adım, 2, 0.8, ölçek_y=1.1 / adım) + 0.50 * bulut(rng, h, W, 34 / adım, 1, ölçek_y=0.34 / adım)
+                 + 0.55 * bulut(rng, h, W, 11 / adım, 1, ölçek_y=0.15 / adım))
+        ton = 0.36 + a["kar"] * (halka - 0.28) + a["damar"] * damar + a["lif"] * lif
+        ton = 0.5 + 0.5 * np.tanh(1.9 * (ton - 0.5))            # uçlarda yumuşak: en açık yerde bile lif görünür
+        gözenek = np.zeros((h, W), F)
         if a["gözenek"] > 0:
-            g = bulut(rng, h, W, 7.0 / adım, 2, 0.6, ölçek_y=0.30 / adım)
-            gözenek = yumuşak_basamak(1.05, 2.0, g + 0.9 * yumuşak_basamak(0.45, 0.0, faz) - 0.35)
-            ton = ton + 0.55 * a["gözenek"] * gözenek
-        ton = np.clip(ton + budak + rng.normal(0, 0.05), 0, 1.35)[..., None]
-        k = açık * (1 - ton) + koyu * ton
-        k = np.maximum(k, koyu * 0.35)
-        k *= np.array([1 + rng.normal(0, 0.03), 1.0, 1 + rng.normal(0, 0.05)], F) * F(1 + rng.normal(0, 0.07))
-        # derz: tahtalar arasında karanlık aralık ve pah
+            for boyu, eni, eşik in ((6.5, 0.19, 0.95), (3.2, 0.13, 1.05)):
+                g = ak(bulut(rng, h, W, boyu / adım, 1, ölçek_y=eni / adım))
+                g += a["dizili"] * (1.5 * yumuşak_basamak(0.34, 0.0, faz) - 0.55) + 0.12 * damar
+                gözenek = np.maximum(gözenek, yumuşak_basamak(eşik, eşik + 1.5, g) * min(1.0, eni / adım))
+            ton = ton + a["gözenek"] * gözenek * (1.15 - 0.6 * ton)
+        ton = np.clip(ton + budak + rng.normal(0, 0.055), 0, 1.25)[..., None]
+        k = np.where(ton < 0.5, açık + (orta - açık) * (2 * ton), orta + (koyu - orta) * (2 * ton - 1))
+        k = np.maximum(k, koyu * 0.45)
+        # lifler ışığı yöne göre saçar: enine, belli belirsiz açık-koyu dalgalar
+        k *= (1 + 0.035 * bulut(rng, h, W, 26 / adım, 2, ölçek_y=60 / adım) + 0.030 * ince_gürültü(rng, h, W, 0.7))[..., None]
+        k *= np.array([1 + rng.normal(0, 0.02), 1.0, 1 + rng.normal(0, 0.035)], F) * F(1 + rng.normal(0, 0.06))
         kenar = np.minimum(y, gen - y)
-        if derz > 0:
+        if derz > 0:                                            # tahtalar arasında karanlık aralık ve pah
             k *= (1 - 0.93 * yumuşak_basamak(derz * 0.75, derz * 0.35, kenar))[..., None]
             k *= (1 - 0.18 * np.exp(-kenar / 0.9))[..., None]
         renk[i0:i1] = k
-        kb = -0.035 * gözenek + 0.006 * iz2 - 0.010 * halka
+        kb = -0.035 * gözenek + 0.006 * lif - 0.010 * halka
         if derz > 0:
             kb = kb - 0.35 * np.exp(-(kenar / 0.8) ** 2)
         kabart[i0:i1] = kb

@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import benzet  # noqa: E402
 import ornek_sayfa  # noqa: E402
-from benzetim import baski, ekran, onayar, yazici  # noqa: E402
+from benzetim import araclar, baski, ekran, onayar, yazici  # noqa: E402
 from benzetim.araclar import F, ızgara_aç, üreteç  # noqa: E402
 from benzetim.kamera import TELEFONLAR, Kamera  # noqa: E402
 from benzetim.sahne import çek  # noqa: E402
@@ -135,6 +135,13 @@ class ParçaSınaması(unittest.TestCase):
         np.testing.assert_array_equal(a, b)
         self.assertFalse(np.allclose(a, c))
 
+    def test_isik_rengi(self):
+        """Karacisim ışığı: 6500 K beyaza yakın, ampul turuncu, açık gök mavi."""
+        np.testing.assert_allclose(araclar.karaisim_rengi(6500), [1, 1, 1], atol=0.08)
+        ampul, gök = araclar.karaisim_rengi(2700), araclar.karaisim_rengi(10000)
+        self.assertTrue(ampul[0] > 1.7 and ampul[2] < 0.35, ampul)
+        self.assertTrue(gök[0] < 0.95 and gök[2] > 1.2, gök)
+
     def test_ayarlar(self):
         """Her ön ayar çekilebilir; komut satırından değişen ayar yerini bulur."""
         for ad in onayar.ADLAR + ("ekran",):
@@ -184,8 +191,13 @@ class FotoğrafSınaması(unittest.TestCase):
         self.assertEqual([k["ham"]["okunur"] for k in f.bilgi["kâhin"]], [True] * 4)
 
     def test_ekran(self):
-        f = ekran.ekran_çek(self.b, ekran.EkranAyarı(ekran="monitor_1440", ölçek=3, telefon="4k", eğim=3), 1, K=2)
+        """Ekranda gösterilen küçük (6 x 8) yaprak okunur; ekrana sığmayan yaprak açıkça geri çevrilir."""
+        en, boy, damlalar, _ = ornek_sayfa.a4(1, m=6, n=8, p=48, tek=True)
+        b = baski.kur(en, boy, damlalar)
+        f = ekran.ekran_çek(b, ekran.EkranAyarı(ekran="monitor_1440", ölçek=3, telefon="4k", eğim=3), 1, K=2)
         self.assertTrue(f.bilgi["kâhin"][0]["ham"]["okunur"])
+        with self.assertRaisesRegex(ValueError, "sığmıyor"):
+            ekran.ekran_çek(self.b, ekran.EkranAyarı(ekran="monitor_1440", ölçek=3, telefon="4k"), 1, K=2)
 
     def test_komut_satiri(self):
         """Toplu çekim: fotoğraf + döküm, dökümdeki boy dosyadakiyle aynı."""
@@ -196,6 +208,20 @@ class FotoğrafSınaması(unittest.TestCase):
             ham = (Path(d) / "f" / k["dosya"]).read_bytes()
             self.assertTrue(ham.startswith(b"P6\n%d %d\n255\n" % (k["en"], k["boy"])))
             self.assertEqual(len(k["yapraklar"]), 4)
+
+    def test_vitrin(self):
+        """Tanıtım sahnesi komut satırından çekilir; telefonda verilen ekran görünür."""
+        with tempfile.TemporaryDirectory() as d:
+            baski.kaydet(Path(d) / "s.baski", self.b.en, self.b.boy, self.b.damlalar)
+            cv2.imwrite(f"{d}/ekran.png", np.full((780, 390, 3), (20, 20, 230), np.uint8))
+            benzet.ana([f"{d}/s.baski", f"{d}/v.png", "--vitrin", "masa", "--vitrin-en", "320", "--telefon-ekrani", f"{d}/ekran.png"])
+            r = cv2.imread(f"{d}/v.png")
+        self.assertEqual(r.shape, (240, 320, 3))
+        m, y, k = (r[..., i].astype(int) for i in range(3))
+        kırmızı = np.argwhere((k > 120) & (k > 2 * y) & (k > 2 * m))
+        self.assertGreater(len(kırmızı), 1500)                      # telefon karenin %3-4'ünü kaplar
+        self.assertTrue(np.all(np.abs(kırmızı.mean(0) - (135, 270)) < 12), kırmızı.mean(0))
+        self.assertGreater(np.median(r[60:200, 90:200]), 120)       # ortada aydınlık kâğıt
 
 
 if __name__ == "__main__":

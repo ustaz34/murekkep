@@ -149,11 +149,13 @@ class Levha:
 
 
 class Nesne:
-    """Parçalardan (biçim, boya) oluşan, masada duran bir eşya. R'nin sütunları yerel eksenlerdir."""
+    """Parçalardan (biçim, boya) oluşan, masada duran bir eşya. R'nin sütunları yerel eksenlerdir.
+    örnek: piksel başına örnek x örnek ışın; ince parıltılı biçimler basamaklanmasın diye 2 olabilir."""
 
-    def __init__(self, parçalar, konum=(0, 0, 0), R=None, ad=""):
-        self.parçalar, self.konum, self.ad = parçalar, np.asarray(konum, float), ad
+    def __init__(self, parçalar, konum=(0, 0, 0), R=None, ad="", örnek=1):
+        self.parçalar, self.konum, self.ad, self.örnek = parçalar, np.asarray(konum, float), ad, örnek
         self.R = np.eye(3) if R is None else np.asarray(R, float)
+        self.dışbükey = len(parçalar) == 1 and isinstance(parçalar[0][0], Levha)    # kendi üstüne gölge düşüremez
 
     def uzaklık(self, q):
         d = self.parçalar[0][0].uzaklık(q)
@@ -227,9 +229,10 @@ class NesneGölgesi:
 # ---------------------------------------------------------------- yansıyan ortam
 
 class Ortam:
-    """Eşyaların yansıttığı oda: ışığın geldiği yanda bir pencere, tavan, duvarlar."""
+    """Eşyaların yansıttığı oda: ışığın geldiği yanda bir pencere, tavan, duvarlar. Açılar derecedir;
+    en: pencerenin yarı genişliği, kayma: ortasının ışık yönüne göre kayması."""
 
-    def __init__(self, ışık, pencere=5.0, en=38.0, alt=8.0, üst=54.0, bölme=(3, 2)):
+    def __init__(self, ışık, pencere=5.0, en=38.0, alt=8.0, üst=54.0, bölme=(3, 2), kayma=0.0):
         self.renk_ışık = karaisim_rengi(ışık.dolgu_kelvin)
         dolgu = ışık.dolgu * self.renk_ışık
         W, H = 720, 180                                            # yarım küre: 0,5° / piksel
@@ -237,9 +240,9 @@ class Ortam:
         el = (np.arange(H) + 0.5) * 0.5
         AZ, EL = np.meshgrid(az, el)
         taban = 0.55 + 0.55 * yumuşak_basamak(20, 70, EL) + 0.25 * np.cos(np.deg2rad(AZ))
-        g = taban[..., None] * dolgu * np.array([1.05, 1.0, 0.93], F)
+        g = taban[..., None] * dolgu * np.array([1.02, 1.0, 0.97], F)
         # pencere, bölmeleriyle
-        px, py = AZ / en, (EL - (alt + üst) / 2) / ((üst - alt) / 2)
+        px, py = (AZ - kayma) / en, (EL - (alt + üst) / 2) / ((üst - alt) / 2)
         cam = (np.abs(px) < 1) & (np.abs(py) < 1)
         fx, fy = (px + 1) / 2 * bölme[0], (py + 1) / 2 * bölme[1]
         çıta = (np.abs(fx - np.rint(fx)) * 2 * en / bölme[0] < 1.6) | (np.abs(fy - np.rint(fy)) * (üst - alt) / bölme[1] < 1.4)
@@ -422,7 +425,9 @@ class NesneRessamı:
             g = F(1.0 / self.ref / len(self.L)) / (r * r)
             aydınlık = np.nonzero(nl > 0)[0]
             açık = np.zeros(len(q), F)
-            if len(aydınlık):
+            if n.dışbükey:
+                açık[aydınlık] = 1
+            elif len(aydınlık):
                 açık[aydınlık] = _kendi_gölgesi(n, q[aydınlık] + Ny[aydınlık] * F(0.4), (d[aydınlık] @ n.R).astype(F), 160)
             for e in self.engeller(n):
                 açık = açık * e.geçirme(P, l)
@@ -456,6 +461,37 @@ class NesneRessamı:
 
 # ---------------------------------------------------------------- eşyalar
 
+def _kahve_yüzü(rng, n=960, a=12):
+    """Kahvenin yüzü (80 x 80 mm, n x n): (köpük izi, [kabarcık, kabarcık parıltısı]).
+
+    Köpük, bardağın kıyısına sürülmüş, karıştırmayla dönerken uzamış ince bir zardır; kabarcıklar
+    kıyıda birbirine tutunur, birkaçı ortada tek başına durur."""
+    X, Y = np.meshgrid((np.arange(n) + 0.5) / a - 40, (np.arange(n) + 0.5) / a - 40)
+    r, t = np.hypot(X, Y), np.arctan2(Y, X)
+    döner = bulut(rng, 512, 1024, 200, 4, 0.6, ölçek_y=22)
+    sarmal = (t / (2 * np.pi) + 0.30 * np.log1p(r / 9)) % 1.0
+    iz = örnekle(np.hstack([döner, döner[:, ::-1]]), sarmal * 2047, r / 40 * 511)       # eklem yeri aynalı: çizgi kalmaz
+    kıyı = yumuşak_basamak(24, 37.5, r + 2.5 * iz)
+    tane = 0.75 + 0.25 * bulut(rng, n, n, 5, 2)
+    köpük = np.clip((0.04 * yumuşak_basamak(0.2, 2.0, iz) + 0.27 * kıyı * yumuşak_basamak(0.1, 1.9, iz)) * tane, 0, 0.6)
+    b = np.zeros((n, n, 2), np.uint8)
+    öbek = rng.uniform(0, 2 * np.pi, 3)
+    for i in range(110):
+        R = float(np.clip(rng.lognormal(-0.75, 0.55), 0.18, 1.5))
+        if i < 96:
+            ç, ρ = öbek[i % 3] + rng.normal(0, 0.24) * (1 + i % 3), 37.6 - R - abs(rng.normal(0, 0.9))
+        else:
+            ç, ρ = rng.uniform(0, 2 * np.pi), rng.uniform(5, 34)
+            R *= 0.7
+        c = (int((ρ * np.cos(ç) + 40) * a * 16), int((ρ * np.sin(ç) + 40) * a * 16))
+        q = np.zeros((n, n), np.uint8)
+        cv2.circle(q, c, int(R * a * 16), 70, -1, cv2.LINE_AA, 4)
+        cv2.circle(q, c, int(R * a * 16), 190, max(1, int(0.16 * a)), cv2.LINE_AA, 4)
+        b[..., 0] = np.maximum(b[..., 0], q)
+        cv2.circle(b, (c[0] - int(0.35 * R * a * 16), c[1] + int(0.35 * R * a * 16)), int(max(0.10, 0.17 * R) * a * 16), (int(b[min(n - 1, c[1] // 16), min(n - 1, c[0] // 16), 0]), 255), -1, cv2.LINE_AA, 4)
+    return köpük.astype(F), cv2.GaussianBlur(b.astype(F) / 255, (0, 0), 0.7)
+
+
 def fincan(konum, yön=0.0, dış="#23305a", iç="#efe9dd", dolu=True, tohum=0):
     """Sırlı seramik kupa; taban halkasının yarıçapı 36 mm (kahve izininkiyle aynı)."""
     yan = eğri([(38.2, 2.0), (39.7, 6.5), (40.7, 16), (41.15, 34), (41.35, 58), (41.65, 80), (41.85, 89), (41.6, 91.0), (40.9, 92.1),
@@ -487,14 +523,16 @@ def fincan(konum, yön=0.0, dış="#23305a", iç="#efe9dd", dolu=True, tohum=0):
     parçalar = [(gövde, boya), (kulp, boya)]
     if dolu:
         z = 76.0
-        köpük = bulut(rng, 512, 512, 40, 5, 0.65)
+        köpük, kabarcık = _kahve_yüzü(rng)
 
         def kahve_boya(q, n):
             r = np.hypot(q[:, 0], q[:, 1])
-            k = örnekle(köpük, q[:, 0] * 5.5 + 256, q[:, 1] * 5.5 + 256)
-            kenar = yumuşak_basamak(33.0, 37.8, r + 1.2 * k)
-            m = np.clip(0.10 + 0.07 * k + 0.80 * kenar, 0, 1)[:, None]
-            renk = onaltılık("#1d0d06") * (1 - m) + onaltılık("#8a5526") * m
+            i, j = (q[:, 0] + 40) * 12 - 0.5, (q[:, 1] + 40) * 12 - 0.5
+            k, b = örnekle(köpük, i, j)[:, None], örnekle(kabarcık, i, j)
+            kenar = 0.8 * np.exp(-(38.0 - r) / 1.0)[:, None]                # sıvı inceldikçe kızıla çalar
+            renk = onaltılık("#140904") * (1 - kenar) + onaltılık("#7a4218") * kenar
+            renk = renk * (1 - k) + onaltılık("#a06a35") * k
+            renk = renk * (1 - b[:, :1]) + onaltılık("#c08d58") * b[:, :1] + 0.5 * b[:, 1:]
             n2 = n.copy()
             e = np.exp(-(38.0 - r) / 0.9)[:, None]                 # sıvı kenarda yukarı tırmanır
             n2[:, :2] -= q[:, :2] / np.maximum(r, 1)[:, None] * e * 0.9
@@ -531,21 +569,31 @@ def dolma_kalem(konum, yön=0.0, dönme=35.0):
 
 
 def telefon_nesnesi(konum, yön=0.0, görüntü=None, yükseklik=0.0, parlaklık=0.85, en=71.5, boy=147.5):
-    """Masada duran telefon. görüntü: ekranda gösterilecek (H, W, 3) 8 bit RGB resim."""
-    kalın, kenar = 7.9, 2.6
+    """Masada duran telefon. görüntü: ekranda gösterilecek (H, W, 3) 8 bit RGB resim. Boyu eninin 1,7
+    katından uzunsa telefonda çekilmiş bütün ekrandır. Değilse makinenin kendi siyah beyaz ekranıdır;
+    okuyucu sayfasında olduğu gibi kâğıt renginde, üstte durur."""
+    kalın, kenar = 7.9, 2.0
     ew, eh = en - 2 * kenar, boy - 2 * kenar
     oran = eh / ew
     if görüntü is None:
         görüntü = np.full((512, 360, 3), 236, np.uint8)
     H, W = görüntü.shape[:2]
-    # ekrana sığdır: kalan yer siyah
     px = 1080
     tuval = np.zeros((int(px * oran), px, 3), np.uint8)
-    k = min(px / W, tuval.shape[0] * 0.90 / H)
+    k = px / W
+    if H / W <= 1.7:                                            # kenar boşluğu, kâğıt ve mürekkep renkleri: okuyucu/stil.css
+        k *= 0.923
+        g = görüntü.astype(F) / 255
+        görüntü = np.rint(np.array([247, 242, 231], F) * g + np.array([22, 19, 15], F) * (1 - g)).astype(np.uint8)
     r = cv2.resize(görüntü, (int(W * k), int(H * k)), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_NEAREST)
-    y, x = (tuval.shape[0] - r.shape[0]) // 2, (px - r.shape[1]) // 2
+    fazla = max(0, r.shape[0] - tuval.shape[0]) // 2
+    r = r[fazla:fazla + tuval.shape[0], :px]
+    # kalan yer kenar rengiyle dolar; üstte kamera deliğinin, altta tutma çizgisinin payı kalır
+    y, x = min(int(0.82 * (tuval.shape[0] - r.shape[0])), 150), (px - r.shape[1]) // 2
+    tuval[:y], tuval[y:] = np.median(r[0], 0), np.median(r[-1], 0)
     tuval[y:y + r.shape[0], x:x + r.shape[1]] = r
     ekran = cv2.GaussianBlur(srgb_çöz(tuval.astype(F) / 255), (0, 0), 1.3)
+    ekran = ekran * np.array([1.12, 1.0, 0.88], F) * F(parlaklık)       # telefon, beyazını odanın ışığına yarı yarıya uydurur
 
     def boya(q, n):
         x, y = np.abs(q[:, 0]) - (en / 2 - 11.0), np.abs(q[:, 1]) - (boy / 2 - 11.0)
@@ -553,12 +601,19 @@ def telefon_nesnesi(konum, yön=0.0, görüntü=None, yükseklik=0.0, parlaklık
         üstte = (kıyı < -1.0) & (q[:, 2] > kalın - 0.8)              # düz cam; pah ve yanlar metal
         x, y = np.abs(q[:, 0]) - (ew / 2 - 7.5), np.abs(q[:, 1]) - (eh / 2 - 7.5)
         d = np.hypot(np.maximum(x, 0), np.maximum(y, 0)) + np.minimum(np.maximum(x, y), 0) - 7.5
-        cam = np.hypot(q[:, 0], q[:, 1] - (eh / 2 - 6.5)) > 1.9            # ön kamera deliği
+        cam = np.hypot(q[:, 0], q[:, 1] - (eh / 2 - 4.4)) > 1.65           # ön kamera deliği
         m = (yumuşak_basamak(0.06, -0.06, d) * üstte * cam)[:, None]
         r = örnekle(ekran, (q[:, 0] / ew + 0.5) * px - 0.5, (0.5 - q[:, 1] / eh) * tuval.shape[0] - 0.5)
         metal = (~üstte)[:, None]
-        return dict(renk=np.where(metal, F(0.03), F(0.004)).astype(F) * np.ones((len(q), 3), F),
-                    f0=np.where(metal, np.array([0.40, 0.41, 0.44], F), F(0.04)), alfa=np.where(metal[:, 0], 0.34, 0.02),
-                    ışıma=(r * m * F(parlaklık)).astype(F))
+        # alt yüz: ortada şarj girişi, iki yanında hoparlör ve mikrofon delikleri
+        altta = (n[:, 1] < -0.7) & ~üstte
+        z = q[:, 2] - kalın / 2
+        delik = np.hypot(np.maximum(np.abs(q[:, 0]) - 3.2, 0), z) - 1.35
+        yan = np.abs(q[:, 0])
+        delik = np.minimum(delik, np.where((yan > 9) & (yan < 23.5), np.hypot((yan - 9.5 + 1.35) % 2.7 - 1.35, z) - 0.72, 9.0))
+        delik = (yumuşak_basamak(0.10, -0.10, delik) * altta)[:, None]
+        f0 = np.where(metal, np.array([0.40, 0.41, 0.44], F), F(0.045)) * (1 - 0.97 * delik)
+        return dict(renk=np.where(metal, F(0.03), F(0.004)).astype(F) * (1 - 0.8 * delik) * np.ones((len(q), 3), F),
+                    f0=f0.astype(F), alfa=np.where(metal[:, 0], 0.30, 0.02), ışıma=(r * m).astype(F))
 
-    return Nesne([(Levha(en, boy, kalın, 11.0), boya)], (*konum, yükseklik), döndür_z(yön), "telefon")
+    return Nesne([(Levha(en, boy, kalın, 11.0), boya)], (*konum, yükseklik), döndür_z(yön), "telefon", örnek=2)
