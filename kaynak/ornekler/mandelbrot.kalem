@@ -1,11 +1,13 @@
-# Mandelbrot: kuralı bir satır, kıyısı sonsuz. Dokunduğun yer iki kat yaklaşır,
-# dibe varınca başa döner; oklar kaydırır.
+# Mandelbrot: kuralı bir satır, kıyısı sonsuz. Dokunduğun
+# yer iki kat yaklaşır, dibe varınca başa döner; oklar
+# kaydırır.
 #
 # Kural: z = z² + c. Sayfanın her noktası başka bir c'dir.
 
-sabit BİR = 0x100000                     # sayıların 20 biti kesirdir
+sabit BİR = 0x100000        # sayıların 20 biti kesirdir
 
-# c = a + bi ile başlayan z kaç adımda kaçıp gider? Hiç kaçmıyorsa c kümededir.
+# c = a + bi ile başlayan z kaç adımda kaçıp gider? Hiç
+# kaçmıyorsa c kümededir.
 iş kaçış(a, b)
     x = a; y = b
     döngü k = 0 .. Derinlik
@@ -17,7 +19,8 @@ iş kaçış(a, b)
     dön -1
 
 sayfa("mandelbrot")
-aralık = 0; gerçek = 0; sanal = 0        # iki nokta arası, sayfanın ortası
+aralık = 0                  # iki nokta arası
+gerçek = 0; sanal = 0       # sayfanın ortası
 boy = 0; x = 0; y = 0
 döngü kare()
     eğer Dokundu veya Tuş veya değil aralık
@@ -26,13 +29,18 @@ döngü kare()
             Py = 267 + ((Tuş == 4) - (Tuş == 3)) * 90
         gerçek += (Py - 267) * aralık
         sanal += (Px - 180) * aralık
-        eğer Dokundu veya Tuş > 4: aralık >>= 1; Derinlik += 16
-        eğer aralık < 2: aralık = 7000; Derinlik = 64; gerçek = -BİR * 5 / 8; sanal = 0
+        eğer Dokundu veya Tuş > 4
+            aralık >>= 1; Derinlik += 16
+        eğer aralık < 2
+            aralık = 7000; Derinlik = 64
+            gerçek = -BİR * 5 / 8; sanal = 0
         boy = 8; x = 0; y = 24
+    # önce iri kareler, sonra araları
     emek = 0
-    döngü boy ve emek < 45000            # önce iri kareler, sonra araları
+    döngü boy ve emek < 45000
         eğer boy == 8 veya (x | y) & boy
-            k = kaçış(gerçek + (y - 267) * aralık, sanal + (x - 180) * aralık)
+            a = gerçek + (y - 267) * aralık
+            k = kaçış(a, sanal + (x - 180) * aralık)
             eğer k < 0: ton(64); emek += Derinlik
             yoksa: ton(k * 7 & 63); emek += k
             emek += 9

@@ -97,34 +97,40 @@
 </section>
 
 <!-- Pusulalar: sayfanın önüne konan küçük kâğıtlar -->
-<dialog class="pusula" id="diğer" data-etiket="makine.diğer">
-  <button type="button" data-iş="yeniden" data-söz="diğer.yeniden"></button>
-  <button type="button" data-iş="negatif" data-söz="diğer.negatif" aria-pressed="false"></button>
-  <button type="button" data-iş="indir" data-söz="diğer.indir"></button>
-  <label><span data-söz="diğer.yükle"></span><input type="file"></label>
-  <button type="button" data-iş="boşalt" data-söz="diğer.boşalt"></button>
-  <button type="button" data-iş="kapak" data-söz="diğer.kapak"></button>
-  <button type="button" data-iş="kapat" data-söz="diğer.kapat"></button>
-</dialog>
+<dialog id="diğer" data-etiket="makine.diğer"><div class="yüz">
+  <div class="liste">
+    <button type="button" data-iş="yeniden"><b data-söz="diğer.yeniden"></b><i data-söz="diğer.yeniden.ne"></i></button>
+    <button type="button" data-iş="negatif" aria-pressed="false"><b data-söz="diğer.negatif"></b><i data-söz="diğer.negatif.ne"></i></button>
+    <button type="button" data-iş="indir"><b data-söz="diğer.indir"></b><i data-söz="diğer.indir.ne"></i></button>
+    <label><b data-söz="diğer.yükle"></b><i data-söz="diğer.yükle.ne"></i><input type="file"></label>
+    <button type="button" data-iş="boşalt"><b data-söz="diğer.boşalt"></b><i data-söz="diğer.boşalt.ne"></i></button>
+    <button type="button" data-iş="kapak"><b data-söz="diğer.kapak"></b><i data-söz="diğer.kapak.ne"></i></button>
+  </div>
+  <button type="button" class="düğme" data-iş="kapat" data-söz="diğer.kapat"></button>
+</div></dialog>
 
-<dialog class="pusula" id="durdu">
+<dialog id="durdu"><div class="yüz">
   <h2 data-söz="durdu.başlık"></h2>
   <p data-söz="durdu.anlat"></p>
   <pre></pre>
-  <button type="button" class="düğme dolu" data-iş="yeniden" data-söz="diğer.yeniden"></button>
-  <button type="button" class="düğme" data-iş="kapak" data-söz="diğer.kapak"></button>
-</dialog>
+  <div class="işler">
+    <button type="button" class="düğme" data-iş="kapak" data-söz="diğer.kapak"></button>
+    <button type="button" class="düğme dolu" data-iş="yeniden" data-söz="diğer.yeniden"></button>
+  </div>
+</div></dialog>
 
-<dialog class="pusula" id="baskı">
+<dialog id="baskı"><div class="yüz">
   <h2 data-söz="baskı.başlık"></h2>
   <div class="yüzler"></div>
   <p class="sayım"></p>
-  <button type="button" class="düğme dolu" data-iş="yazdır" data-söz="baskı.yazdır"></button>
-  <button type="button" class="düğme" data-iş="indir" data-söz="baskı.indir"></button>
-  <button type="button" class="düğme" data-iş="paylaş" data-söz="baskı.paylaş" hidden></button>
-  <button type="button" class="bağ" data-iş="at" data-söz="baskı.at"></button>
   <p class="öğüt" data-söz="baskı.öğüt"></p>
-</dialog>
+  <div class="işler">
+    <button type="button" class="düğme dolu" data-iş="yazdır" data-söz="baskı.yazdır"></button>
+    <button type="button" class="düğme" data-iş="indir" data-söz="baskı.indir"></button>
+    <button type="button" class="düğme" data-iş="paylaş" data-söz="baskı.paylaş" hidden></button>
+    <button type="button" class="düğme" data-iş="at" data-söz="baskı.at"></button>
+  </div>
+</div></dialog>
 
 <div id="bırak" aria-hidden="true" hidden><span data-söz="okuma.bırak"></span></div>
 

@@ -112,6 +112,8 @@ export class MakineSayfası {
       ? { left: px(y.sol + y.en), top: px(Math.max(0, y.üst)), height: '' }
       : { left: '', top: px(y.geniş ? y.üst + y.boy : innerHeight - this.#güvenliAlan().alt - y.araçBoyu), height: px(y.araçBoyu) });
     this.kap.querySelector('[data-araç="tam"]').classList.toggle('öner', y.büyür);
+    this.araçlar.classList.remove('sık');
+    this.araçlar.classList.toggle('sık', !y.yanda && this.araçlar.scrollWidth > this.araçlar.clientWidth);
   }
 
   // KLAVYE aygıtı: klavyeyi açar ya da kapar, ekranda görünür kalan satır sayısını döndürür.
@@ -211,5 +213,6 @@ export class MakineSayfası {
       return (255 << 24 | b << 16 | g << 8 | r) >>> 0;
     };
     this.bilgisayar.renk(renk('--kâğıt'), renk('--mürekkep'));
+    document.querySelector('meta[name=theme-color]').content = s.getPropertyValue('--kâğıt').trim();
   }
 }

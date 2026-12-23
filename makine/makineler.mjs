@@ -10,6 +10,7 @@ const BURASI = dirname(fileURLToPath(import.meta.url));
 // Komutlarda $K kaynak dosyanın, $D derlenenlerin konduğu dizinin yeridir.
 export const MAKİNELER = [
   { ad: 'C', dosya: 'c/makine.c', derle: 'cc -O2 -o $D/makine $K', çalıştır: '$D/makine' },
+  { ad: 'x86-64', dosya: 'x86-64/makine.asm', derle: 'nasm -f elf64 -o $D/makine.o $K && ld -s -z noseparate-code -o $D/makine $D/makine.o', çalıştır: '$D/makine' },
   { ad: 'Rust', dosya: 'rust/makine.rs', derle: 'rustc -O --edition 2021 -o $D/makine $K', çalıştır: '$D/makine' },
   { ad: 'Go', dosya: 'go/makine.go', derle: 'go build -o $D/makine $K', çalıştır: '$D/makine' },
   { ad: 'Java', dosya: 'java/Makine.java', derle: 'javac -encoding UTF-8 -d $D $K', çalıştır: 'java -cp $D Makine' },
@@ -19,6 +20,7 @@ export const MAKİNELER = [
   { ad: 'PHP', dosya: 'php/makine.php', çalıştır: 'php $K' },
   { ad: 'Perl', dosya: 'perl/makine.pl', çalıştır: 'perl $K' },
   { ad: 'Lua', dosya: 'lua/makine.lua', çalıştır: 'lua $K' },
+  { ad: 'Bash', dosya: 'bash/makine.sh', çalıştır: 'bash $K' },
   { ad: 'Kalem', dosya: 'kalem/makine.mjs', çalıştır: 'node $K' },
 ].map((m) => ({ ...m, dizin: dirname(m.dosya) }));
 

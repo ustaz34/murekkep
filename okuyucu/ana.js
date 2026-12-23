@@ -171,7 +171,7 @@ function pusulalarıKur() {
   const iş = (yer, ad, yap) => bul(`${yer} [data-iş="${ad}"]`).addEventListener('click', yap);
   const kapat = () => { for (const p of document.querySelectorAll('dialog[open]')) p.close(); };
   for (const p of document.querySelectorAll('dialog')) {
-    p.addEventListener('click', (e) => { if (e.target === p) p.close(); });
+    if (p.id === 'diğer') p.addEventListener('click', (e) => { if (e.target === p) p.close(); });
     p.addEventListener('close', () => makine.odaklan());
   }
   for (const yer of ['#diğer', '#durdu']) {
@@ -195,7 +195,17 @@ function pusulalarıKur() {
     if (d) { dolap.sakla(new Uint8Array(await d.arrayBuffer())); kapat(); yenidenAç(); }
     e.target.value = '';
   });
-  iş('#diğer', 'boşalt', async () => { if (confirm(sözcük('diğer.boşaltSor'))) { await dolap.boşalt(); kapat(); yenidenAç(); } });
+  // Silmek için iki kez dokunmak gerekir.
+  const boşalt = bul('[data-iş="boşalt"]'), açıklama = boşalt.querySelector('i');
+  let eminMi = false;
+  const vazgeç = () => { eminMi = false; açıklama.textContent = sözcük('diğer.boşalt.ne'); };
+  bul('#diğer').addEventListener('close', vazgeç);
+  boşalt.addEventListener('click', async () => {
+    if (!eminMi) { eminMi = true; açıklama.textContent = sözcük('diğer.boşaltSor'); setTimeout(vazgeç, 5000); return; }
+    await dolap.boşalt();
+    kapat();
+    yenidenAç();
+  });
 }
 
 // Sayfanın neresine olursa olsun bırakılan ya da yapıştırılan fotoğraflar okunur.
@@ -215,7 +225,14 @@ function dosyalarıDinle() {
   addEventListener('paste', (e) => { if (e.clipboardData?.files.length) al(e.clipboardData.files); });
 }
 
+// Bir kez açılan sayfa internetsiz de açılır. Dosya olarak açılmışsa zaten elindedir.
+function sakla() {
+  if (!/^https?:$/.test(location.protocol)) { bul('link[rel=manifest]')?.remove(); return; }
+  navigator.serviceWorker?.register('cevrimdisi.js').catch(() => {});
+}
+
 async function başla() {
+  sakla();
   history.replaceState(null, '');
   sayfayıÇevir();
   ölçüleriKur();

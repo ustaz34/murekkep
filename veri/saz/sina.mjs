@@ -1,6 +1,6 @@
 // Saz motorunu sınar ve ölçer; hiçbir şey kurmak gerekmez.
 //
-//   node veri/saz/sina.mjs            hepsi (bir iki dakika)
+//   node veri/saz/sina.mjs            hepsi (birkaç dakika)
 //   node veri/saz/sina.mjs --kısa     her makamın yalnızca ilk on saniyesi
 //
 // 1  saz.kalem'deki tablolar makamlar.mjs'dekilerle aynı mı? saz.kalem makinede çalışınca
@@ -9,10 +9,15 @@
 // 3  Taksimler: süre, tepe, güç, doğru akım, vuruş sıklığı, seyrin en tiz anı, karar;
 //    hangi perdede ne kadar duruluyor?
 // 4  Taksim, nota bilinmeden yalnızca sesinden okununca makamın perdeleri çıkıyor mu?
+// 5  Sazende sayfası (sazende.kalem) gerçek sistemde: dokunulan çizgi kendi perdesini veriyor mu,
+//    parmak kayınca ses kayıyor mu, okur duralayınca karşılık geliyor mu, rastgele dokunuşlar
+//    ve tuşlar sayfayı bozuyor mu?
 
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { Makine, BÜTÇE, DURDU } from '../../js/makine.js';
 import { Derleyici } from '../../js/derleyici.js';
+import { sistemiDerle, Başsız } from '../../araclar/ortak.mjs';
 import * as tablo from './makamlar.mjs';
 import {
   sazKur, sazDoldur, telÇek, makamAdları, makamPerdesi, perdeAdı, sınama,
@@ -256,6 +261,67 @@ adlar.slice(0, kısa ? 3 : 99).forEach((ad, m) => {
   }
   console.log(`  ${ad.padEnd(9)} ${ÇALGI[m & 1].padEnd(6)}  ${tepeler.join('  ')}`);
 });
+
+// ---------------------------------------------------------------- 5  Sazende sayfası
+
+const ek = ['saz.kalem', 'sazende.kalem'].map((ad) => fileURLToPath(new URL(ad, import.meta.url)));
+const sistem = sistemiDerle({ ek, uygulama: 'sazende', sessiz: true });
+
+// Senaryoyu koşturur, o sırada üretilen sesi döndürür.
+function dinle(b, senaryo) {
+  b.sesler = [];
+  b.sesKaydı = true;
+  b.senaryo(senaryo);
+  return Int32Array.from(b.sesler.flatMap((p) => [...p]));
+}
+// Sesin başlarında duyulan perdenin p'den uzaklığı (koma); bir perde seçilemiyorsa NaN
+function uzaklığı(x, p) {
+  const duyulan = [];
+  for (let i = 700; i < 4500; i += 380) duyulan.push(perdeyiDuy(x, i));
+  return Math.abs((sırada(duyulan.filter((k) => k !== null), 0.5) ?? NaN) - p);
+}
+const tepe = (x) => x.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
+
+console.log('Sazende sayfası: dokunulan çizgi ile duyulan perde arasında kaç koma var?');
+for (const m of kısa ? [3] : [0, 3, 7, 8]) {
+  const b = new Başsız(sistem), satır = (d) => 414 - 24 * d;
+  b.senaryo(`bekle 2; dokun ${m % 5 * 72 + 36} ${442 + (m / 5 | 0) * 24}; bekle 9`);
+  sazKur(m, 1, 0);
+  const [çıkan, inen] = sınama.diziler().map((a) => (
+    Array.from({ length: 15 }, (_, d) => sınama.B[a + d] / KOMA - sınama.RAST)));
+  const basılan = çıkan.map((p, d) => (
+    uzaklığı(dinle(b, `bas 200 ${satır(d)}; bekle 20; kaldır`), d ? p : inen[0])));
+  const duyulan = basılan.filter((u) => u === u), uzak = Math.max(...duyulan);
+  b.senaryo(`bas 200 ${satır(4)}; bekle 6; sürükle 200 ${satır(5)} 10`);
+  const kayan = uzaklığı(dinle(b, 'bekle 20; kaldır'), inen[5]);
+  b.senaryo('bekle 90');
+  const karşılık = tepe(dinle(b, 'bekle 120'));
+  const sonra = tepe(dinle(b, 'bekle 900').slice(-9000));
+  console.log(`  ${adlar[m].padEnd(7)} ${duyulan.length} çizgide en çok ${uzak.toFixed(2)} koma, `
+    + `kayan parmakta ${kayan.toFixed(2)}; karşılığın tepesi ${karşılık}, sonrası ${sonra}`);
+  bak(duyulan.length > 12 && uzak < 0.5 && kayan < 0.5, `${adlar[m]}: dokunulan perde çıkmadı`);
+  bak(karşılık > 3000 && sonra < 300, `${adlar[m]}: okur duralayınca karşılık verilmedi`);
+}
+
+// Rastgele dokunan, sürükleyen, tuşlara basan bir okur. Makine durursa senaryo hata verir.
+{
+  let t = 12345, en = 0, sn = 0;
+  const r = (n) => { t ^= t << 13; t ^= t >>> 17; t ^= t << 5; return (t >>> 1) % n; };
+  const b = new Başsız(sistem), nokta = () => `${r(360)} ${24 + r(488)}`;
+  const tuşlar = [...'vcxzasdfghjklşi', 'boşluk', 'sol', 'sağ', 'giriş', 'sekme', 'sil'];
+  for (let i = 0; i < (kısa ? 100 : 700); i++) {
+    const ne = r(10), x = dinle(b, ne < 4 ? `dokun ${nokta()}`
+      : ne < 7 ? `bas ${nokta()}; sürükle ${nokta()} ${1 + r(20)}; sürükle ${nokta()} 5; kaldır`
+        : ne < 9 ? `tuş ${tuşlar[r(tuşlar.length)]}` : `bekle ${1 + r(200)}`);
+    en = Math.max(en, tepe(x));
+    sn += x.length / ÖRNEKLEME;
+  }
+  const komut = b.komutlar.slice(20);
+  const bin = (p) => (sırada(komut, p) / 1e3).toFixed(0);
+  console.log(`  ${b.kare} kare hırpalandı: ${sn.toFixed(0)} saniye ses, tepe ${en}; kare başına `
+    + `ortanca ${bin(0.5)}, en çok ${bin(1)} bin komut`);
+  bak(en < 32767, 'ses taştı');
+}
 
 console.log(hata ? `${hata} hata` : 'hepsi tamam');
 process.exit(hata ? 1 : 0);

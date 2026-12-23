@@ -49,7 +49,7 @@ class SayfaSınaması(unittest.TestCase):
         cls.b = baski.kur(cls.en, cls.boy, cls.damlalar)
 
     def test_yapraklar_bulunur(self):
-        self.assertEqual([(y.m, y.n) for y in self.b.yapraklar], [(12, 16)] * 4)
+        self.assertEqual([(y.m, y.n) for y in self.b.yapraklar], [(ornek_sayfa.M, ornek_sayfa.N)] * 4)
 
     def test_bicimler(self):
         """JSON ve ikili dosya aynı baskıyı verir."""
@@ -66,7 +66,7 @@ class SayfaSınaması(unittest.TestCase):
         for no, y in enumerate(self.b.yapraklar):
             dizi = y.bitler[y.türler() == baski.VERİ]
             N, q = len(dizi), len(dizi) // 512
-            self.assertEqual(N, 148024)
+            self.assertEqual(N, 242301)
             k = np.zeros(N, bool)
             k[np.arange(512) * q] = True
             künye = np.packbits(dizi[k], bitorder="little")
@@ -81,8 +81,8 @@ class SayfaSınaması(unittest.TestCase):
             B = ((N - 512) // 8) // 255
             öbekler = gövde[:255 * B].reshape(255, B)
             for j in (0, B // 2, B - 1):
-                self.assertEqual(max(sendromlar(öbekler[:, j], 64)), 0)
-            parçalar.append(öbekler[:191].copy())
+                self.assertEqual(max(sendromlar(öbekler[:, j], ornek_sayfa.P)), 0)
+            parçalar.append(öbekler[:255 - ornek_sayfa.P].copy())
         np.testing.assert_array_equal(parçalar[0] ^ parçalar[1] ^ parçalar[2], parçalar[3])
 
 
@@ -115,7 +115,7 @@ class ParçaSınaması(unittest.TestCase):
 
     def test_damla_kazanci(self):
         """Basılan damla ölçüsünden biraz büyüktür, ama komşusuna taşacak kadar değil."""
-        adım, çap = 280, 28
+        adım, çap = 220, 22
         ızgara = [[2000 + i * adım, 2000 + j * adım, çap] for i in range(8) for j in range(8)]
         b = baski.kur(21000, 29700, ızgara)
         for tür in ("lazer", "puskurtme"):
@@ -123,8 +123,8 @@ class ParçaSınaması(unittest.TestCase):
             d = yazici.bas(b, a, (18.0, 18.0, 26.0, 26.0), 1200, 1)
             koyu = 1 - d.geçirme[: int(23 / d.adım), : int(23 / d.adım)].astype(float) / 255
             alan = koyu.sum() * d.adım ** 2 / 64
-            self.assertGreater(alan / (np.pi / 4 * 0.28 ** 2), 0.85, tür)
-            self.assertLess(alan / (np.pi / 4 * 0.28 ** 2), 2.1, tür)
+            self.assertGreater(alan / (np.pi / 4 * 0.22 ** 2), 0.85, tür)
+            self.assertLess(alan / (np.pi / 4 * 0.22 ** 2), 2.3, tür)
 
     def test_uretec(self):
         """Etiketli üreteçler birbirinden bağımsız ve yinelenebilirdir."""

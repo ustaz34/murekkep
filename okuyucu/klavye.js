@@ -9,7 +9,7 @@ import { sözcük } from './diller.js';
 
 // Göz: "harf" ya da [ad, kod, genişlik]. "\uE0xx" olanlar makinenin simgeleridir.
 const SOL = '\ue001', SAĞ = '\ue002', YUKARI = '\ue003', AŞAĞI = '\ue004', SİL = '\ue00e', GİRİŞ = '\ue00f', ÜST = '\ue010';
-const DAR_SIRA = [['çık', 27, 1.35], ['sek', 9, 1.35], ['ctrl', 'denetim', 1.6], '(', ')', '"', ':', '=', [SOL, 1], [YUKARI, 3], [AŞAĞI, 4], [SAĞ, 2], [AŞAĞI, 'indir', 1.35]];
+const DAR_SIRA = [['çık', 27, 1.3], ['sek', 9, 1.3], ['ctrl', 'denetim', 1.5], '(', ')', '"', ':', '=', [SOL, 1], [YUKARI, 3], [AŞAĞI, 4], [SAĞ, 2], [AŞAĞI, 'indir', 1.3]];
 const KATLAR = {
   harf: [
     [...'qwertyuıopğü'],
@@ -66,7 +66,10 @@ export class Klavye {
       else if (kod) d.dataset.kod = kod;
       else d.dataset.harf = ad;
       if (kod && kod !== 32) d.classList.add('özel');
-      d.append(kod === 32 ? document.createElement('i') : ad);
+      if (ad.length > 2) d.classList.add('sözlü');
+      const yüz = document.createElement(kod === 32 ? 'i' : 'span');
+      yüz.textContent = ad;
+      d.append(yüz);
       const okunuş = { 1: 'sol', 2: 'sağ', 3: 'yukarı', 4: 'aşağı', 8: 'geriSil', 9: 'sekme', 10: 'giriş', 27: 'çıkış', 32: 'boşluk', üst: 'üstKarakter', indir: 'indir' }[kod];
       if (okunuş) d.setAttribute('aria-label', sözcük(`tuş.${okunuş}`));
       return d;

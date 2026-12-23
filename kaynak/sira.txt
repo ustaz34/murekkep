@@ -19,6 +19,7 @@ icindekiler.kalem   içindekiler
 acilis.kalem        açılış
 ../veri/hat/hat.txt hat
 ../veri/gravur/gravur.txt gravür
+tarif.txt           tarif
 kilavuz.txt         kılavuz
 onsoz.txt           önsöz
 ornekler/merhaba.kalem     merhaba

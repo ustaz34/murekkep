@@ -1,9 +1,10 @@
 = Kılavuz
 
 Bu kitap, içinde durduğu bilgisayara program yazmayı
-öğretir. Çerçeveli programlara dokun, çalışırlar.
-Köşelerindeki kaleme dokun, Kâtip'te açılırlar. Değiştir,
-boz, bir daha dene: aslı kâğıtta duruyor.
+öğretir. Çerçeveli programlara dokun, çalışırlar; sol
+üstteki ok seni buraya geri getirir. Köşelerindeki kaleme
+dokun, Kâtip'te açılırlar. Değiştir, boz, bir daha dene:
+aslı kâğıtta duruyor.
 
 = İlk Damla
 
@@ -33,7 +34,7 @@ beyazı. Beyaz daire siyahın üstüne düştü, geriye ay kaldı.
 
 Makinenin bir üstünlüğü varsa o da bıkmamasıdır. _r_ önce
 10 olur, sonra 18, 26, 34; 170'e varınca *döngü* biter.
-İçerideki satır dört boşluk sağdan başlar: döngüye ait
+Alttaki satır dört boşluk içeriden başlar; döngüye ait
 olduğunu böyle söyler.
 
     # Yaprak
@@ -55,7 +56,7 @@ yaz, hile ortaya çıksın.
 
 _%_ bölmenin kalanını verir: ikiye bölünce çift sayıda 0
 kalır, tek sayıda 1. Kalem'de 0 *hayır* demektir, bütün
-öteki sayılar *evet*. Kutu yalnızca evet deyince boyanır.
+öteki sayılar *evet*; kutu evetse boyanır.
 
     # Üçgen
     döngü y = 0 .. 256
@@ -64,8 +65,8 @@ kalır, tek sayıda 1. Kalem'de 0 *hayır* demektir, bütün
                 nokta(52 + x, 128 + y)
 
 _&_ iki sayıyı ikilik yazar, ikisinde de 1 olan
-basamakları ayırır. Ortağı olmayanları boya dedik;
-üçgenler çıktı, içlerinde yine üçgenler. Şekli biz
+basamakları ayırır. Ortak basamağı olmayan noktaları boya
+dedik; üçgenler çıktı, içlerinde yine üçgenler. Şekli biz
 vermedik, sayıların huyu böyle.
 
 = Ad Vermek
@@ -79,10 +80,11 @@ vermedik, sayıların huyu böyle.
 
 Satrancı bulan bilge ödül olarak ilk kareye bir buğday,
 her sonrakine öncekinin iki katını istemiş. _buğday_ bir
-*değişkendir*: sayıya ad verir, onu saklar. Otuz ikinci
-karede ambar taşar, çünkü burada bir sayı 32 ikilik
-basamaktır; sığmayan dökülür. Hükümdar da aşağı yukarı
-orada pes etmişti.
+*değişkendir*: sayıya ad verir, onu saklar. Süslü
+ayraçtaki adın yerine değeri yazılır. Otuz ikinci karede
+ambar taşar, çünkü burada bir sayı 32 ikilik basamaktır;
+sığmayan dökülür. Hükümdar da aşağı yukarı orada pes
+etmişti.
 
     # Tanışma
     ad = yer(24)
@@ -104,8 +106,8 @@ oraya koyar. Gerisini kalem halleder.
 Hazır işler yetmeyince kendininkini yazarsın: _iş_ de,
 adını koy, ne yapacağını söyle. Türkçede özel adlar büyük
 harfle başlar, onları herkes tanır. Kalem'de de öyle:
-_Can_ her yerden görünür, _can_ yalnız doğduğu işin
-içinde.
+_Can_ her yerden görünür, _can_ yalnızca doğduğu yerde.
+_döngü Can_ da can bitince durur.
 
     # Dallar
     iş dal(x, y, boy, a)
@@ -140,9 +142,9 @@ perşembeydi; 3 onun payı.
     döngü i = uzunluk(söz) - 1 .. -1 adım -1
         yaz_harf(söz{i})
 
-Metin de bir dizidir, harflerden. _söz{i}_ onun i numaralı
-harfidir; alttakini sondan başa yazdık. Büyük A sona
-kaçmasa kimsenin haberi olmayacaktı.
+Metin de bir dizidir, harflerden; onu süslü ayraç okur.
+_söz{i}_ sözün i numaralı harfidir. Alttakini sondan başa
+yazdık: büyük A sona kaçmasa kimsenin haberi olmayacaktı.
 
 = Parmak ve Zaman
 
@@ -184,9 +186,10 @@ göz de o sırada kırpılır.
         Son = i
 
 Parmağını tellerin üstünden geçir. _nota_ üç değer ister:
-perde, süre, şiddet. Bir oktav 1200 eder, diyapazonun lası
-6900'dür. Piyano oktavı on ikiye böler, Türk müziği elli
-üç komaya; bu dizi rast makamıdır, piyanoda bulamazsın.
+perde, süre, şiddet. Bir oktav 1200 eder, diyapazonun
+verdiği la 6900'dür. Piyano oktavı on ikiye böler, Türk
+müziği elli üç komaya; bu dizi rast makamıdır, piyanoda
+bulamazsın.
 
     # Yağmur
     döngü kare()
@@ -222,8 +225,8 @@ dolaba, _sayaç_ adlı bir dosyaya yazdı.
 Çoğunu sen yazmadın: bilgisayarın kendi kaynağı da orada.
 Kâtip'i aç, _içindekiler_ dosyasında Hattat'ın yanındaki
 sözü değiştir, çalıştır; bilgisayar kendini yeniden kurar.
-Beğenmezsen listede yanındaki geri okuna dokun: aslına
-döner.
+Beğenmezsen listede dosyanın yanındaki geri okuna dokun,
+aslına döner.
 
 = En Dipte
 
@@ -242,8 +245,8 @@ _Kod_ derleyicinin sıradaki boş yeridir. Oraya iki komut
 koyduk: 5 çarpar, 29 geri döner. 144'ü çıkaran iş hiçbir
 dilde yazılmadı; iki sayıdan ibaret.
 
-Bu bilgisayarda ne varsa, uçan adam da, saz da, bu kitap
-da, böyle sayılardır. Sihir yok, sır yok, kapalı kapı yok.
+Bu bilgisayarda ne varsa böyle sayılardır: uçan adam da,
+saz da, bu kitap da. Sihir yok, sır yok, kapalı kapı yok.
 
 = Cep Sözlüğü
 
@@ -261,7 +264,8 @@ altında dursun:
     yaz "{n} elma"            süslü ayraçta sayı
     hat(söz, x, y, boy)       kamış kalemle
     rastgele(n)               0 ile n-1 arası
-    sin(a), kos(a)            tam dönüş 4096
+    sin(a), kos(a)            kesirli; tam dönüş 4096
+    100 *. 0.5                kesirli çarpma: 50
     kare()                    göster, bekle
     Px, Py, Tutuyor           parmak
     Dokundu, Kalktı           değdiği, kalktığı an
@@ -269,6 +273,5 @@ altında dursun:
     Zaman                     binde bir saniye
     nota(6900, 500, 70)       perde, süre, şiddet
 
-Gerisi kaynakta: her iş kendi dosyasında, ne yaptığını
-söyleyen bir satırın altında durur. Oku, çal, daha iyisini
-yaz.
+Gerisi kaynakta, ne yaptığını söyleyen satırların altında.
+Oku, çal, daha iyisini yaz.

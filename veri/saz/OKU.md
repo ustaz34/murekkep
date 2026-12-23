@@ -3,7 +3,8 @@
 Taksim, bir makamı doğaçlayarak anlatmaktır: ölçüsü yoktur, önceden yazılmaz. Buradaki motor bir
 makam seçer, bir tanbur ya da ud akort eder ve bir, bir buçuk dakikalık bir taksimi açılışından
 tam kararına kadar çalar. Ses de ezgi de o anda, yalnızca 32 bitlik tam sayılarla hesaplanır.
-İçinde kaydedilmiş ses ya da notaya alınmış eser yoktur; hepsi sıkışınca 8 KB kadar tutar.
+İçinde kaydedilmiş ses ya da notaya alınmış eser yoktur; hepsi sıkışınca 8 KB, okurun da
+çalabildiği [sayfasıyla](#sazende-sayfası) birlikte 11 KB kadar tutar.
 
 Aynı makam, tohum ve çalgı her zaman aynı taksimi verir. Beğendiğin bir taksimi başkasına üç
 sözcükle verebilirsin: *hicaz, 3, ud*.
@@ -30,6 +31,7 @@ Alttaki noktalar dem telleri.*
 | Dosya | İçinde ne var |
 |---|---|
 | `saz.kalem` | motorun makinedeki hâli; kâğıda basılan budur |
+| `sazende.kalem` | Defter'deki sayfası: makine taksim eder, okur söze girer |
 | `saz.mjs` | aynı motor JavaScript'te; iki motorun sesi örnek örnek aynıdır |
 | `makamlar.mjs` | tablolar: makamlar, nağmeler, planlar, çalgıların gövdeleri, perde adları |
 | `tablo.mjs` | bu tabloları `saz.kalem`'e işler |
@@ -200,6 +202,37 @@ altı atılır, tavana yaklaşan ses yumuşakça bükülür; hiçbir örnek ±32
 Sesler 36 örneklik öbeklerle üretilir. Bütün çarpmalar `kesir(x, y) = (x · y) >> 16` ile yapılır;
 teldeki sayılar çıkıştakilerin 1024 katıdır, küçük sesler bu yüzden yuvarlanıp kaybolmaz.
 
+## Sazende sayfası
+
+![Sazende sayfasında hicaz: okur bir nağme çalmış, makine karşılık veriyor](ornek/sazende.png)
+
+*Üstü çizili yer okurun çaldığıdır; sağda makine ona karşılık veriyor.*
+
+`sazende.kalem` motoru bir sayfaya oturtur. Sağda bir tel durur, kâğıt telin önünden sola akar,
+çalınan her ses kamış kalemle kâğıda yazılır: izin yüksekliği perde, kalınlığı sesin gücüdür.
+Mürekkep uzaklaştıkça solar. Alttaki küçük noktalar dem telleridir; kalın yazılan iki ad durak
+ile güçlüdür. İz çizgisinden sapmışsa ses de sapmıştır: hicazda çıkarken basılan acem eviçe
+doğru yükselir, inerken yerine oturur.
+
+Tele dokununca makine susar, söz okura geçer.
+
+| | |
+|---|---|
+| dokunmak | tele vurur; parmağın yüksekliği perde, tele yakınlığı güçtür |
+| aşağı yukarı kaydırmak | sesi kaydırır; çizgilerin üstünde tam perdeye oturur |
+| sağa sola silkmek | her dönüşte yeniden vurur |
+| `a s d f g h j k l ş i` | duraktan yukarı dereceler; `z x c v` durağın altındaki dört derece |
+| sol ve sağ ok | önceki ve sonraki makam |
+| boşluk | taksimi susturur, yenisini başlatır |
+
+Okur bir buçuk saniye kadar duralayınca makine karşılık verir. Okurun son dört sesini kendi
+tartısıyla bir nağmeye çevirir, o motifi makamın içinde basamak basamak yürütür; okur sözü peste
+bıraktıysa güçlüde, tizde bıraktıysa durakta karar verir. Bunun için ayrı bir düzenek yoktur,
+yukarıdaki nağme yazısı yeter: okur 5 4 3 2 çaldıysa kurulan nağme `(5432)0.z0:` olur.
+
+Alttaki sayı taksimin tohumudur: aynı makam, çalgı ve sayı hep aynı taksimi verir. Sayfa ilk sayıyı
+saatten alır; üstüne dokununca başkası yazılabilir.
+
 ## Kullanmak
 
 ### Defter'de
@@ -237,6 +270,7 @@ iş dinleti()
   `Çıkış_tabanı = -(son << 10)` yaz; `son`, önceden alınmış `Artık[ÖBEK - 1 - Artık_n]`'dir.
 - Rastgele sayılar sistemin `Tohum`'undan gelir. Taksim sürerken uygulama `rastgele` çağırırsa
   aynı tohum aynı taksimi vermez olur.
+- Hepsinin bir arada kullanıldığı yer `sazende.kalem`'dir.
 
 ### JavaScript'te
 
@@ -282,6 +316,7 @@ Makinede:
 | `saz_kur` | en çok 1,13 milyon komut |
 | yer | 8,5 KB makine kodu, 4 KB tablo, 167 KB çalışma belleği |
 | kaynak | 26 455 harf; sıkışınca 8,1 KB, açıklamaları atılınca 6,3 KB |
+| Sazende sayfası | taksim sürerken karede ortalama 160 bin, makam değişirken 1,5 milyon komut; 10 265 harf, sıkışınca 2,8 KB |
 
 Seste:
 
@@ -324,14 +359,19 @@ Ezginin perdelerde geçirdiği süre (yüzde):
 `sina.mjs`'nin bir de kulağı vardır: taksimi, notalarını bilmeden, yalnızca sesinden dinler ve
 hangi perdelerde durulduğunu çıkarır. Örneğin uşşakta 9,0 15,0 21,9 31,0 (dügâh, segâh, çargâh,
 nevâ), sabada 9,0 15,0 22,0 29,0 40,0 duyar. Duyduğu her perde, o makamın bir perdesine bir
-komadan yakın olmak zorundadır; on makamın onunda da öyledir.
+komadan yakın olmak zorundadır; on makamın onunda da öyledir. Aynı kulak Sazende sayfasını da
+dinler: rast, hicaz, saba ve hüzzamda on beşer çizgiye dokunulur. Altmış çizginin elli sekizinde
+duyduğu perde, çizgininkinden en çok 0,2 koma uzaktır; ikisinde, dem telleri de çınlarken, karar
+veremez (rastta kaba çargâh, hüzzamda eviç).
 
 ## Eksikler
 
 - Kimse dinlemedi. En önemlisi bu.
-- Seyir bilgisi nağmelerde ve planlarda durur; motor duyduğunu geliştirmez, bir motifi alıp
-  taksimin sonunda dönüştürerek geri getirmez.
+- Seyir bilgisi nağmelerde ve planlarda durur. Makine kendi taksiminde bir motifi alıp sonradan
+  dönüştürerek geri getirmez; bunu yalnızca okurun son sesleriyle yapar.
 - Perde adlarında *nim* ve *dik* ekleri söylenmez: hicazın ikinci perdesi kitapta dik kürdî,
   burada kürdîdir. (Dik hisarla sabâ ayrı yazılır, çünkü makamı onlar ayırır.)
 - Telin sertliği, parmağın tele sürtünmesi, mızrabın dönüş vuruşunun ayrı rengi yoktur.
 - Çalgılar iki tanedir ve ney yoktur; yeri kâğıtta kalmadı.
+- Telefonda iki çizginin arası dört milimetre kadardır; kalın bir parmak komşu perdeye basabilir.
+  Dokunuşla ses arasında sistemin ses kuyruğu kadar, saniyenin onda biri gecikme vardır.

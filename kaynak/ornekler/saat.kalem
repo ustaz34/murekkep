@@ -1,9 +1,12 @@
-# Saat: vakti gösterir, altına da kalemle yazar. Gece kararır; içindeki ay, o
-# gün gökteki aydır.
+# Saat: vakti gösterir, altına da kalemle yazar. Gece
+# kararır; içindeki ay, o gün gökteki aydır.
 
-Sayılar = ["on", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"]
-İ_hâli = ["u", "i", "yi", "ü", "ü", "i", "yı", "yi", "i", "u"]
-E_hâli = ["a", "e", "ye", "e", "e", "e", "ya", "ye", "e", "a"]
+Sayılar = ["on", "bir", "iki", "üç", "dört",
+    "beş", "altı", "yedi", "sekiz", "dokuz"]
+İ_hâli = ["u", "i", "yi", "ü", "ü",
+    "i", "yı", "yi", "i", "u"]
+E_hâli = ["a", "e", "ye", "e", "e",
+    "e", "ya", "ye", "e", "a"]
 Söz = yer(64)
 Köşeler = yer(32)
 
@@ -23,17 +26,25 @@ iş vakti_yaz(saat, dakika)
     eğer saat == 4 ve dakika % 30: ad = "dörd"
     yaz "{ad:metin}",
     eğer dakika == 30: yaz " buçuk",
-    yoksa eğer dakika > 30: yaz "{E_hâli[saat % 10]:metin} ",; sayı_yaz(60 - dakika); yaz "var",
-    yoksa eğer dakika: yaz "{İ_hâli[saat % 10]:metin} ",; sayı_yaz(dakika); yaz "geçiyor",
+    yoksa eğer dakika > 30
+        yaz "{E_hâli[saat % 10]:metin} ",
+        sayı_yaz(60 - dakika)
+        yaz "var",
+    yoksa eğer dakika
+        yaz "{İ_hâli[saat % 10]:metin} ",
+        sayı_yaz(dakika)
+        yaz "geçiyor",
 
 # Merkezden a yönüne uzanan r boyunda, g eninde ibre
 iş ibre(a, r, g)
     s = sin(a); k = kos(a)
+    x = r / 4 *. s; y = r / 4 *. k
+    u = g *. k; v = g *. s
     p = Köşeler
     p[0] = 180 + r *. s; p[1] = 200 - r *. k
-    p[2] = 180 + r / 4 *. s + g *. k; p[3] = 200 - r / 4 *. k + g *. s
+    p[2] = 180 + x + u; p[3] = 200 - y + v
     p[4] = 180 - r / 6 *. s; p[5] = 200 + r / 6 *. k
-    p[6] = 180 + r / 4 *. s - g *. k; p[7] = 200 - r / 4 *. k - g *. s
+    p[6] = 180 + x - u; p[7] = 200 - y - v
     eğer g: çokgen(p, 4)
     çizgi(p[0], p[1], p[4], p[5])
 
@@ -43,34 +54,42 @@ döngü kare()
     gün = aygıt(2, 1)
     an = aygıt(2, 2)
     dakika = an / 60000
-    kâğıt = 64 * (dakika < 420 veya dakika >= 1200)      # gece kâğıt siyah, mürekkep beyaz
+    # gece kâğıt siyah, mürekkep beyazdır
+    kâğıt = 64 * (dakika < 420 veya dakika >= 1200)
     ton(kâğıt); kutu(0, 22, EN, 358); ton(64 - kâğıt)
     çember(180, 200, 156)
     döngü i = 0 .. 60
         r = 148 - (i % 5 == 0) * 4
-        a = i * 4096 / 60
-        çizgi(180 + r *. sin(a), 200 - r *. kos(a), 180 + 151 *. sin(a), 200 - 151 *. kos(a))
+        s = sin(i * 4096 / 60); k = kos(i * 4096 / 60)
+        çizgi(180 + r *. s, 200 - r *. k,
+            180 + 151 *. s, 200 - 151 *. k)
     yazı(Defter, kâğıt / 64 * BEYAZ)
     döngü i = 1 .. 13
         tampona(TAMPONLAR); yaz "{i:roma}",; tampondan()
         a = i * 4096 / 12
-        konum(180 + 130 *. sin(a) - en(TAMPONLAR) / 2, 192 - 130 *. kos(a))
+        konum(180 + 130 *. sin(a) - en(TAMPONLAR) / 2,
+            192 - 130 *. kos(a))
         yaz_metin(TAMPONLAR)
 
-    a = (gün * 1000 + an / 86400 - 10962760) % 29531 * 4096 / 29531      # ayın evresi
+    # ay 29,531 günde bir yeniden doğar
+    a = (gün * 1000 + an / 86400 - 10962760) % 29531
+    a = a * 4096 / 29531
     çember(180, 262, 26)
     döngü y = -24 .. 25
         g = karekök(24 * 24 - y * y)
         k = g *. kos(a)
         ton(64); yatay(180 - g, 181 + g, 262 + y)
         ton(0)
-        eğer a < 2048: yatay(180 + k, 181 + g, 262 + y) yoksa: yatay(180 - g, 181 - k, 262 + y)
+        eğer a < 2048: yatay(180 + k, 181 + g, 262 + y)
+        yoksa: yatay(180 - g, 181 - k, 262 + y)
     ton(64 - kâğıt)
 
     ibre(an % 43200000 / 10547, 84, 6)
     ibre(an % 3600000 / 879, 126, 5)
-    k = an % 1000                        # saniye ibresi atlar ve titrer
-    ibre(an / 1000 % 60 * 4096 / 60 - kos(k * 12) / (k * 40 + 1000), 138, 0)
+    # saniye ibresi atlar, atlayınca titrer
+    k = an % 1000
+    k = kos(k * 12) / (k * 40 + 1000)
+    ibre(an / 1000 % 60 * 4096 / 60 - k, 138, 0)
     daire(180, 200, 4)
 
     eğer dakika != yazılan
@@ -79,7 +98,10 @@ döngü kare()
         yazı(Defter, EĞİK | kâğıt / 64 * BEYAZ)
         tampona(TAMPONLAR); tarih_yaz(gün); tampondan()
         ortala(TAMPONLAR, 466)
-        tampona(Söz); vakti_yaz(dakika / 60, dakika % 60); tampondan()
+        tampona(Söz)
+        vakti_yaz(dakika / 60, dakika % 60)
+        tampondan()
     hat_yaz(Söz, 0, 0, 17, 0, 0)         # enini ölçer
-    hat_yaz(Söz, EN - Hat_eni >> 1, 420, 17, süre, süre + Geçen)
+    sol = EN - Hat_eni >> 1
+    hat_yaz(Söz, sol, 420, 17, süre, süre + Geçen)
     süre += Geçen

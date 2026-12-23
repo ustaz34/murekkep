@@ -1,10 +1,11 @@
-# Kum: Yunus'un dizeleri kuma döner. Parmağınla kum dök; kâğıdı eğ ya da
-# sağ ve sol tuşlara bas, kum aksın.
+# Kum: Yunus'un dizeleri kuma döner. Parmağınla kum dök;
+# kâğıdı eğ ya da sağ ve sol tuşlara bas, kum aksın.
 #
-# Her nokta bir tanedir ve bir sözcükteki 32 tane birden düşer: üstü dolu,
-# altı boş yerler "üst & ~alt" ile bulunur.
+# Her nokta bir tanedir ve bir sözcükteki 32 tane birden
+# düşer: üstü dolu, altı boş yerler "üst & ~alt"tır.
 
-# p'deki t tanelerinden, q satırında yanı boş olanları oraya kaydırır.
+# p'deki t tanelerinden, q satırında yanı boş olanları
+# oraya kaydırır.
 iş kay(p, q, t)
     k = t & ~(q[0] >>> 1 | q[1] << 31)
     eğer Sağa: q[0] |= k << 1; q[1] |= k >>> 31
@@ -15,10 +16,11 @@ iş kay(p, q, t)
     dön t ^ k
 
 iş düşür(üst, eğik)
-    döngü s = EKRAN + 510 * ENİNE .. EKRAN + üst * ENİNE adım -ENİNE
-        maske = 255                          # görünmeyen sütunlar duvardır
+    döngü y = 510 .. üst adım -1
+        s = EKRAN + y * ENİNE
+        maske = 255         # görünmeyen sütunlar duvardır
         döngü p = s + 44 .. s - 4 adım -4
-            rastgele(1)                      # taneler hep birlikte düşmesin
+            rastgele(1)     # hep birlikte düşmesinler
             t = p[0] & maske & Tohum
             maske = -1
             eğer t

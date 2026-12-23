@@ -2,7 +2,7 @@
 // README'deki ekran resimlerini yapar: bilgisayarı açar, her bölümde küçük bir sahne kurar, çeker.
 //
 //   node araclar/vitrin.mjs              hepsi → belgeler/resim/
-//   node araclar/vitrin.mjs hattat gif   yalnızca adı verilenler
+//   node araclar/vitrin.mjs hattat gif   yalnızca adı verilenler (gif: kapaktan içeri, baski: matbaa)
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { KÖK, sistemiDerle, Başsız, dolapYap, ekranBit, renkliPng } from './ortak.mjs';
@@ -65,6 +65,19 @@ function gif() {
   writeFileSync(join(dizin, 'murekkep.gif'), g.bitir());
 }
 
+// Matbaa bu bilgisayarın iki yüzünü basarken: işin tamamı, on iki saniyeye sıkıştırılmış.
+function baskı() {
+  const b = aç(7, existsSync(beyin) ? { şair: readFileSync(beyin) } : {}), g = new Gif(360, 512), kareler = [];
+  const al = () => kareler.push(ekranBit(b.makine.bayt, b.adres));
+  b.senaryo('tuş sekme; tuş giriş');
+  for (let n = 0; b.kâğıtlar.length < 2 && n < 4000; n++) { b.kareYürüt(); al(); }
+  for (let i = 0; i < 3; i++) { b.kareYürüt(); al(); }
+  const adım = Math.max(1, kareler.length / 240);
+  for (let i = 0; i < kareler.length; i += adım) g.kare(kareler[i | 0], 5);
+  g.kare(kareler.at(-1), 300);
+  writeFileSync(join(dizin, 'matbaa.gif'), g.bitir());
+}
+
 mkdirSync(dizin, { recursive: true });
 const seçilen = process.argv.slice(2);
 for (const [ad, sahne] of Object.entries(sahneler)) {
@@ -74,3 +87,4 @@ for (const [ad, sahne] of Object.entries(sahneler)) {
   console.log(`${ad}.png  ${(veri.length / 1024).toFixed(1)} KB`);
 }
 if (!seçilen.length || seçilen.includes('gif')) gif();
+if (!seçilen.length || seçilen.includes('baski')) baskı();
