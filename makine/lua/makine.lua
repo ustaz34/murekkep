@@ -218,7 +218,8 @@ local function terminalde(yol)
       elseif dugme then                 -- fare: düğme; sütun; satır, sonra bastıysa M, kalktıysa m
         x = math.max(0, math.min(359, ((x - 1 - sol) * 2 + 1) * 360 // en))
         y = math.max(0, math.min(511, ((y - 1) * 4 + 2 + tepe) * 360 // en))
-        if dugme + 0 < 64 then olaylar[#olaylar + 1] = (son == "m" and 5 or 3 + (dugme >> 5 & 1)) << 24 | x << 12 | y end
+        dugme = tonumber(dugme)
+        if dugme < 64 then olaylar[#olaylar + 1] = (son == "m" and 5 or 3 + (dugme >> 5 & 1)) << 24 | x << 12 | y end
       elseif t:find("^\27.") or not utf8.len(t) then                    -- bilinmeyen tuş
       elseif t:find("^[\1-\7\11-\26]") then olaylar[#olaylar + 1] = 7 << 24 | t:byte() + 96
       else
