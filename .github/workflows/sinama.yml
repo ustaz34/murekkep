@@ -1,6 +1,7 @@
 name: Sınama
 on:
   push:
+    branches: [main, onizleme]
   pull_request:
 jobs:
   sinama:
