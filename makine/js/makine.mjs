@@ -56,6 +56,7 @@ class Uçbirim extends Başsız {
   damlalar = [];
   bakış = 0;                          // 0: bütün sayfa; 1, 2 …: yakından, aşağı doğru
   kapat = false;
+  en = 2; üst = 0; sol = 0;           // sayfanın nokta olarak eni, görünen ilk satırı; soldaki boşluk
 
   constructor(dolap) {
     super();
@@ -92,7 +93,7 @@ class Uçbirim extends Başsız {
 
   // Sayfayı uçbirime sığdırıp çizer.
   çiz(r, satır, sütun, temizle) {
-    const en = this.en = Math.min(360, 2 * sütun, this.bakış ? 360 : 4 * satır * 360 / 512 | 0) & -2;
+    const en = this.en = Math.max(2, Math.min(360, 2 * sütun, this.bakış ? 360 : 4 * satır * 360 / 512) & -2);
     const boy = 512 * en / 360 | 0;
     const üst = this.üst = Math.max(0, Math.min((this.bakış - 1) * 2 * satır, boy - 4 * satır)) & -4;
     this.sol = (sütun - en / 2) / 2 | 0;
@@ -122,8 +123,7 @@ class Uçbirim extends Başsız {
       else if (t === '\x1b[6~') this.bakış++;
       else if (t === '\x1b[5~') this.bakış = Math.max(0, this.bakış - 1);
       else if (t in TUŞLAR) this.bas(TUŞLAR[t]);
-      else if (t.startsWith('\x1b[<')) this.fare(t);
-      else if (t.startsWith('\x1b') && t.length > 1) continue;
+      else if (t.startsWith('\x1b') && t.length > 1) this.fare(t);
       else if (t < '\x1b' && !'\b\t\n'.includes(t)) this.olaylar.push(7 << 24 | t.charCodeAt() + 96);
       else this.bas(harfKodu(t) || 63);
     }
@@ -134,10 +134,11 @@ class Uçbirim extends Başsız {
 
   // Farenin yazısı: düğme; sütun; satır, sonra bastıysa M, kalktıysa m.
   fare(t) {
-    const [düğme, sütun, satır] = t.match(/\d+/g).map(Number), { en, üst, sol } = this;
-    const x = Math.max(0, Math.min(359, ((sütun - 1 - sol) * 2 + 1) * 360 / en | 0));
-    const y = Math.max(0, Math.min(511, ((satır - 1) * 4 + 2 + üst) * 360 / en | 0));
-    if (düğme < 64) this.olaylar.push((t.endsWith('m') ? 5 : 3 + (düğme >> 5 & 1)) << 24 | x << 12 | y);
+    const p = /<(\d+);(\d+);(\d+)/.exec(t);
+    if (!p || p[1] > 63) return;      // tanınmayan dizi ya da tekerlek
+    const yer = (v, son) => Math.max(0, Math.min(son, v * 360 / this.en | 0));
+    const x = yer((p[2] - 1 - this.sol) * 2 + 1, 359), y = yer((p[3] - 1) * 4 + 2 + this.üst, 511);
+    this.olaylar.push((t.endsWith('m') ? 5 : 3 + (p[1] >> 5 & 1)) << 24 | x << 12 | y);
   }
 }
 

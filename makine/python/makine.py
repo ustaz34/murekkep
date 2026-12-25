@@ -157,7 +157,7 @@ class Başsız:
 def pbm(resim):
     """Ekranı PBM dosyası yapar; PBM'de en soldaki nokta baytın en yüksek bitidir."""
     ters = bytes(int(f"{b:08b}"[::-1], 2) for b in range(256))
-    satırlar = (resim[y * 48:y * 48 + 45] for y in range(512))
+    satırlar = (resim[y * 48:y * 48 + 45].ljust(45, b"\0") for y in range(512))
     return b"P4\n360 512\n" + b"".join(satırlar).translate(ters)
 
 
@@ -196,6 +196,7 @@ class Uçbirim(Başsız):
         self.açılış = self.çizildi = time.monotonic()
         self.olaylar, self.damlalar, self.eski = [], [], None
         self.bakış = 0                              # 0: bütün sayfa; 1, 2 …: yakından, aşağı doğru
+        self.en, self.üst, self.sol = 2, 0, 0       # sayfanın nokta olarak eni, görünen ilk satırı; soldaki boşluk
         self.kes = self.kapat = False
 
     def ekran(self, m, yer):
@@ -215,7 +216,8 @@ class Uçbirim(Başsız):
     def olay(self): return self.olaylar.pop(0) if self.olaylar else 0
 
     def damla(self, x, y, çap):
-        if çap: self.damlalar.append(f'<circle cx="{x}" cy="{y}" r="{abs(çap) / 2}"{" fill=\'#fff\'" * (çap < 0)}/>')
+        renk = ' fill="#fff"' if çap < 0 else ""
+        if çap: self.damlalar.append(f'<circle cx="{x}" cy="{y}" r="{abs(çap) / 2}"{renk}/>')
         else:
             with open(f"{self.dolap}-{time.time():.0f}.svg", "w") as d:
                 d.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{x / 100}mm" height="{y / 100}mm" viewBox="0 0 {x} {y}">\n')
@@ -228,7 +230,7 @@ class Uçbirim(Başsız):
 
     def çiz(self, resim, bakış, boyut):
         sütun, satır = boyut
-        en = min(360, 2 * sütun, 360 if bakış else 4 * satır * 360 // 512) & -2
+        en = max(2, min(360, 2 * sütun, 360 if bakış else 4 * satır * 360 // 512) & -2)
         boy = 512 * en // 360
         üst = max(0, min((bakış - 1) * 2 * satır, boy - 4 * satır)) & -4
         self.en, self.üst, self.sol = en, üst, (sütun - en // 2) // 2
@@ -241,11 +243,11 @@ class Uçbirim(Başsız):
     def tuşlara_bak(self):
         if not select([0], [], [], 0)[0]: return
         for t in re.findall(r"\x1b\[[<\d;]*[A-Za-z~]|[\s\S]", os.read(0, 4096).decode(errors="ignore")):
-            if t[:3] == "\x1b[<":                   # fare: düğme; sütun; satır, sonra bastıysa M
-                düğme, x, y = map(int, re.findall(r"\d+", t))
+            if p := re.fullmatch(r"\x1b\[<(\d+);(\d+);(\d+)([Mm])", t):  # fare: düğme; sütun; satır, sonra bastıysa M
+                düğme, x, y = map(int, p.groups()[:3])
                 x = min(max(((x - 1 - self.sol) * 2 + 1) * 360 // self.en, 0), 359)
                 y = min(max(((y - 1) * 4 + 2 + self.üst) * 360 // self.en, 0), 511)
-                tür = 5 if t[-1] == "m" else 4 if düğme & 32 else 3
+                tür = 5 if p[4] == "m" else 4 if düğme & 32 else 3
                 if düğme < 64: self.olaylar.append(tür << 24 | x << 12 | y)
             elif t == "\x11": self.kapat = True
             elif t == "\x04": self.kes = True

@@ -3,6 +3,7 @@
 //
 //   node testler/uyum/kostur.mjs                      kurulu bütün dillerin makineleri
 //   node testler/uyum/kostur.mjs python go            yalnız bunlar
+//   node testler/uyum/kostur.mjs --secki bash         her dokuma ve çorbadan onda biri
 //   node testler/uyum/kostur.mjs -- ./makinem         kendi makineniz ("--uyum …" sona eklenir)
 //
 // Yanlış bir yanıt bulunca, makineyi giderek kısalan komut sayılarıyla yeniden çalıştırıp
@@ -60,9 +61,9 @@ export function sına(komut, sınamalar = görüntüleriYaz()) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const d = process.argv.slice(2), kendi = d.indexOf('--');
+  const d = process.argv.slice(2).filter((a) => a !== '--secki'), kendi = d.indexOf('--');
   const liste = kendi >= 0 ? [{ ad: d[kendi + 1], hazır: d.slice(kendi + 1) }] : MAKİNELER.filter((m) => !d.length || d.includes(m.dizin));
-  const sınamalar = görüntüleriYaz();
+  const sınamalar = görüntüleriYaz().filter((s, i) => !process.argv.includes('--secki') || s.öbek || i % 10 === 0);
   let kötü = 0;
   for (const m of liste) {
     const { yok, komut } = m.hazır ? { komut: m.hazır } : hazırla(m);

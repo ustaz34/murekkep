@@ -5,6 +5,9 @@
 #include <poll.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0                       /* macOS'ta yok */
+#endif
 
 static int soket = -1, ölçek;
 static uint32_t pencere, kalem;              /* pencerenin ve çizim ayarlarının numaraları */
@@ -168,12 +171,12 @@ static void pencereye_bak(double sona) {
 
 /* Resmin değişen bantlarını gönderir, bir sonraki kareye kadar olayları toplar. */
 static void pencerede_göster(void) {
-    static uint8_t eski[24576];
+    static uint8_t eski[sizeof resim];
     static double sıradaki;
     enum { BANT = 32 };
     int satır = (360 * ölçek + 31) / 32 * 4;         /* X, satırları dört bayta tamamlar */
     for (int b = 0; b < 512; b += BANT) {
-        const uint8_t *r = M.bayt + resim + b * 48;
+        const uint8_t *r = resim + b * 48;
         if (!hepsi && !memcmp(eski + b * 48, r, BANT * 48)) continue;
         memcpy(eski + b * 48, r, BANT * 48);
         size_t boy = (size_t)(24 + satır * BANT * ölçek);

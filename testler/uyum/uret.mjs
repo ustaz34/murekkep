@@ -4,7 +4,7 @@
 //   node testler/uyum/uret.mjs              görüntüleri yapim/uyum/ dizinine yazar
 //   node testler/uyum/uret.mjs --metin ad   bir sınamanın programını okunur biçimde döker
 //   node testler/uyum/uret.mjs --yeni       beklenen.txt'yi başvuru makinesiyle yeniden yazar
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { KOMUTLAR } from '../../js/makine.js';
@@ -36,7 +36,8 @@ export function görüntüleriYaz() {
   mkdirSync(DİZİN, { recursive: true });
   return sınamalar().map((s) => {
     const { veri } = program(s.ad), yol = join(DİZİN, `${sade(s.ad)}.img`);
-    writeFileSync(yol, veri);
+    // Aynı anda koşan sınamalar birbirinin dosyasını ezmesin.
+    if (!existsSync(yol) || !readFileSync(yol).equals(Buffer.from(veri))) writeFileSync(yol, veri);
     return { ...s, veri, yol, öbek: s.ad in ÖBEKLER };
   });
 }

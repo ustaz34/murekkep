@@ -172,6 +172,7 @@ class Uçbirim < Başsız
     @açılış = @sıra = şimdi
     @olaylar, @damlalar = [], []
     @bakış = 0                                  # 0: bütün sayfa; 1, 2 …: yakından, aşağı doğru
+    @en, @üst, @sol = 2, 0, 0                   # sayfanın nokta olarak eni, görünen ilk satırı; soldaki boşluk
   end
 
   def şimdi = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -208,7 +209,7 @@ class Uçbirim < Başsız
   def sakla(veri) = File.binwrite(@dolap, @saklanan = veri)
 
   def çiz(satır, sütun)
-    @en = [360, 2 * sütun, @bakış > 0 ? 360 : 4 * satır * 360 / 512].min & -2
+    @en = [2, [360, 2 * sütun, @bakış > 0 ? 360 : 4 * satır * 360 / 512].min & -2].max
     boy = 512 * @en / 360
     @üst = [0, [(@bakış - 1) * 2 * satır, boy - 4 * satır].min].max & -4
     @sol = (sütun - @en / 2) / 2

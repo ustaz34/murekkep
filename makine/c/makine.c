@@ -21,7 +21,7 @@
 
 static int canlı;                            /* gerçek saatle, okurla mı çalışıyor */
 static int32_t kare, son_kare;               /* gösterilen kare sayısı; başsız çalışmanın sonu */
-static uint32_t resim;                       /* ekranda duran resmin adresi */
+static uint8_t resim[512 * 48];              /* ekranda duran resim */
 static uint8_t *saklanan;                    /* SAKLA'nın sakladığı */
 static size_t saklanan_boy;
 static char dolap[4096];                     /* onun dosyası; başsız çalışırken boş */
@@ -80,12 +80,13 @@ static void sakla(const void *veri, size_t boy) {
 }
 
 static int32_t aygıt(int no, int32_t s0, int32_t s1, int32_t s2) {
-    uint32_t yer = (uint32_t)s0 & BAYT_MASKESİ;
-    int32_t boy = s1 < 0 ? 0 : s1 > (int32_t)(BELLEK - yer) ? (int32_t)(BELLEK - yer) : s1;
+    uint32_t yer = (uint32_t)s0 & BAYT_MASKESİ, kalan = BELLEK - yer;
+    int32_t boy = s1 < 0 ? 0 : s1 > (int32_t)kalan ? (int32_t)kalan : s1;
     switch (no) {
     case 0: durum = DURDU; return 0;
     case 1:
-        resim = yer;
+        memset(resim, 0, sizeof resim);      /* belleğin sonunu aşan satırlar boş kalır */
+        memcpy(resim, M.bayt + yer, kalan < sizeof resim ? kalan : sizeof resim);
         if (++kare == son_kare) durum = DURDU;
         if (canlı) durum = EKRAN;            /* canlı_çalıştır gösterir, sonra yanıtlar */
         return saat(0);
@@ -105,7 +106,7 @@ static int32_t aygıt(int no, int32_t s0, int32_t s1, int32_t s2) {
 
 /* ---------------------------------------------------------------- uçbirim */
 
-static int en, üst, sol;                     /* sayfanın nokta olarak eni, görünen ilk satırı; sol boşluk */
+static int en = 2, üst, sol;                 /* sayfanın nokta olarak eni, görünen ilk satırı; sol boşluk */
 static int bakış;                            /* 0: bütün sayfa; 1, 2 …: yakından, aşağı doğru */
 static int kapat;
 
@@ -117,8 +118,7 @@ static void çiz(const uint8_t *r, int sütun, int satır, int temizle) {
     double artık[360] = {0};
     en = bakış ? 360 : 4 * satır * 360 / 512;
     if (en > 2 * sütun) en = 2 * sütun;
-    if (en > 360) en = 360;
-    en &= -2;
+    en = en > 360 ? 360 : en < 2 ? 2 : en & -2;
     int boy = 512 * en / 360;
     üst = (bakış - 1) * 2 * satır;
     if (üst > boy - 4 * satır) üst = boy - 4 * satır;
@@ -177,13 +177,14 @@ static void tuşlara_bak(void) {
     for (const uint8_t *p = girdi; *p;) {
         int düğme, x, y, boy = 0;
         char son;
-        if (sscanf((const char *)p, "\x1b[<%d;%d;%d%c%n", &düğme, &x, &y, &son, &boy) == 4) {
+        if (sscanf((const char *)p, "\x1b[<%4d;%4d;%4d%c%n", &düğme, &x, &y, &son, &boy) == 4) {
             fare(düğme, x, y, son == 'm');
             p += boy;
         } else if (*p == 27 && p[1] == '[') {
-            boy = 2 + (int)strspn((const char *)p + 2, "0123456789;") + 1;
+            boy = 2 + (int)strspn((const char *)p + 2, "0123456789;<");
+            boy += p[boy] != 0;                          /* dizinin sonundaki harf */
             for (int i = 0; i < 8; i++)
-                if (!strncmp((const char *)p + 1, ÖZEL[i].dizi, (size_t)boy - 1)) {
+                if (strlen(ÖZEL[i].dizi) == (size_t)boy - 1 && !memcmp(p + 1, ÖZEL[i].dizi, (size_t)boy - 1)) {
                     if (ÖZEL[i].tuş > 0) tuşa_bas(ÖZEL[i].tuş);
                     else bakış = ÖZEL[i].tuş == -1 ? bakış + 1 : bakış > 0 ? bakış - 1 : 0;
                 }
@@ -198,15 +199,15 @@ static void tuşlara_bak(void) {
 }
 
 static void uçbirimde_göster(void) {
-    static uint8_t eski[24576];
+    static uint8_t eski[sizeof resim];
     static int eski_bakış = -1, eski_sütun, eski_satır;
     static double çizildi;
-    struct winsize b;
+    struct winsize b = {0};
     ioctl(1, TIOCGWINSZ, &b);
     int değişti = bakış != eski_bakış || b.ws_col != eski_sütun || b.ws_row != eski_satır;
-    if (değişti || memcmp(eski, M.bayt + resim, sizeof eski)) {
-        memcpy(eski, M.bayt + resim, sizeof eski);
-        çiz(eski, eski_sütun = b.ws_col, eski_satır = b.ws_row, değişti);
+    if (değişti || memcmp(eski, resim, sizeof eski)) {
+        memcpy(eski, resim, sizeof eski);
+        çiz(resim, eski_sütun = b.ws_col, eski_satır = b.ws_row, değişti);
         eski_bakış = bakış;
     }
     double kalan = çizildi + 1.0 / 30 - saniye();
@@ -218,7 +219,6 @@ static void uçbirimde_göster(void) {
 /* ---------------------------------------------------------------- pencere */
 
 #include "pencere.h"
-
 
 /* ---------------------------------------------------------------- başlangıç */
 
@@ -263,7 +263,7 @@ static void pbm_yaz(const char *yol) {
     for (int y = 0; y < 512; y++)
         for (int x = 0; x < 360; x += 8) {
             int b = 0;
-            for (int i = 0; i < 8; i++) b |= nokta(M.bayt + resim, x + i, y) << (7 - i);
+            for (int i = 0; i < 8; i++) b |= nokta(resim, x + i, y) << (7 - i);
             fputc(b, d);
         }
     fclose(d);

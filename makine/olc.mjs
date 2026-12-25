@@ -6,7 +6,7 @@
 //
 // Yürütülen, sistemin kendisidir: önce bütün kaynağını derler, sonra içindekiler sayfasını kare kare çizer.
 // Bilgisayarda o sırada çalışan başka işler sonucu bozmasın diye saate değil, harcanan işlemci süresine
-// bakılır; hiç komut yürütmeden geçen süre (açılış, CRC) hesaptan düşülür.
+// bakılır, üç ölçümün en iyisi alınır; hiç komut yürütmeden geçen süre (açılış, CRC) hesaptan düşülür.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,8 +32,10 @@ function çalıştır([program, ...değerler], ek) {
   return süre() - t;
 }
 
+const enİyi = (ölç) => Math.min(ölç(), ölç(), ölç());
+
 // Boş ve yalnızca açıklama olan satırlar sayılmaz.
-const satırSay = (metin) => metin.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((s) => !/^\s*(\/\/.*|#.*|--.*|;.*|=.*)?$/.test(s)).length;
+const satırSay = (metin) => metin.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((s) => !/^\s*(\/\/.*|#([ !].*)?|--.*|;.*|=.*)?$/.test(s)).length;
 // Makinenin kendisi (aygıtlar ve uçbirim dışında kalan bölümü), "---- makine" ile sonraki çizgi arasıdır.
 const makineBölümü = (metin) => /-{8,} makine\b[^\n]*\n([\s\S]*?)\n[^\n]*-{8,} /.exec(metin)?.[1] ?? metin;
 
@@ -49,9 +51,10 @@ for (const m of MAKİNELER.filter((m) => !istenen.length || istenen.includes(m.d
   const baş = `| ${m.ad} | ${satırSay(öz)} satır | ${bütün} satır |`;
   if (yok) { console.log(`${baş} ${yok} | |`); continue; }
   const yürüt = (n) => çalıştır(komut, ['--uyum', ham, String(n)]);
-  const boşta = yürüt(0);
+  const boşta = enİyi(() => yürüt(0));
   let n = 1e6, t = yürüt(n) - boşta;
   while (t < 2 && n < 1e9) { n *= t < 0.2 ? 10 : 3; t = yürüt(n) - boşta; }
-  const hız = n / t / 1e6, açılış = çalıştır(komut, [ham, '--kare', '1', '--cikti', resim]);
+  const hız = n / Math.min(t, yürüt(n) - boşta, yürüt(n) - boşta) / 1e6;
+  const aç = () => çalıştır(komut, [ham, '--kare', '1', '--cikti', resim]), açılış = m.ağır ? aç() : enİyi(aç);
   console.log(`${baş} ${hız.toFixed(hız < 1 ? 2 : hız < 10 ? 1 : 0)} | ${açılış.toFixed(açılış < 10 ? 2 : 0)} sn |`);
 }

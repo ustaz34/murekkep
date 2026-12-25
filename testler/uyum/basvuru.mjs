@@ -2,9 +2,10 @@
 import { crc32 } from 'node:zlib';
 import { Makine, EKRAN, DURDU } from '../../js/makine.js';
 
-export function uyumMakinesi(veri) {
+// Bir makineye uyum aygıtlarını takar. "kur", aygıtları alıp makineyi döndürür.
+export function donat(kur) {
   let kare, saklanan;
-  const m = new Makine({
+  const m = kur({
     saat: (soru) => [20 * kare, 19659, 43200000 + 20 * kare][soru] ?? 0,
     sakla: (yer, boy) => { if (boy > 0) saklanan = m.bayt.slice(yer, yer + boy); },
     getir: (yer, boy) => {
@@ -18,10 +19,12 @@ export function uyumMakinesi(veri) {
     return m;
   };
   m.baştan = (veri) => { kare = 0; saklanan = new Uint8Array(0); m.aç(veri); return m; };
-  return m.baştan(veri);
+  return m;
 }
 
-const özet = (dizi) => crc32(new Uint8Array(dizi.buffer)).toString(16).padStart(8, '0');
+export const uyumMakinesi = (veri) => donat((aygıtlar) => new Makine(aygıtlar)).baştan(veri);
+
+export const özet = (dizi) => crc32(new Uint8Array(dizi.buffer, dizi.byteOffset, dizi.byteLength)).toString(16).padStart(8, '0');
 
 export function künye(m) {
   return [m.durum === DURDU ? 'durdu' : 'doldu', m.sayaç, özet(m.bayt), özet(m.yazmaç), m.pc * 4, m.f].join(' ');

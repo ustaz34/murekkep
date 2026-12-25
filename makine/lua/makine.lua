@@ -164,7 +164,7 @@ local function saniye() return tonumber((dosya("/proc/uptime") or ""):match("^%S
 -- Sayfayı uçbirime sığdırıp çizer. kat: 0 bütün sayfa; 1, 2 …: yakından, aşağı doğru.
 -- Sayfanın nokta olarak enini, görünen ilk satırını ve soldaki boşluğu döndürür.
 local function ciz(r, kat, dikey, yatay, temizle)
-  local en = math.min(360, 2 * yatay, kat > 0 and 360 or 4 * dikey * 360 // 512) & -2
+  local en = math.max(2, math.min(360, 2 * yatay, kat > 0 and 360 or 4 * dikey * 360 // 512) & -2)
   local boy = 512 * en // 360
   local tepe = math.max(0, math.min((kat - 1) * 2 * dikey, boy - 4 * dikey)) & -4
   local sol, kalan = (yatay - en // 2) // 2, {}
@@ -195,7 +195,7 @@ local function ciz(r, kat, dikey, yatay, temizle)
 end
 
 local function terminalde(yol)
-  local a, olaylar, damlalar, kat, en, tepe, sol = sessiz(), {}, {}, 0, 1, 0, 0
+  local a, olaylar, damlalar, kat, en, tepe, sol = sessiz(), {}, {}, 0, 2, 0, 0
   local dikey, yatay, eski, eskiler, sira, kapat, kesildi
   local ilk = saniye()
 

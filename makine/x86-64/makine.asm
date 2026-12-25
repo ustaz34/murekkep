@@ -19,6 +19,7 @@ EKRAN   equ 512 * 48
 section .bss
 align 4096
 M           resb BELLEK
+            resb EKRAN          ; belleğin sonunu aşan bir resmin satırları boş görünsün
 R           resd 65536          ; yazmaçlar
 yığın       resd 2 * 4100       ; (pc, r[0]'ın yeri) çiftleri
 crc_tablosu resd 256
@@ -60,7 +61,7 @@ saklanan    resb BELLEK
 
 section .data
 align 8
-en          dd 1                ; sayfanın uçbirimdeki eni, nokta
+en          dd 2                ; sayfanın uçbirimdeki eni, nokta
 komutlar    dq aygıt, al_, uzun, topla, çıkar, çarp, böl, kalan
             dq kesir, ve_, veya_, ayrı, sola, sağa, indir, eşit
             dq küçük, ençok, oku, yaz, oku4, yaz4, genelden, genele
@@ -353,7 +354,6 @@ aygıt:
     jz dur
     push rdi
     shr esi, 16
-    movzx esi, si
     and esi, 255
     mov ecx, [r13 + rsi * 4 + 4]
     mov edx, eax
@@ -553,6 +553,9 @@ göster:
     cmp eax, esi
     cmova eax, esi
     and eax, -2
+    jnz .en_belli
+    mov al, 2
+.en_belli:
     mov [en], eax
     mov r13d, eax
     shl eax, 9                          ; boy = 512 · en / 360
@@ -1014,7 +1017,7 @@ aç:                                     ; adı rdi'de olan görüntüyü sıfı
     push rdi
     mov edi, M
     xor eax, eax
-    mov ecx, (BELLEK + 65536 * 4) / 8
+    mov ecx, (BELLEK + EKRAN + 65536 * 4) / 8
     rep stosq
     mov [kare], eax
     mov [saklanan_n], eax

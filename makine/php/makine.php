@@ -25,7 +25,7 @@ class Makine
     {
         $this->W = array_fill(0, BELLEK / 4, 0);
         $this->R = array_fill(0, 65536, 0);
-        $this->yaz(0, file_get_contents($yol));
+        $this->yaz(0, is_file($yol) ? file_get_contents($yol) : throw new RuntimeException("$yol okunamadı"));
     }
 
     /** Bellekten bir parçayı dizgi olarak alır. */
@@ -191,7 +191,7 @@ class Uçbirim extends Başsız
     private array $olaylar = [], $eski = [[]];
     private string $damlalar = '', $boyut = '';
     private int $bakış = 0;                     // 0: bütün sayfa; 1, 2 …: yakından, aşağı doğru
-    private int $en = 1, $üst = 0, $sol = 0;    // sayfanın nokta olarak eni, görünen ilk satırı; soldaki boşluk
+    private int $en = 2, $üst = 0, $sol = 0;    // sayfanın nokta olarak eni, görünen ilk satırı; soldaki boşluk
     private float $açılış, $sıra;
     private int $saatFarkı;
 
@@ -241,7 +241,7 @@ class Uçbirim extends Başsız
     function çiz(bool $temizle): void
     {
         [$satır, $sütun] = array_map(intval(...), explode(' ', $this->boyut));
-        $this->en = $en = min(360, 2 * $sütun, $this->bakış ? 360 : intdiv(4 * $satır * 360, 512)) & -2;
+        $this->en = $en = max(2, min(360, 2 * $sütun, $this->bakış ? 360 : intdiv(4 * $satır * 360, 512)) & -2);
         $boy = intdiv(512 * $en, 360);
         $this->üst = $üst = max(0, min(($this->bakış - 1) * 2 * $satır, $boy - 4 * $satır)) & -4;
         $this->sol = intdiv($sütun - $en / 2, 2);
