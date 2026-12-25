@@ -31,8 +31,8 @@ açıldıktan sonra kâğıt çevrilip ona gösterilir.
 1. **Kâğıt yeter.** Elinde yalnızca bu kâğıt olan biri, arka yüzdeki tarifi okuyup herhangi bir
    bilgisayarda Mürekkep'i yeniden kurabilmeli. Bu yüzden tarifler kısa, eksiksiz ve
    belirsizliksizdir; tanımsız davranış yoktur.
-2. **Kendi kendine yeter.** Kâğıtta iki şey vardır: küçük bir tohum (açıcı + derleyici) ve
-   sistemin **kaynak kodu**. Makine her açılışta kaynağı okur ve kendini yeniden derler.
+2. **Kendi kendine yeter.** Kâğıtta yarım bin baytlık bir tohum, onun açtığı bir model ile
+   derleyici, bir de sistemin **kaynak kodu** vardır. Makine her açılışta kaynağı okur ve kendini yeniden derler.
 3. **Kendini çoğaltır.** Çalışan sistem kendi kaynağını derleyip sıkıştırıp yapraklara
    basabilir; sonuç özgün yapraklarla nokta nokta aynıdır. Değiştirirsen, basılan şey senin
    sürümündür: kâğıt üstünde çatallanma (fork).
@@ -54,9 +54,8 @@ açıldıktan sonra kâğıt çevrilip ona gösterilir.
   64 bit yoktur, kayan nokta hiç yoktur.
 - **Hız bütçesi:** yorumlayıcı telefonda saniyede kabaca 60–100 milyon komut yürütür. Saniyede
   30 karelik bir uygulamanın karesi 1–2 milyon komutu aşmamalıdır.
-- **Yer bütçesi:** üç veri yaprağı toplam 70 KB taşır. Sistemin bütün kaynağı (yazı tipleri ve
-  uygulamalarla) yaklaşık 270 KB metni, sıkışınca 65 KB'yi aşmamalıdır. Her satır yerini hak
-  etmelidir.
+- **Yer bütçesi:** üç veri yaprağı toplam 70.446 bayt taşır; bunun yaklaşık 5 KB'si tohum, model ve
+  derleyicidir, gerisi sıkışmış kaynaktır (290 bin harf). Her satır yerini hak etmelidir.
 - **Karakter kümesi:** Windows-1254 (Türkçe). 1–31 arası kodlar yazı tiplerinde simgelere
   ayrılmıştır (oklar, işaretler, süsler).
 

@@ -2,7 +2,8 @@
 // bütün aygıtları sayfaya bağlı mı? Sayfa geçici bir dizine, küçük bir deneme bilgisayarıyla
 // (okuyucu/araclar/deneme.kalem) yapılır; o bilgisayar gördüğü her olayı günlüğüne yazar.
 //
-// Tarayıcı için Playwright ile Chromium gerekir; yoksa yalnız tarayıcısız sınamalar koşar.
+// Tarayıcı için Playwright ile Chromium gerekir; yoksa yalnız tarayıcısız sınamalar koşar. Safari
+// ile Firefox'un motorları da denenebilir:  TARAYICI=webkit node --test testler/okuyucu.test.mjs
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -12,12 +13,14 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
-import { KÖK } from '../araclar/ortak.mjs';
+import { KÖK, sistemiDerle } from '../araclar/ortak.mjs';
+import { görüntü as sistemGörüntüsü } from '../araclar/yap.mjs';
 import { yaprakla, damlala } from '../js/yaprak-yaz.js';
 import { TR, EN } from '../okuyucu/sozler.js';
 import { pdfYap } from '../okuyucu/pdf.js';
 import { Çevirici } from '../okuyucu/ornekleme.js';
 import { bölümler, kâğıtBiçimi } from '../okuyucu/araclar/bas.mjs';
+import { yapraklarıDiz } from '../okuyucu/kagit.js';
 import { denemeGörüntüsü } from '../okuyucu/araclar/deneme.mjs';
 import { kâğıdaDök, fotoğrafla } from './cekim.mjs';
 
@@ -86,32 +89,44 @@ test('ses hoparlörün hızına bozulmadan çevrilir', () => {
   }
 });
 
-// PDF'in çizim komutlarını izler: damlaların kâğıttaki yeri ve çapı, milimetre olarak
+// PDF'in çizim komutlarını izler: damlaların kâğıttaki yeri ve çapı, milimetre olarak. Küçük
+// damlalar üst üste iki dikdörtgen, büyükler dört eğriden birer dairedir (okuyucu/pdf.js).
 function pdfOku(b) {
-  const yazı = b.toString('latin1'), kutular = [...yazı.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map(([, e, y]) => [e, y].map((v) => v * 25.4 / 72));
+  const yazı = b.toString('latin1'), kutular = [...yazı.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map(([, e, y]) => [+e, +y]);
   const akışlar = [...yazı.matchAll(/\/Length (\d+) \/Filter \/FlateDecode >>\nstream\n/g)].map((e) => inflateSync(b.subarray(e.index + e[0].length, e.index + e[0].length + +e[1])).toString('latin1'));
+  const mm = (v) => v * 25.4 / 72;
   return akışlar.map((metin, i) => {
     const damlalar = [], yığın = [], sayılar = [];
-    let d = { a: 1, e: 1, x: 0, y: 0, çap: 0, renk: null }, nokta = null;
+    let d = { a: 1, e: 1, x: 0, y: 0, renk: null }, sağ = 0, eğri = 0, dik = null;
+    const koy = (x, y, çap) => damlalar.push([mm(d.x + d.a * x), mm(kutular[i][1] - d.y - d.e * y), mm(d.a * çap), d.renk]);
     for (const s of metin.split(/\s+/)) {
+      const [a, b, c, e, x, y] = sayılar;
       if (s === 'q') yığın.push({ ...d });
       else if (s === 'Q') d = yığın.pop();
-      else if (s === 'cm') { const [a, , , e, x, y] = sayılar; d = { ...d, x: d.x + d.a * x, y: d.y + d.e * y, a: d.a * a, e: d.e * e }; }
-      else if (s === 'w') d.çap = sayılar[0] * d.a;
-      else if (s === 'G') d.renk = sayılar[0];
-      else if (s === 'm') nokta = [d.x + d.a * sayılar[0], d.y + d.e * sayılar[1]];
-      else if (s === 'l') damlalar.push([nokta[0], kutular[i][1] * 72 / 25.4 - nokta[1], d.çap].map((v) => v * 25.4 / 72).concat(d.renk));
-      else if (!Number.isNaN(+s) && s) { sayılar.push(+s); continue; }
+      else if (s === 'cm') d = { ...d, x: d.x + d.a * x, y: d.y + d.e * y, a: d.a * a, e: d.e * e };
+      else if (s === 'g') d.renk = a;
+      else if (s === 'm') { sağ = a; eğri = 0; }
+      else if (s === 'c') { if (++eğri === 2) koy((sağ + x) / 2, 0, sağ - x); }        // yarım çemberin sonu
+      else if (s === 're' && !dik) dik = [a, b, c, e];
+      else if (s === 're') {
+        const kesişim = c * dik[3];                                                    // ikisinin birleşimi, daire kadar
+        assert.ok(Math.abs(a + c / 2 - dik[0] - dik[2] / 2) < 0.011, 'iki dikdörtgenin ortası bir değil');
+        koy(a + c / 2, 0, 2 * Math.sqrt((c * e + dik[2] * dik[3] - kesişim) / Math.PI));
+        dik = null;
+      } else if (s && !Number.isNaN(+s)) { sayılar.push(+s); continue; }
       sayılar.length = 0;
     }
-    return { en: kutular[i][0], boy: kutular[i][1], damlalar };
+    return { en: mm(kutular[i][0]), boy: mm(kutular[i][1]), damlalar };
   });
 }
 
 function pdfDenk({ en, boy, damlalar }, beklenen) {
   assert.ok(Math.abs(en - beklenen.en / 100) < 0.01 && Math.abs(boy - beklenen.boy / 100) < 0.01, `kâğıt ${en} × ${boy} mm`);
-  const sırala = (l) => l.map((d) => d.map((v) => +v.toFixed(2)).join(' ')).sort();
-  assert.deepEqual(sırala(damlalar), sırala(beklenen.damlalar.map(([x, y, ç]) => [x / 100, y / 100, Math.abs(ç) / 100, ç > 0 ? 0 : 1])));
+  const sırala = (l) => l.sort((a, b) => a[1] - b[1] || a[0] - b[0] || a[2] - b[2] || a[3] - b[3]);
+  const çıkan = sırala(damlalar.map(([x, y, ç, renk]) => [+x.toFixed(2), +y.toFixed(2), ç, renk]));
+  const basılan = sırala(beklenen.damlalar.map(([x, y, ç]) => [x / 100, y / 100, Math.abs(ç) / 100, ç > 0 ? 0 : 1]));
+  assert.deepEqual(çıkan.map(([x, y, , renk]) => [x, y, renk]), basılan.map(([x, y, , renk]) => [x, y, renk]));
+  çıkan.forEach(([, , ç], i) => assert.ok(Math.abs(ç - basılan[i][2]) < 0.004, `çap ${ç}, beklenen ${basılan[i][2]}`));
 }
 
 test('PDF, damlaları yerli yerine ve kendi çaplarında koyar', async () => {
@@ -121,17 +136,20 @@ test('PDF, damlaları yerli yerine ve kendi çaplarında koyar', async () => {
 
 // ---------------------------------------------------------------- tarayıcıda
 
-let chromium = null, tarayıcı = null, sunucu = null, adres = null;
+const MOTOR = process.env.TARAYICI ?? 'chromium';
+let motor = null, tarayıcı = null, sunucu = null, adres = null;
 try {
-  ({ chromium } = createRequire(import.meta.url)('playwright'));
-  tarayıcı = await chromium.launch();
+  motor = createRequire(import.meta.url)('playwright')[MOTOR];
+  tarayıcı = await motor.launch();
 } catch { /* tarayıcı yok */ }
-const seçenek = { skip: !tarayıcı && 'Playwright ya da Chromium yok', timeout: 240_000 };
+const seçenek = { skip: !tarayıcı && `Playwright ya da ${MOTOR} yok`, timeout: 240_000 };
+const siteyiYap = (görüntü, yer) => execFileSync(process.execPath, [join(KÖK, 'araclar/site.mjs'), görüntü, '--pdf', join(DİZİN, 'deneme.pdf'), '--cikti', yer], { stdio: ['ignore', 'ignore', 'inherit'] });
+const yalnız = (...motorlar) => ({ ...seçenek, skip: seçenek.skip || (!motorlar.includes(MOTOR) && `${MOTOR} ile denenemez`) });
 
 if (tarayıcı) {
   writeFileSync(join(DİZİN, 'deneme.img'), görüntü);
   writeFileSync(join(DİZİN, 'deneme.pdf'), await pdfYap([{ en: 21000, boy: 29700, damlalar: Int32Array.of(10500, 14850, 1000) }]));
-  execFileSync(process.execPath, [join(KÖK, 'araclar/site.mjs'), join(DİZİN, 'deneme.img'), '--pdf', join(DİZİN, 'deneme.pdf'), '--cikti', SİTE], { stdio: ['ignore', 'ignore', 'inherit'] });
+  siteyiYap(join(DİZİN, 'deneme.img'), SİTE);
   const TÜR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json' };
   sunucu = http.createServer((i, y) => {
     const ad = new URL(i.url, 'http://x').pathname.replace(/\/$/, '/index.html');
@@ -152,10 +170,13 @@ const günlük = (s) => s.evaluate(() => window.mürekkep.makine.bilgisayar.gün
 // Sayfayı açar, işi yapar, kapatır. Hiçbir hata yazılmamalı, dışarıya hiçbir istek gitmemelidir.
 async function sayfada(iş, { yer = adres, hangi = tarayıcı, ...bağlam } = {}) {
   const b = await hangi.newContext({ viewport: { width: 1100, height: 900 }, locale: 'tr-TR', reducedMotion: 'reduce', ...bağlam }), s = await b.newPage();
+  // Playwright'ın WebKit'inde kamera yoktur, sorulunca sayfa çöker.
+  if (MOTOR === 'webkit') await s.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }));
   const sorunlar = [];
   s.setDefaultTimeout(90_000);
   s.on('pageerror', (e) => sorunlar.push(e.stack));
-  s.on('console', (m) => { if (m.type() === 'error') sorunlar.push(m.text()); });
+  // Safari'nin motoru, dosya olarak açılan sayfanın kurulum bildirimini okumaz ve bunu söyler.
+  s.on('console', (m) => { if (m.type() === 'error' && !(yer.startsWith('file:') && /Origin null/.test(m.text()))) sorunlar.push(m.text()); });
   s.on('request', (i) => { if (!/^(data:|blob:)/.test(i.url()) && !i.url().startsWith(yer.replace(/[^/]*$/, ''))) sorunlar.push(`dışarıya istek: ${i.url()}`); });
   try {
     await s.goto(yer);
@@ -215,7 +236,7 @@ test('Dur düğmesi programı keser; duran makine bunu söyler', seçenek, () =>
   assert.doesNotMatch(await günlük(s), /kesildi/);
 }));
 
-test('ses hoparlöre doğru perdede ulaşır', seçenek, () => sayfada(async (s) => {
+test('ses hoparlöre doğru perdede ulaşır', yalnız('chromium'), () => sayfada(async (s) => {
   await dene(s);
   await s.evaluate(() => { const { ses } = window.mürekkep, a = window.dinleyen = ses.bağlam.createAnalyser(); a.fftSize = 8192; a.smoothingTimeConstant = 0; ses.çıkış.connect(a); });
   await s.waitForFunction(() => window.mürekkep.ses.gönder);
@@ -242,13 +263,21 @@ test('dolap, sayfa kapanınca da durur', seçenek, () => sayfada(async (s) => {
   assert.match(await günlük(s), /getir 1000\n/);
 }));
 
-test('kâğıdın fotoğrafından açılır', seçenek, () => sayfada(async (s) => {
-  const foto = fotoğrafla(kâğıdaDök(bas(kâğıttaki, { ...biçim, en: 21000, boy: 29700 }), 1050 / 100));
+test('kâğıdın fotoğrafından açılır; örtülü yaprak ötekilerden dizilir', seçenek, () => sayfada(async (s) => {
+  const yapraklar = yapraklarıDiz(kâğıttaki, biçim), damlalar = yapraklar.flatMap((d) => Array.from({ length: d.length / 3 }, (_, i) => d.slice(3 * i, 3 * i + 3)));
+  // Sol üst yaprağın üstünde bir fincan duruyor.
+  const kâğıt = kâğıdaDök({ en: 21000, boy: 29700, damlalar: [...damlalar, [5600, 9200, 7000], [5600, 9200, -6200]] }, 1050 / 100);
   await s.click('[data-iş="oku"]');
-  await s.setInputFiles('#okuma .işler label input', [dosya(foto)]);
+  await s.setInputFiles('#okuma .işler label input', [dosya(fotoğrafla(kâğıt))]);
   await çalışınca(s);
-  assert.deepEqual(await okunan(s), [...kâğıttaki]);
-}));
+  assert.ok(Buffer.from(await okunan(s)).equals(Buffer.from(kâğıttaki)), 'okunan, kâğıttaki değil');
+  const { m, n, göze, sol, üst } = biçim, S = 28 * m + 5, basılan = new Uint8Array(S * (28 * n + 5));
+  for (let i = 36; i < yapraklar[0].length; i += 3) basılan[(yapraklar[0][i + 1] - üst) / göze * S + (yapraklar[0][i] - sol) / göze] = 1;
+  const dizilen = Uint8Array.from(await s.evaluate(() => [...window.mürekkep.okuma.okunan.get(0).gözeler]));
+  for (const { ad, x, y } of [{ ad: 'ortası', x: 100, y: 200 }, { ad: 'sağ altı', x: 300, y: 450 }]) for (let j = y; j < y + 20; j++) for (let i = x; i < x + 20; i++) {
+    if (i % 28 > 4 || j % 28 > 4) assert.equal(dizilen[j * S + i], 1 + basılan[j * S + i], `yaprağın ${ad}: ${i}, ${j}`);
+  }
+}, { reducedMotion: 'no-preference' }));
 
 test('eksik yapraklar başka bir fotoğrafla tamamlanır, dördüncüsü gerekmez', seçenek, () => sayfada(async (s) => {
   const kâğıt = kâğıdaDök(bas(kâğıttaki, { m: 9, n: 16, p: 48 }), 1050 / 100);
@@ -257,20 +286,20 @@ test('eksik yapraklar başka bir fotoğrafla tamamlanır, dördüncüsü gerekme
   await s.waitForFunction((m) => document.querySelector('#okuma .söz').textContent === m, TR['okuma.yetmedi'].replace('{n}', '1'));
   await s.setInputFiles('#okuma .işler label input', [dosya(fotoğrafla(kâğıt, { kes: [0.5, 0.5, 0.5, 0.5], dönük: 3.1 }))]);
   await çalışınca(s);
-  assert.deepEqual(await okunan(s), [...kâğıttaki]);
+  assert.ok(Buffer.from(await okunan(s)).equals(Buffer.from(kâğıttaki)), 'okunan, kâğıttaki değil');
 }));
 
 // Yaprakların boyu, sayfanın beklediği boylardan değildir: başkasının bastığı kâğıt da okunur.
-test('kamera kâğıdı görünce bilgisayar açılır', seçenek, async (t) => {
+test('kamera kâğıdı görünce bilgisayar açılır', yalnız('chromium'), async (t) => {
   const kâğıt = kâğıdaDök(bas(kâğıttaki, { m: 9, n: 16, p: 48 }), 1050 / 100);
   const kareler = [1, 2, 3].map((tohum) => { const f = fotoğrafla(kâğıt, { dönük: 0.01, yatık: 0.02, kum: 3, tohum }); return kırp(f, f.en & -4, f.boy & -4); });
   writeFileSync(KAMERA, video(kareler));
-  const hangi = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${KAMERA}`] });
+  const hangi = await motor.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${KAMERA}`] });
   t.after(() => hangi.close());
   await sayfada(async (s) => {
     await s.click('[data-iş="oku"]');
     await çalışınca(s);
-    assert.deepEqual(await okunan(s), [...kâğıttaki]);
+    assert.ok(Buffer.from(await okunan(s)).equals(Buffer.from(kâğıttaki)), 'okunan, kâğıttaki değil');
     assert.equal(await s.evaluate(() => document.querySelector('#okuma video').srcObject), null, 'kamera açık kaldı');
   }, { hangi, ...TELEFON });
 });
@@ -300,7 +329,7 @@ test('matbaadan çıkan kâğıt PDF olarak iner', seçenek, () => sayfada(async
   pdfDenk(yüzler[0], { en: 10500, boy: 14850, damlalar });
 }));
 
-test('telefonda klavye açılır, ekranın görünen satırlarını söyler', seçenek, () => sayfada(async (s) => {
+test('telefonda klavye açılır, ekranın görünen satırlarını söyler', yalnız('chromium', 'webkit'), () => sayfada(async (s) => {
   await dene(s);
   await s.evaluate(() => window.mürekkep.makine.bilgisayar.olay(7, 'k'.charCodeAt()));
   await s.waitForSelector('.klavye.açık');
@@ -317,18 +346,60 @@ test('telefonda klavye açılır, ekranın görünen satırlarını söyler', se
   await yazılsın(s, 'satır 512');
   assert.match(await günlük(s), /bas 222\nbırak 222\nbas 254\nbırak 254\nbas 123\nbırak 123\nsatır 512/);
   // Aygıt sağa 10, öne 20 derece eğilince
-  await s.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: -20, gamma: 10 })));
+  await s.evaluate(() => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { alpha: 0, beta: -20, gamma: 10 })));
   await yazılsın(s, `eğ ${100 + 2048 << 12 | 200 + 2048}\n`);
 }, TELEFON));
+
+// Kâğıttaki sistemin kendisi birkaç yüz milyon komutta uyanır. Bu sınama, okuyucunun görüntünün
+// başındaki sözcüklerden (kaynak/tohum.kalem) ne beklediğini de tutar: cetvel onlara göre iner.
+test('sistem uyanırken ne kadarının açıldığı görünür; vazgeçilir, yeniden başlanır', seçenek, () => {
+  const yer = join(DİZİN, 'sistem'), g = join(DİZİN, 'sistem.img');
+  writeFileSync(g, sistemGörüntüsü(sistemiDerle({ sessiz: true })));
+  siteyiYap(g, yer);
+  return sayfada(async (s) => {
+    const durum = () => s.evaluate(() => { const { bilgisayar: b } = window.mürekkep.makine, açık = (y) => !document.querySelector(y).hidden; return { açılan: b.açılan, uyanık: b.uyanık, çalışıyor: b.çalışıyor, kapak: açık('#kapak'), makine: açık('#makine'), sürdür: açık('[data-iş="sürdür"]') }; });
+    const uyanınca = () => s.waitForFunction(() => window.mürekkep.makine.bilgisayar.çalışıyor && !document.querySelector('#geçiş'));
+    await s.click('[data-iş="dene"]');
+    await s.waitForFunction(() => window.mürekkep.makine.bilgisayar.açılan > 0.05);
+    assert.match(await s.textContent('.cetvel'), new RegExp(TR['geçiş.derliyor']));
+    await s.goBack();
+    await s.waitForSelector('#geçiş', { state: 'detached' });
+    const { açılan, ...kapakta } = await durum();
+    assert.ok(açılan < 0.9);
+    assert.deepEqual(kapakta, { uyanık: false, çalışıyor: false, kapak: true, makine: false, sürdür: false });
+    // Bu kez sonuna kadar: açılan pay hiç geri gitmez, sonunda bire varır.
+    await s.evaluate(() => { window.paylar = []; setInterval(() => window.paylar.push(window.mürekkep.makine.bilgisayar.açılan), 20); });
+    await s.click('[data-iş="dene"]');
+    await uyanınca();
+    const paylar = (await s.evaluate(() => window.paylar)).filter((p, i, l) => i > l.indexOf(0));
+    assert.ok(paylar.every((p, i) => !i || p >= paylar[i - 1]) && paylar.at(-1) > 0.95 && new Set(paylar).size > 5, paylar.join(' '));
+    await s.click('[data-araç="diğer"]');
+    await s.click('#diğer [data-iş="yeniden"]');
+    await s.waitForFunction(() => !window.mürekkep.makine.bilgisayar.uyanık);
+    await uyanınca();
+    assert.ok((await durum()).uyanık);
+  }, { yer: `file://${yer}/index.html` });
+});
 
 test('internetsiz de açılır', seçenek, () => sayfada(async (s, b) => {
   await s.evaluate(async () => { const k = await navigator.serviceWorker.ready; while (k.active.state !== 'activated') await new Promise((r) => { setTimeout(r, 50); }); });
   const saklanan = await s.evaluate(async () => { const [ad] = await caches.keys(); return (await (await caches.open(ad)).keys()).map((i) => new URL(i.url).pathname); });
-  for (const ad of ['/', '/murekkep.pdf', '/manifest.webmanifest', '/ikon-512.png']) assert.ok(saklanan.includes(ad), `${ad} saklanmamış`);
-  await b.setOffline(true);
-  await s.reload();
-  await s.waitForFunction(() => window.mürekkep);
-  await dene(s);
+  for (const ad of ['/', '/manifest.webmanifest', '/ikon-512.png']) assert.ok(saklanan.includes(ad), `${ad} saklanmamış`);
+  // Kâğıt, ilk istendiğinde saklanır. Sayfanın kendisi hiçbir yere bağlanamaz; komşusu bağlanır.
+  const komşu = await b.newPage();
+  await komşu.goto(`${adres}ikon-512.png`);
+  const kâğıt = () => komşu.evaluate(() => fetch('murekkep.pdf').then(async (y) => (await y.arrayBuffer()).byteLength, () => 0));
+  assert.ok(!saklanan.includes('/murekkep.pdf') && await kâğıt() > 500);
+  await s.waitForFunction(async () => { const [ad] = await caches.keys(); return (await caches.open(ad)).match('murekkep.pdf'); });
+  // Sunucu kapanınca internet de gitmiş sayılır.
+  const { port } = sunucu.address();
+  await new Promise((r) => { sunucu.close(r); sunucu.closeAllConnections(); });
+  try {
+    assert.ok(await kâğıt() > 500);
+    await s.reload();
+    await s.waitForFunction(() => window.mürekkep);
+    await dene(s);
+  } finally { await new Promise((r) => { sunucu.listen(port, '127.0.0.1', r); }); }
 }));
 
 test('dosya olarak açılır; dili değişir; olağan geçişle de makineye varır', seçenek, () => sayfada(async (s) => {

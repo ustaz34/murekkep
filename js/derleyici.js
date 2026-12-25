@@ -9,42 +9,30 @@ import { KOMUTLAR } from './makine.js';
 import { bayta, metne } from './harfler.js';
 
 const K = Object.fromEntries(KOMUTLAR.map((ad, i) => [ad, i]));
-
-// Sözcük türleri. 33..126 arası tek harfli işaretlerin kendi kodudur.
-const T = {
-  SON: 0, SAYI: 1, AD: 2, METİN: 3, SATIR: 4, GİRİNTİ: 5, ÇIKINTI: 6,
-  İŞ: 10, DÖN: 11, EĞER: 12, YOKSA: 13, DÖNGÜ: 14, ÇIK: 15, GEÇ: 16, SABİT: 17, YAZ: 18, ADIM: 19,
-  VE: 20, VEYA: 21, DEĞİL: 22,
-  EŞİTTİR: 128, DEĞİLDİR: 129, ENÇOK: 130, ENAZ: 131, SOLA: 132, SAĞA: 133, İNDİR: 134,
-  ARALIK: 135, KESİRÇARP: 136, KESİRBÖL: 137,
-  ATAMA: 256, // işlemli atama: ATAMA + işlem
-};
 const c = (h) => h.charCodeAt(0);
 
-const S_AD = 24;   // iç derleyicide bir simge kaydının adından önceki boyu
-
-// Simge türleri
-export const S = { YOK: 0, ANAHTAR: 1, SABİT: 2, GENEL: 3, İŞ: 4, BEKLEYEN: 5, YERLİ: 6 };
-
-const ANAHTARLAR = {
-  'iş': T.İŞ, 'dön': T.DÖN, 'eğer': T.EĞER, 'yoksa': T.YOKSA, 'döngü': T.DÖNGÜ, 'çık': T.ÇIK,
-  'geç': T.GEÇ, 'sabit': T.SABİT, 'yaz': T.YAZ, 'adım': T.ADIM, 've': T.VE, 'veya': T.VEYA,
-  'değil': T.DEĞİL,
+// Sözcük türleri: kaynağın sonu 0, işaretler ile satır sonu kendi harfleri, metin tırnağıdır.
+// Birden çok harfli işaretlerin türü harflerinden hesaplanır.
+const işaret = (m) => [...m].map(c).reduce((t, h) => t * 6 + h & 4095);
+const T = {
+  SON: 0, SATIR: 10, YOKSA: 16, İŞ: 17, EĞER: 18, DÖNGÜ: 19, ÇIK: 20, GEÇ: 21, DÖN: 22, SABİT: 23,
+  YAZ: 24, ADIM: 25, DEĞİL: 28, SAYI: 30, AD: 31, METİN: 34, ARALIK: işaret('..'),
 };
-const YERLİLER = { 'aygıt': K.AYGIT, 'kopyala': K.KOPYALA, 'doldur': K.DOLDUR };
+const ANAHTARLAR = 'yoksa iş eğer döngü çık geç dön sabit yaz adım ve veya değil aygıt kopyala doldur'.split(' ');
 
-// İşlem -> [öncelik, komut, yer değişir mi]
-const İŞLEMLER = new Map([
-  [T.VEYA, [1]], [T.VE, [2]],
-  [T.EŞİTTİR, [4, K.EŞİT, 1]], [T.DEĞİLDİR, [4, K.EŞİT, 1]],
-  [c('<'), [4, K.KÜÇÜK, 0]], [c('>'), [4, K.KÜÇÜK, 0]],
-  [T.ENÇOK, [4, K.ENÇOK, 0]], [T.ENAZ, [4, K.ENÇOK, 0]],
-  [c('|'), [5, K.VEYA, 1]], [c('^'), [6, K.AYRI, 1]], [c('&'), [7, K.VE, 1]],
-  [T.SOLA, [8, K.SOLA, 0]], [T.SAĞA, [8, K.SAĞA, 0]], [T.İNDİR, [8, K.İNDİR, 0]],
-  [c('+'), [9, K.TOPLA, 1]], [c('-'), [9, K.ÇIKAR, 0]],
-  [c('*'), [10, K.ÇARP, 1]], [c('/'), [10, K.BÖL, 0]], [c('%'), [10, K.KALAN, 0]],
-  [T.KESİRÇARP, [10, K.KESİR, 1]], [T.KESİRBÖL, [10, -1, 0]],
-]);
+const S_AD = 28;   // iç derleyicide bir simge kaydının adından önceki boyu
+
+// Simge türleri. Türü 0 olan henüz tanınmıyordur; değeri, ona yapılan göndermelerin zinciridir.
+export const S = { YOK: 0, ANAHTAR: 1, YERLİ: 2, SABİT: 3, GENEL: 4, İŞ: 5 };
+
+// İşlemler, önlerinde sıkılıklarıyla, makinedeki komutlarının sırasıyla: üçüncüsü TOPLA'dır. Son
+// dördünün komutu yoktur: üçü == < <= değilse demektir, kesirli bölme ise bir iştir.
+const Öncelik = new Uint8Array(4096), Komutu = new Uint8Array(4096);
+'1= 2veya 3ve 9+ 9- 10* 10/ 10% 10*. 7& 5| 6^ 8<< 8>> 8>>> 4== 4< 4<= 4!= 4>= 4> 10/.'.split(' ').forEach((m, i) => {
+  const [, ö, ad] = m.match(/^(\d+)(.*)$/), t = ANAHTARLAR.includes(ad) ? T.YOKSA + ANAHTARLAR.indexOf(ad) : işaret(ad);
+  Öncelik[t] = ö; Komutu[t] = i;
+  if (ö > 4) { Öncelik[işaret(ad + '=')] = 1; Komutu[işaret(ad + '=')] = i; }      // "+=" gibi atamalar
+});
 
 export function kesirÇarp(x, y) {
   return (Math.imul(x >> 16, y) + Math.floor((x & 65535) * y / 65536)) | 0;
@@ -66,21 +54,20 @@ export class Derleyici {
     this.simgeSonu = 0x81000;                       // iç derleyicinin simge tablosu kadar yer sayılır
     this.katman = 0;
     this.işler = [];                                // [ad, ilk sözcük, son sözcük] (ölçüm araçları için)
-    for (const [ad, değer] of Object.entries(ANAHTARLAR)) this.simge(ad).tür = S.ANAHTAR, this.simge(ad).değer = değer;
-    for (const [ad, değer] of Object.entries(YERLİLER)) this.simge(ad).tür = S.YERLİ, this.simge(ad).değer = değer;
+    ANAHTARLAR.forEach((ad, i) => { const s = this.simge(ad); s.tür = T.YOKSA + i > T.DEĞİL ? S.YERLİ : S.ANAHTAR; s.değer = T.YOKSA + i; });
   }
 
   // Adın simgesi; yoksa yenisi. Ad henüz bir şey değilse, belki hiç olmayacaktır: hatada
   // söylemek için yerini de not eder.
   simge(ad) {
     const s = this.simgeler.get(ad) ?? this.yeniSimge(ad);
-    if (s.tür === S.YOK) s.yer = this.SözcükYeri;
+    if (!s.tür && !s.değer) s.yer = this.SözcükYeri;
     return s;
   }
 
   // "alttaki": alt katmanda aynı adı taşıyan iş; "anıldığı": değer olarak anıldığı son katman
   yeniSimge(ad, alttaki = null) {
-    const s = { ad, tür: S.YOK, değer: 0, değerSayısı: -1, yer: this.SözcükYeri, atandı: 0, katman: this.katman, alttaki, anıldığı: -1 };
+    const s = { ad, tür: S.YOK, değer: 0, değerSayısı: -1, yer: this.SözcükYeri, atandı: 0, katman: this.katman, alttaki, anıldığı: -1, önceki: this.simgeler.get(ad) };
     if (this.simgeSonu + ad.length > 0xbff00) { this.sığmadı(); return s; }
     this.simgeSonu += S_AD + ad.length + 4 & -4;
     this.simgeler.delete(ad); this.simgeler.set(ad, s);     // sırada da en sona geçsin
@@ -93,33 +80,44 @@ export class Derleyici {
     const b = typeof kaynak === 'string' ? bayta(kaynak) : kaynak;
     this.K = new Uint8Array(b.length + 4);
     this.K.set(b);
-    this.Yer = 0; this.Tür = T.SATIR; this.Değer = 0; this.Ad = null; this.MetinBaş = 0; this.MetinSon = 0;
-    this.Ayraç = 0; this.SözcükYeri = 0;
-    this.Girinti = [0];
+    this.Yer = 0; this.Tür = T.SATIR; this.Değer = 0; this.Ad = null;
+    this.Ayraç = 0; this.SözcükYeri = 0; this.SatırBaşı = -1;
+    this.Girinti = +(this.K[0] === 32);             // ilk satır içeriden başlayamaz
     this.Hata = null;
-    this.Yereller = []; this.YerelTaban = 0; this.N = 0; this.Y = 0;
-    this.Kt = 0; this.Kd = 0; this.Kters = 0;
-    this.Son = -1; this.Etiket = -1; this.SonDön = -1;
+    this.Yereller = []; this.YerelTaban = 0; this.N = 0; this.Y = 0; this.Üst = 0;
+    this.Kt = 0; this.Kd = 0;
+    this.Son = 0; this.Etiket = -1; this.SonDön = -1;
     this.Çık = -1; this.Geç = -1;
-    this.Satıriçi = 0; this.AtamaOlur = 0; this.Etki = 0; this.Derin = 0;
+    this.BlokGirintisi = 0; this.Satıriçi = 0; this.Derin = 0;
     this.dizi = [];
 
     const giriş = this.etiket();
     this.sonraki();
-    while (this.Tür !== T.SON) this.satır();
+    this.satırlar();
     this.sayıKomut(K.DÖN, 0, 0, 0);
     // tanımlanmamış işleri alt katmandakilere bağla; geri kalan adlardan kaynakta en önce geçeni bul
     let eksik = null;
-    for (const s of this.simgeler.values()) {
-      if (s.tür === S.BEKLEYEN && s.alttaki?.değerSayısı === s.değerSayısı) {
+    for (const s of this.özetSırası()) {
+      if (!s.tür && s.alttaki?.değerSayısı === s.değerSayısı) {
         this.zincirle(s.değer, s.alttaki.değer, 0);
         s.tür = S.İŞ; s.değer = s.alttaki.değer;
-      } else if ((s.tür === S.BEKLEYEN || s.tür === S.GENEL && !s.atandı) && s.yer < this.SözcükYeri) { eksik = s; this.SözcükYeri = s.yer; }
+      } else if ((!s.tür && s.değer || s.tür === S.GENEL && !s.atandı) && s.yer < this.SözcükYeri) { eksik = s; this.SözcükYeri = s.yer; }
     }
-    if (eksik) this.hata(eksik.tür === S.GENEL ? 'hiç değer almamış' : eksik.alttaki ? 'başka sayıda değer ister' : 'burada bilinmiyor', eksik);
+    if (eksik) this.hata(eksik.tür ? 'hiç değer almamış' : eksik.alttaki ? 'başka sayıda değer ister' : 'burada bilinmiyor', eksik);
     if (!this.Hata) return giriş;
     this.yeriBul(this.Hata);
     return -1;
+  }
+
+  // Simgeler, iç derleyicinin özet tablosundaki sırayla: aynı yerde anılan iki eksik addan ilki söylenir.
+  özetSırası() {
+    const kova = Array.from({ length: 1024 }, () => []);
+    for (let [ad, s] of this.simgeler) {
+      let h = 0;
+      for (const b of bayta(ad)) h = Math.imul(h, 31) + b | 0;
+      for (; s; s = s.önceki) kova[(h ^ h >>> 10) & 1023].push(s);
+    }
+    return kova.flat();
   }
 
   // Hatanın satırını sayar; "#: ad" satırı yeni bir dosya başlatır.
@@ -156,129 +154,85 @@ export class Derleyici {
     return p;
   }
 
+  // p'deki harf. Ters bölüyle yazılmışsa: \n satır sonu; \A … \_ ile \| 1–31 arası simgeler
+  harf(p) {
+    const h = this.K[p], i = this.K[p + 1];
+    if (h !== 92) return h;
+    if (i === c('n')) return 10;
+    return i === c('|') || i >= 64 && i < 96 && i !== 92 ? i & 31 : i;
+  }
+
   // Sıradaki sözcüğe geçer.
   sonraki() {
+    this.Tür = this.sözcükOku();
+    if (this.Hata) this.Tür = T.SON;
+  }
+
+  sözcükOku() {
     const M = this.K;
-    if (this.Hata) { this.Tür = T.SON; return; }
-    if (this.Tür === T.SATIR || this.Tür === T.ÇIKINTI) {
-      let g;
-      for (;;) { // boş satırları ve yalnız açıklama olanları atla
-        g = 0;
-        while (M[this.Yer] === 32) { this.Yer++; g++; }
-        if (M[this.Yer] === 35) this.Yer = this.satırSonu(this.Yer);
-        if (M[this.Yer] !== 10) break;
-        this.Yer++;
-      }
-      if (M[this.Yer] === 0) g = 0;
-      this.SözcükYeri = this.Yer;
-      if (g > this.Girinti.at(-1)) { this.Girinti.push(g); this.Tür = T.GİRİNTİ; return; }
-      if (g < this.Girinti.at(-1)) {
-        this.Girinti.pop();
-        this.Yer -= g; this.Tür = T.ÇIKINTI;   // satıra baştan bakılacak: belki bir blok daha bitiyor
-        if (g > this.Girinti.at(-1)) this.hata('girinti hiçbir üst satırla aynı hizada değil');
-        return;
-      }
-      if (M[this.Yer] === 0) { this.Tür = T.SON; return; }
+    let p = this.Yer, baş = -1;
+    this.SözcükYeri = p;
+    for (;; p++) { // boşlukları, boş satırları, açıklamaları geç
+      if (M[p] === 35) p = this.satırSonu(p);
+      if (M[p] === 10) baş = p + 1;
+      else if (M[p] !== 32) break;
     }
-    for (;;) {
-      const h = M[this.Yer];
-      if (h === 32 || (h === 10 && this.Ayraç)) this.Yer++;
-      else if (h === 35) this.Yer = this.satırSonu(this.Yer);
-      else break;
+    if (baş >= 0 && !this.Ayraç) { // yeni bir satır; ama önce eskisi bitsin
+      this.Girinti = p - baş;
+      this.SatırBaşı = p;
+      if (this.Tür !== T.SATIR) { this.Yer = p; return T.SATIR; }
     }
-    this.SözcükYeri = this.Yer;
-    const h = M[this.Yer];
-    if (h === 0) { this.Tür = T.SATIR; this.Ayraç = 0; return; }
-    if (h === 10) { this.Yer++; this.Tür = T.SATIR; return; }
-    if (this.rakamMı(h)) { this.sayıOku(); return; }
+    this.SözcükYeri = p;
+    let h = M[p];
+    if (h === 0) return T.SON;
+    if (this.rakamMı(h)) return this.sayıOku(p);
     if (this.harfMi(h)) {
-      const baş = this.Yer;
-      while (this.harfMi(M[this.Yer]) || this.rakamMı(M[this.Yer])) this.Yer++;
-      this.Tür = T.AD;
-      this.Ad = this.simge(metne(M.subarray(baş, this.Yer)));
-      if (this.Ad.tür === S.ANAHTAR) this.Tür = this.Ad.değer;
-      return;
+      while (this.harfMi(M[p]) || this.rakamMı(M[p])) p++;
+      this.Ad = this.simge(metne(M.subarray(this.SözcükYeri, p)));
+      this.Yer = p;
+      return this.Ad.tür === S.ANAHTAR ? this.Ad.değer : T.AD;
     }
-    this.Yer++;
-    if (h < 32 || h > 126) { this.hata('bu işaret anlaşılmadı'); return; }
+    if (h < 32 || h > 126) this.hata('bu işaret anlaşılmadı');
+    p++;
     if (h === 34) { // "metin"
-      this.MetinBaş = this.Yer;
-      while (M[this.Yer] !== 34) {
-        if (M[this.Yer] === 92) this.Yer++;
-        if (M[this.Yer] === 10 || M[this.Yer] === 0) { this.hata('metnin kapanan tırnağı yok'); return; }
-        this.Yer++;
+      while (M[p] !== 34) {
+        if (M[p] === 92) p++;
+        if (M[p] === 10 || M[p] === 0) { this.hata('metnin kapanan tırnağı yok'); return T.SON; }
+        p++;
       }
-      this.MetinSon = this.Yer++;
-      this.Tür = T.METİN;
-      return;
+      this.Yer = p + 1;
+      return T.METİN;
     }
     if (h === 39) { // 'h'
-      let p = this.Yer;
-      this.Değer = M[p] === 92 ? this.kaçış(M[++p]) : M[p];
+      this.Değer = this.harf(p);
+      if (M[p] === 92) p++;
       this.Yer = p + 2;
-      this.Tür = T.SAYI;
       if (M[p] < 32 || M[p + 1] !== 39) this.hata('tek tırnak içinde bir harf olmalı');
-      return;
+      return T.SAYI;
     }
+    this.Yer = p;
     if (h === 40 || h === 91 || h === 123) this.Ayraç++;
-    if (h === 41 || h === 93 || h === 125) this.Ayraç--;
-    this.Tür = h;
-    const h2 = M[this.Yer];
-    if (h2 === 61) { // ikinci harf '='
-      if (h === c('=')) { this.Yer++; this.Tür = T.EŞİTTİR; return; }
-      if (h === c('!')) { this.Yer++; this.Tür = T.DEĞİLDİR; return; }
-      if (h === c('<')) { this.Yer++; this.Tür = T.ENÇOK; return; }
-      if (h === c('>')) { this.Yer++; this.Tür = T.ENAZ; return; }
-    } else if (h2 === h) {
-      if (h === c('<')) { this.Yer++; this.Tür = T.SOLA; }
-      if (h === c('>')) {
-        this.Yer++; this.Tür = T.SAĞA;
-        if (M[this.Yer] === h) { this.Yer++; this.Tür = T.İNDİR; }
-      }
-      if (h === c('.')) { this.Yer++; this.Tür = T.ARALIK; return; }
-    } else if (h2 === 46) {
-      if (h === c('*')) { this.Yer++; this.Tür = T.KESİRÇARP; }
-      if (h === c('/')) { this.Yer++; this.Tür = T.KESİRBÖL; }
-    }
-    if (M[this.Yer] === 61 && M[this.Yer + 1] !== 61 && İŞLEMLER.has(this.Tür)) {
-      this.Yer++; this.Tür += T.ATAMA;
-    }
+    if (h === 41 || h === 93 || h === 125) { this.Ayraç--; return h; }
+    for (; M[p] === 46 || M[p] >= 60 && M[p] <= 62; p++) h = h * 6 + M[p] & 4095;      // ardından gelen . < = > işarete katılır
+    this.Yer = p;
+    return h;
   }
 
-  // \n satır sonu, \s sekme; \A … \_ (ve 28 için \|) 1–31 arası simgeler; gerisi harfin kendisi
-  kaçış(h) {
-    if (h === c('n')) return 10;
-    if (h === c('s')) return 9;
-    if (h === c('|')) return 28;
-    return h >= 64 && h < 96 && h !== 92 ? h - 64 : h;
-  }
-
-  sayıOku() {
+  sayıOku(p) {
     const M = this.K;
-    let v = 0;
-    if (M[this.Yer] === 48 && M[this.Yer + 1] === c('x')) {
-      this.Yer += 2;
-      for (;;) {
-        let h = M[this.Yer];
-        if (this.rakamMı(h)) h -= 48;
-        else if ((h | 32) >= 97 && (h | 32) <= 102) h = (h | 32) - 87;
-        else break;
-        v = (v << 4) + h | 0; this.Yer++;
-      }
-    } else {
-      while (this.rakamMı(M[this.Yer])) { v = Math.imul(v, 10) + M[this.Yer] - 48 | 0; this.Yer++; }
-      if (M[this.Yer] === 46 && this.rakamMı(M[this.Yer + 1])) { // 16.16 kesirli sayı
-        this.Yer++;
-        let k = 0, p = 1;
-        while (this.rakamMı(M[this.Yer])) {
-          if (p < 100000000) { k = k * 10 + M[this.Yer] - 48; p *= 10; }
-          this.Yer++;
-        }
-        v = (v << 16) + Math.floor((k * 131072 + p) / (2 * p)) | 0;   // en yakına yuvarlanır
-      }
+    let v = 0, tam = 0, t = 0, taban = 10;
+    if (M[p] === 48 && M[p + 1] === c('x')) { taban = 16; p += 2; }
+    while (this.harfMi(M[p]) || this.rakamMı(M[p])) {
+      let h = M[p] - 48;
+      if (h > 9) h = (M[p] | 32) - 87;
+      if (h >= taban) this.hata('sayıya bitişik harf');
+      if (t < 100000000) { v = Math.imul(v, taban) + h | 0; t *= taban; }
+      p++;
+      if (M[p] === 46 && this.rakamMı(M[p + 1]) && !t) { tam = v; v = 0; t = 1; p++; }      // 16.16 kesirli sayı
     }
-    this.Değer = v; this.Tür = T.SAYI;
-    if (this.harfMi(M[this.Yer])) this.hata('sayıya bitişik harf');
+    if (t) v = (tam << 16) + Math.floor((v * 131072 + t) / (2 * t)) | 0;                      // en yakına yuvarlanır
+    this.Yer = p; this.Değer = v;
+    return T.SAYI;
   }
 
   bekle(tür, ne) {
@@ -291,22 +245,19 @@ export class Derleyici {
 
   // ------------------------------------------------------------------ kod üretme
 
+  // Son: son komutun yeri; oraya atlanıyorsa -1, bir iş çağrıldıysa -2
   koy(w) {
+    this.Son = this.Kod;
     this.sözcük[this.Kod++] = w;
     if (this.Kod === 0xe000 || this.Kod === 0x10000) { this.Kod--; this.sığmadı(); }
   }
 
-  komut(k, a, b, d) {
-    this.Son = this.Kod;
-    this.koy(k | a << 8 | b << 16 | d << 24);
-  }
+  komut(k, a, b, d) { this.koy(k | a << 8 | b << 16 | d << 24); }
 
-  sayıKomut(k, a, b, sayı) { this.komut(k | 128, a, b, sayı & 255); }
-
-  nKomut(k, a, n) { this.komut(k, a, n & 255, n >> 8 & 255); }
+  sayıKomut(k, a, b, sayı) { this.komut(k | 128, a, b, sayı); }
 
   // Bir atlama koyar; hedefi sonra belli olacaktır. Yerini döndürür.
-  atla(k, a, zincir = 0) { this.nKomut(k, a, zincir); this.Son = -1; return this.Kod - 1; }
+  atla(k, a, zincir) { this.komut(k, a, zincir, 0); return this.Kod - 1; }
 
   etiket() { this.Etiket = this.Kod; this.Son = -1; return this.Kod; }
 
@@ -324,216 +275,201 @@ export class Derleyici {
 
   buraya(z) { this.zincirle(z, this.etiket(), 1); }
 
-  atlaGeri(k, a, hedef) { this.zincirle(this.atla(k, a), hedef, 1); }
-
   geçici() {
-    if (this.Y > 250) { this.hata('bu iş çok fazla değişken kullanıyor'); this.Y = this.N; }
+    if (this.Y > 250) this.hata('bu iş çok fazla değişken kullanıyor');
     return this.Y++;
   }
 
+  sayı(d) { this.Kt = 0; this.Kd = d; }
+  yazmaç(r) { this.Kt = 1; this.Kd = r; }
+
   // Eldeki değeri r yazmacına koyar.
   yükle(r) {
-    if (this.Kt === 0) {
-      if (this.Kd >= -32768 && this.Kd <= 32767) this.nKomut(K.AL, r, this.Kd);
-      else { this.nKomut(K.UZUN, r, 0); this.koy(this.Kd); }
-    } else if (this.Kters) this.sayıKomut(K.EŞİT, r, this.Kd, 0);
-    else if (this.Kd !== r) {
-      if (this.Son >= 0 && this.Kd >= this.N && (this.sözcük[this.Son] >>> 8 & 255) === this.Kd) {
-        this.sözcük[this.Son] = this.sözcük[this.Son] & ~0xff00 | r << 8;
-      } else this.sayıKomut(K.TOPLA, r, this.Kd, 0);
+    const d = this.Kd;
+    if (!this.Kt) {
+      if (d === d << 16 >> 16) this.komut(K.AL, r, d, 0);
+      else { this.komut(K.UZUN, r, 0, 0); this.koy(d); this.Son = -1; }
+    } else if (d !== r) {
+      if (this.Son > 0 && d >= this.N && (this.sözcük[this.Son] >>> 8 & 255) === d) {
+        this.sözcük[this.Son] = this.sözcük[this.Son] & ~0xff00 | r << 8;      // son komut doğrudan r'ye yazsın
+      } else this.sayıKomut(K.TOPLA, r, d, 0);
     }
-    this.Kt = 1; this.Kd = r; this.Kters = 0;
+    this.yazmaç(r);
   }
 
-  // Eldeki değerin bir yazmaçta durmasını sağlar, yazmacı döndürür.
+  // Eldeki değeri r yazmacına koyar; r'den sonrası boştur.
+  yerleştir(r) { this.Y = r; this.yükle(this.geçici()); }
+
+  // Eldeki değeri bir yazmaca getirir, yazmacı döndürür.
   yazmaca() {
-    if (this.Kt === 1 && !this.Kters) return this.Kd;
-    this.yükle(this.Kt === 1 && this.Kd >= this.N ? this.Kd : this.geçici());
+    if (!this.Kt) this.yükle(this.geçici());
     return this.Kd;
   }
 
-  küçükMü(d) { return d >= -128 && d <= 127; }
+  // Eldeki değer, komutun içine sığacak kadar küçük bir sayı mı?
+  küçükMü() { return !this.Kt && this.Kd === this.Kd << 24 >> 24; }
 
-  hesapla(iş, x, y) {
-    switch (iş) {
-      case T.EŞİTTİR: return +(x === y);
-      case T.DEĞİLDİR: return +(x !== y);
-      case c('<'): return +(x < y);
-      case c('>'): return +(x > y);
-      case T.ENÇOK: return +(x <= y);
-      case T.ENAZ: return +(x >= y);
-      case c('|'): return x | y;
-      case c('^'): return x ^ y;
-      case c('&'): return x & y;
-      case T.SOLA: return x << y;
-      case T.SAĞA: return x >> y;
-      case T.İNDİR: return x >>> y | 0;
-      case c('+'): return x + y | 0;
-      case c('-'): return x - y | 0;
-      case c('*'): return Math.imul(x, y);
-      case c('/'): return x / y | 0;
-      case c('%'): return x % y | 0;
-      case T.KESİRÇARP: return kesirÇarp(x, y);
+  // k komutunu b yazmacı ile eldeki değere uygular; sonuç "taban" yazmacına gelir.
+  işle(k, taban, b) {
+    if (this.küçükMü()) this.sayıKomut(k, taban, b, this.Kd); else this.komut(k, taban, b, this.yazmaca());
+    this.Üst = this.Y;
+    this.Y = taban;
+    this.yazmaç(this.geçici());
+  }
+
+  hesapla(k, x, y) {
+    switch (k) {
+      case K.TOPLA: return x + y | 0;
+      case K.ÇIKAR: return x - y | 0;
+      case K.ÇARP: return Math.imul(x, y);
+      case K.BÖL: return x / y | 0;
+      case K.KALAN: return x % y | 0;
+      case K.KESİR: return kesirÇarp(x, y);
+      case K.VE: return x & y;
+      case K.VEYA: return x | y;
+      case K.AYRI: return x ^ y;
+      case K.SOLA: return x << y;
+      case K.SAĞA: return x >> y;
+      case K.İNDİR: return x >>> y | 0;
+      case K.EŞİT: return +(x === y);
+      case K.KÜÇÜK: return +(x < y);
+      case K.ENÇOK: return +(x <= y);
     }
   }
 
-  // Sol işlenen (lt, ld) ile eldeki değeri birleştirir; sonuç "taban" yazmacına gelir.
-  birleştir(iş, lt, ld, taban) {
-    if (this.Kters) this.yazmaca();
-    let xt = lt, xd = ld, yt = this.Kt, yd = this.Kd, ters = 0;
-    if (iş === T.KESİRBÖL) {
-      this.Y = taban + 1; this.yükle(this.geçici());
-      this.Kt = xt; this.Kd = xd; this.yükle(taban);
+  // Sol işlenen (xt, xd) ile eldeki değeri birleştirir; sonuç "taban" yazmacına gelir.
+  birleştir(k, xt, xd, taban) {
+    const y = this.Kd;
+    if (k > 20) { // kesirli bölme bir iştir
+      taban = Math.max(taban, xt * xd);
+      this.yerleştir(taban + 1);
+      this.Kt = xt; this.Kd = xd;
+      this.yükle(taban);
       this.çağır(this.simge('kesir_böl'), 2, taban);
-      return;
-    }
-    if (xt === 0 && yt === 0) { this.Kd = this.hesapla(iş, xd, yd); this.Y = taban; return; }
-    let [, komut, değişir] = İŞLEMLER.get(iş);
-    if (iş === T.DEĞİLDİR) ters = 1;
-    if (iş === c('>') || iş === T.ENAZ || (değişir && xt === 0)) { [xt, xd, yt, yd] = [yt, yd, xt, xd]; }
-    if (xt === 0 && (komut === K.KÜÇÜK || komut === K.ENÇOK)) { // sayı < y  <=>  değil (y <= sayı)
-      [xt, xd, yt, yd] = [yt, yd, xt, xd];
-      komut = K.KÜÇÜK + K.ENÇOK - komut; ters = 1;
-    }
-    if (xt === 0) { this.Kt = 0; this.Kd = xd; this.Kters = 0; xd = this.yazmaca(); }
-    let sayı = 0;
-    if (yt === 0) {
-      if (this.küçükMü(yd)) sayı = 1;
-      else { this.Kt = 0; this.Kd = yd; this.Kters = 0; yd = this.yazmaca(); }
-    }
-    this.Y = taban;
-    const h = this.geçici();
-    if (sayı) this.sayıKomut(komut, h, xd, yd); else this.komut(komut, h, xd, yd);
-    this.Kt = 1; this.Kd = h; this.Kters = ters;
+    } else if (k > K.ENÇOK) { // x != y: x == y değil
+      this.birleştir(k - 3, xt, xd, taban);
+      this.sayıyla(K.EŞİT, 0, taban);
+    } else if (xt | this.Kt) {
+      if (!xt) {
+        this.sayı(xd);
+        if (k === K.TOPLA || k === K.ÇARP) xd = y; else { xd = this.yazmaca(); this.yazmaç(y); }
+      }
+      this.işle(k, taban, xd);
+    } else this.sayı(this.hesapla(k, xd, y));
+  }
+
+  // Eldeki değeri n sayısıyla birleştirir.
+  sayıyla(k, n, taban) {
+    const xt = this.Kt, xd = this.Kd;
+    this.sayı(n);
+    this.birleştir(k, xt, xd, taban);
   }
 
   // ------------------------------------------------------------------ ifadeler
 
-  ifade(p) {
+  ifade() { this.işlemler(2); }
+
+  // Bir değer ve ardından, sıkılığı p'den az olmayan işlemler
+  işlemler(p) {
     const taban = this.Y;
     this.tekli();
     for (;;) {
-      const iş = this.Tür;
-      const ö = İŞLEMLER.has(iş) ? İŞLEMLER.get(iş)[0] : 0;
-      if (ö === 0 || ö < p) return;
-      if (iş === T.VE || iş === T.VEYA) {
-        this.Y = taban; this.yükle(this.geçici());
-        const j = this.atla(iş === T.VE ? K.SIFIRSA : K.DOLUYSA, taban);
-        this.sonraki(); this.ifade(ö + 1);
-        this.yükle(taban); this.Y = taban + 1;
+      const t = this.Tür, ö = Öncelik[t];
+      if (ö < p) return;
+      if (ö < 4) { // "veya" soldaki doluysa, "ve" sıfırsa sağdakini atlar
+        this.yerleştir(taban);
+        const j = this.atla(K.DOLUYSA + 2 - ö, taban, 0);
+        this.sonraki();
+        this.işlemler(ö + 1);
+        this.yerleştir(taban);
         this.buraya(j);
-        continue;
+      } else {
+        const xt = this.Kt, xd = this.Kd;
+        this.sonraki();
+        this.işlemler(ö + 1);
+        this.birleştir(Komutu[t], xt, xd, taban);
       }
-      if (this.Kters) this.yazmaca();
-      const lt = this.Kt, ld = this.Kd;
-      this.sonraki(); this.ifade(ö + 1);
-      this.birleştir(iş, lt, ld, taban);
     }
   }
 
   tekli() {
-    const iş = this.Tür, taban = this.Y;
+    const taban = this.Y, t = this.Tür, s = this.Ad;
     this.derinleş();
-    if (iş === T.DEĞİL) {
-      this.sonraki(); this.ifade(4);
-      if (this.Kters) this.yazmaca();
-      if (this.Kt === 0) this.Kd = this.Kd ? 0 : 1; else this.Kters = 1;
-    } else if (iş === c('-') || iş === c('~')) {
-      this.sonraki(); this.tekli();
-      const lt = this.Kt, ld = this.Kd;
-      if (this.Kters) this.yazmaca();
-      if (this.Kt === 0) this.Kd = iş === c('-') ? -this.Kd | 0 : ~this.Kd;
+    if (t === T.AD) { this.sonraki(); this.adİfadesi(s); }
+    else if (t === T.SAYI) { this.sayı(this.Değer); this.sonraki(); }
+    else if (t === T.METİN) { this.sayı(this.metinKoy(this.SözcükYeri + 1, this.Yer - 1)); this.sonraki(); }
+    else if (t === c('(')) { this.sonraki(); this.ifade(); this.im(c(')')); }
+    else if (t === c('[')) this.diziKoy();
+    else {
+      const k = { [c('-')]: K.ÇARP, [c('~')]: K.AYRI, [T.DEĞİL]: K.EŞİT }[t];
+      if (!k) this.hata('burada bir değer bekleniyordu');
       else {
-        const x = this.Kd; this.Y = taban;
-        const h = this.geçici();
-        this.sayıKomut(iş === c('-') ? K.ÇARP : K.AYRI, h, x, -1);
-        this.Kd = h;
+        this.sonraki();
+        if (t === T.DEĞİL) this.işlemler(4); else this.tekli();
+        this.sayıyla(k, t === T.DEĞİL ? 0 : -1, taban);      // değil x: x == 0, -x: x * -1, ~x: x ^ -1
       }
-    } else this.birincil();
+    }
+    this.sonekler(taban);
     this.Derin--;
   }
 
-  sayı(d) { this.Kt = 0; this.Kd = d; this.Kters = 0; }
-  yazmaç(r) { this.Kt = 1; this.Kd = r; this.Kters = 0; }
-
-  birincil() {
-    const taban = this.Y, olur = this.AtamaOlur;
-    this.AtamaOlur = 0;
-    if (this.Tür === T.SAYI) { this.sayı(this.Değer); this.sonraki(); }
-    else if (this.Tür === T.METİN) { this.sayı(this.metinKoy(this.MetinBaş, this.MetinSon)); this.sonraki(); }
-    else if (this.Tür === c('(')) { this.sonraki(); this.ifade(1); this.im(c(')')); }
-    else if (this.Tür === c('[')) this.diziKoy();
-    else if (this.Tür === T.AD) { const s = this.Ad; this.sonraki(); this.adİfadesi(s); }
-    else { this.hata('burada bir değer bekleniyordu'); this.sayı(0); }
-    this.sonekler(taban, olur);
-  }
-
-  sonekler(taban, olur) {
+  // Değerin ardından gelen [ ], { } ve ( )
+  sonekler(taban) {
     for (;;) {
-      if (this.Tür === c('[') || this.Tür === c('{')) {
-        const dört = this.Tür === c('[');
-        const b = this.yazmaca();
-        this.Y = Math.max(taban, b + 1);
-        this.sonraki(); this.ifade(1);
-        if (this.Kters) this.yazmaca();
-        let sayı = 0, i = this.Kd;
-        if (this.Kt === 0 && this.küçükMü(i)) sayı = 1; else i = this.yazmaca();
-        this.im(dört ? c(']') : c('}'));
-        const oku = (r) => sayı ? this.sayıKomut(dört ? K.OKU4 : K.OKU, r, b, i) : this.komut(dört ? K.OKU4 : K.OKU, r, b, i);
-        if (olur && (this.Tür === c('=') || this.Tür > T.ATAMA)) {
-          const iş = this.Tür - T.ATAMA;
-          this.sonraki();
-          if (iş < 0) this.ifade(1);
-          else { const g = this.geçici(); oku(g); this.ifade(1); this.birleştir(iş, 1, g, g); }
-          const r = this.yazmaca();
-          if (sayı) this.sayıKomut(dört ? K.YAZ4 : K.YAZ, r, b, i); else this.komut(dört ? K.YAZ4 : K.YAZ, r, b, i);
-          this.Son = -1; this.Etki = 1;
-          return;
-        }
-        this.Y = taban;
-        const h = this.geçici();
-        oku(h);
-        this.yazmaç(h);
-        this.Etki = 0;
-      } else if (this.Tür === c('(')) {
-        const r = this.yazmaca(), baz = Math.max(taban, r + 1);
-        this.değerler(baz);
-        this.komut(K.ÇAĞIRT, baz, r, 0); this.Son = -1;
-        this.yazmaç(baz);
-        this.Y = taban + 1; this.yükle(taban);
-        this.Etki = 1;
-      } else return;
+      const t = this.Tür;
+      if (t !== c('[') && t !== c('{') && t !== c('(')) return;
+      const b = this.yazmaca(), y = Math.max(taban, b + 1);
+      if (t === c('(')) { this.değerler(y); this.komut(K.ÇAĞIRT, y, b, 0); this.döndü(y); }
+      else {
+        this.Y = y;
+        this.sonraki();
+        this.ifade();
+        this.im(t + 2);                                       // "[" ile "]", "{" ile "}" arası ikişer
+        this.işle(t === c('[') ? K.OKU4 : K.OKU, taban, b);
+      }
     }
   }
 
-  // "(" okunmuş durumda; değerleri baz, baz+1, … yazmaçlarına koyar, sayısını döndürür.
-  değerler(baz) {
-    let n = 0;
+  // "(" okunmuş durumda; değerleri b, b+1, … yazmaçlarına koyar, sayısını döndürür.
+  değerler(b) {
+    this.Y = b;
     this.sonraki();
     while (this.Tür !== c(')')) {
-      this.Y = baz + n; this.ifade(1); this.Y = baz + n; this.yükle(this.geçici()); n++;
+      const y = this.Y;
+      this.ifade();
+      this.yerleştir(y);
       if (this.Tür !== c(',')) break;
       this.sonraki();
     }
     this.im(c(')'));
-    return n;
+    return this.Y - b;
   }
 
-  çağır(s, n, baz) {
-    if (s.tür === S.YOK) s.tür = S.BEKLEYEN;
+  // Derlenirken belli olan bir sayı
+  sabitİfade() {
+    this.ifade();
+    if (this.Kt) this.hata('bu değer derlenirken belli olmalı');
+    return this.Kd;
+  }
+
+  çağır(s, n, b) {
     if (s.değerSayısı < 0) s.değerSayısı = n;
     if (s.değerSayısı !== n) {
-      if (s.tür === S.BEKLEYEN && s.alttaki?.değerSayısı === n) this.SözcükYeri = s.yer;      // yanlış olan, ilk çağrıymış
+      if (!s.tür && s.alttaki?.değerSayısı === n) this.SözcükYeri = s.yer;      // yanlış olan, ilk çağrıymış
       this.hata('başka sayıda değer ister', s);
     }
-    this.işAdresi(K.ÇAĞIR, baz, s); this.Son = -1;
-    this.yazmaç(baz); this.Y = baz + 1; this.Etki = 1;
+    this.işAdresi(K.ÇAĞIR, b, s);
+    this.döndü(b);
   }
 
+  // Çağrı bitti; yanıtı b yazmacında.
+  döndü(b) { this.Son = -2; this.yazmaç(b); this.Y = b + 1; }
+
   // Adresi henüz bilinmeyen işlere yapılan göndermeler 16 bitlik alanlarında zincirlenir.
-  işAdresi(komut, a, s) {
-    if (s.tür === S.BEKLEYEN) { const y = this.Kod; this.nKomut(komut, a, s.değer); s.değer = y; }
-    else this.nKomut(komut, a, s.değer);
+  işAdresi(k, a, s) {
+    const y = this.Kod;
+    this.komut(k, a, s.değer, 0);
+    if (!s.tür) s.değer = y;
   }
 
   yerelBul(s) {
@@ -542,52 +478,48 @@ export class Derleyici {
   }
 
   yerelEkle(s) {
-    if (s && this.büyükMü(s)) this.hata('yerel adlar küçük harfle başlar');
+    if (s && this.büyükMü(s)) this.hata('küçük harfle başlamalı', s);
     this.Yereller.push(s); this.N++; this.Y = this.N;
     if (this.N > 200) this.hata('bu iş çok fazla değişken kullanıyor');
   }
 
   yerelAt(n) { this.Yereller.length = this.YerelTaban + n; this.N = n; this.Y = n; }
 
-  genelYap(s) {
-    if (s.tür === S.YOK) {
+  adİfadesi(s) {
+    const b = this.Y;
+    let y = this.yerelBul(s);
+    if (y < 0 && this.Tür === c('=') && !this.büyükMü(s)) y = b;      // ilk değerini alacak bir yerel
+    if (y >= 0) { this.yazmaç(y); return; }
+    if (!s.tür && this.büyükMü(s)) {
       s.tür = S.GENEL; s.değer = this.Genel++;
       if (this.Genel === 0xe00 || this.Genel === 0x1000) this.sığmadı();
     }
-    if (s.tür !== S.GENEL) this.hata('değiştirilemez', s);
-  }
-
-  adİfadesi(s) {
-    const y = this.yerelBul(s);
-    this.Etki = 0;
-    if (y >= 0) { this.yazmaç(y); return; }
-    if (s.tür === S.YOK && this.büyükMü(s)) this.genelYap(s);
-    if (s.tür === S.SABİT || s.tür === S.İŞ && this.Tür !== c('(')) { s.anıldığı = this.katman; this.sayı(s.değer); return; }
-    if (s.tür === S.YERLİ) { this.yerliÇağrı(s); return; }
-    const h = this.geçici();
-    if (s.tür === S.GENEL) { this.nKomut(K.GENELDEN, h, s.değer); this.yazmaç(h); return; }
-    if (this.Tür === c('(')) {
-      if (s.tür === S.İŞ && s.katman < this.katman) s = this.yeniSimge(s.ad, s);   // bu adı belki program sonra kendi işine verir
-      this.çağır(s, this.değerler(h), h);
-      return;
+    const t = s.tür;
+    if (t === S.SABİT || t === S.İŞ && this.Tür !== c('(')) { s.anıldığı = this.katman; this.sayı(s.değer); }
+    else if (t === S.YERLİ) this.yerliÇağrı(s);
+    else if (t === S.GENEL) { this.komut(K.GENELDEN, b, s.değer, 0); this.yazmaç(this.geçici()); }
+    else if (this.Tür === c('(')) {
+      if (t === S.İŞ && s.katman < this.katman) s = this.yeniSimge(s.ad, s);   // bu adı belki program sonra kendi işine verir
+      this.çağır(s, this.değerler(b), b);
+    } else {
+      this.işAdresi(K.AL, b, s);
+      this.yazmaç(this.geçici());
     }
-    if (s.tür === S.YOK) s.tür = S.BEKLEYEN;
-    this.işAdresi(K.AL, h, s); this.Son = -1;
-    this.yazmaç(h);
   }
 
   yerliÇağrı(s) {
-    const baz = this.Y;
-    let no = 0;
+    const b = this.Y, k = s.değer;
     if (this.Tür !== c('(')) { this.im(c('(')); return; }
-    if (s.değer === K.AYGIT) {
-      this.sonraki(); this.ifade(1);
-      if (this.Kt !== 0) this.hata('aygıt numarası bir sabit olmalı');
-      no = this.Kd; this.Y = baz;
-      if (this.Tür === c(',')) this.değerler(baz); else this.im(c(')'));
-    } else if (this.değerler(baz) !== 3) this.hata('3 değer ister', s);
-    if (s.değer === K.AYGIT) this.komut(K.AYGIT, baz, baz, no); else this.komut(s.değer, baz, baz + 1, baz + 2);
-    this.Son = -1; this.Y = baz + 1; this.yazmaç(baz); this.Etki = 1;
+    if (k < K.KOPYALA) { // aygıt
+      this.sonraki();
+      const no = this.sabitİfade();
+      if (this.Tür === c(',')) this.değerler(b); else this.im(c(')'));
+      this.komut(K.AYGIT, b, b, no);
+    } else {
+      if (this.değerler(b) !== 3) this.hata('başka sayıda değer ister', s);
+      this.komut(k, b, b + 1, b + 2);
+    }
+    this.döndü(b);
   }
 
   // ------------------------------------------------------------------ veri
@@ -601,11 +533,7 @@ export class Derleyici {
 
   metinKoy(p, son) {
     const adres = this.Veri;
-    while (p < son) {
-      let h = this.K[p++];
-      if (h === 92) h = this.kaçış(this.K[p++]);
-      this.baytKoy(h);
-    }
+    for (; p < son; p += this.K[p] === 92 ? 2 : 1) this.baytKoy(this.harf(p));
     this.baytKoy(0);
     return adres;
   }
@@ -614,11 +542,7 @@ export class Derleyici {
     const baş = this.dizi.length;
     this.sonraki();
     while (this.Tür !== c(']')) {
-      const y = this.Y;
-      this.ifade(1);
-      if (this.Kt !== 0) this.hata('dizinin içindekiler sabit olmalı');
-      this.Y = y;
-      this.dizi.push(this.Kd);
+      this.dizi.push(this.sabitİfade());
       if (this.dizi.length > 16000) this.sığmadı();
       if (this.Tür !== c(',')) break;
       this.sonraki();
@@ -632,114 +556,105 @@ export class Derleyici {
 
   // ------------------------------------------------------------------ deyimler
 
-  // Bir satırı (ve varsa altındaki bloğu) derler.
-  satır() { if (!this.deyimler()) this.bekle(T.SATIR, 'satır sonu'); }
+  // Aynı hizada alt alta duran satırlar
+  satırlar() {
+    while (this.Tür && this.Girinti >= this.BlokGirintisi) {
+      if (this.Girinti !== this.BlokGirintisi) this.hata('bu satır üsttekilerle aynı hizada değil');
+      this.deyimler();
+      if (this.Tür && this.SözcükYeri !== this.SatırBaşı) this.bekle(T.SATIR, 'satır sonu');
+    }
+  }
 
   // ";" ile ayrılmış deyimler
   deyimler() {
     for (;;) {
-      const bitti = this.deyim();
-      if (bitti || this.Tür !== c(';')) return bitti;
+      this.deyim();
+      if (this.Tür !== c(';')) return;
       this.sonraki();
-      if (this.Tür === T.SATIR) return 0;
+      if (this.Tür < T.YOKSA) return;
     }
   }
 
-  deyimBitti() { return this.Tür === T.SATIR || this.Tür === c(';') || this.Tür === T.YOKSA; }
+  deyimBitti() { return this.Tür < T.DEĞİL || this.Tür === c(';'); }
 
-  // Yanıt 1 ise deyim, satır sonunu da almıştır.
   deyim() {
-    const tür = this.Tür;
-    this.Y = this.N; this.Etki = 0;
-    switch (tür) {
-      case T.EĞER: this.sonraki(); return this.eğer();
-      case T.DÖNGÜ: this.sonraki(); return this.döngü();
-      case T.İŞ: return this.işTanımı();
-      case T.SABİT: this.sabitTanımı(); return 0;
-      case T.YAZ: this.sonraki(); this.yazDeyimi(); return 0;
-      case T.DÖN: {
-        this.sonraki();
-        if (this.deyimBitti()) this.sayı(0); else this.ifade(1);
-        if (this.Kt === 0 && this.küçükMü(this.Kd)) this.sayıKomut(K.DÖN, 0, 0, this.Kd);
-        else this.komut(K.DÖN, 0, 0, this.yazmaca());
-        this.Son = -1; this.SonDön = this.Kod;
-        return 0;
-      }
-      case T.ÇIK: case T.GEÇ: {
-        this.sonraki();
-        if (this.Çık < 0) { this.hata('"çık" ve "geç" yalnızca döngü içinde olur'); return 0; }
-        if (tür === T.ÇIK) this.Çık = this.atla(K.GİT, 0, this.Çık); else this.Geç = this.atla(K.GİT, 0, this.Geç);
-        return 0;
-      }
-      case T.AD: {
-        const s = this.Ad;
-        this.sonraki();
-        if (this.Tür === c('=') || this.Tür > T.ATAMA) { this.atama(s); return 0; }
-        this.adİfadesi(s); this.sonekler(this.N, 1);
-        break;
-      }
-      case c('('): this.AtamaOlur = 1; this.birincil(); break;
-      default: this.hata('bu satır anlaşılmadı');
+    const t = this.Tür, s = this.Ad;
+    this.Y = this.N; this.Üst = this.N; this.Son = 0;
+    if (t === T.AD || t === c('(')) {
+      this.tekli();
+      if (Öncelik[this.Tür] === 1) this.atama();
+      else if (this.Son > -2) this.hata('bu satır hiçbir şey yapmıyor');
+      return;
     }
-    if (!this.Etki) this.hata('bu satır hiçbir şey yapmıyor');
-    return 0;
+    if (t < T.İŞ || t > T.YAZ) this.hata('bu satır anlaşılmadı');
+    this.sonraki();
+    if (t === T.EĞER) this.eğer();
+    else if (t === T.DÖNGÜ) this.döngü();
+    else if (t === T.DÖN) {
+      if (this.deyimBitti()) this.sayı(0); else this.ifade();
+      this.işle(K.DÖN, 0, 0);
+      this.SonDön = this.Kod;
+    } else if (t === T.YAZ) this.yazDeyimi();
+    else if (t === T.İŞ) this.işTanımı();
+    else if (t === T.SABİT) this.sabitTanımı();
+    else if (this.Çık < 0) this.hata('yalnızca döngü içinde olur', s);
+    else if (t === T.ÇIK) this.Çık = this.atla(K.GİT, 0, this.Çık);
+    else this.Geç = this.atla(K.GİT, 0, this.Geç);
   }
 
-  atama(s) {
-    const iş = this.Tür - T.ATAMA;
+  // Soldaki yere değer verir. Yer ya bir yerelin yazmacıdır ya da son komutun okuduğu yer; oraya
+  // yazan komut, okuyanın bir fazlasıdır.
+  atama() {
+    const s = this.Ad, k = Komutu[this.Tür], ü = this.Üst;
+    let y = this.Kd, w = 0;
+    if (this.Son || !this.Kt) {
+      const o = this.Son > 0 ? this.sözcük[this.Son] : 0;
+      if ((o & 31) < K.OKU) { this.hata(s.tür ? 'değiştirilemez' : 'hiç değer almamış', s); return; }
+      if ((o & 255) === K.GENELDEN) s.atandı = 1;
+      w = (o & ~0xff00) + 1;
+      y = ü;
+      this.Y = ü;
+      if (k) this.sözcük[this.Son] = o & ~0xff00 | this.geçici() << 8; else this.Kod--;
+    }
     this.sonraki();
-    if (this.büyükMü(s)) {
-      this.genelYap(s); s.atandı = 1;
-      if (iş < 0) this.ifade(1);
-      else {
-        const h = this.geçici();
-        this.nKomut(K.GENELDEN, h, s.değer);
-        this.ifade(1); this.birleştir(iş, 1, h, h);
-      }
-      this.nKomut(K.GENELE, this.yazmaca(), s.değer); this.Son = -1;
-      return;
+    this.ifade();
+    if (k) this.birleştir(k, 1, y, ü);
+    if (w) this.koy(w | this.yazmaca() << 8);
+    else {
+      this.yükle(y);
+      if (y === this.N) this.yerelEkle(s);
     }
-    const y = this.yerelBul(s);
-    if (iş < 0) {
-      this.ifade(1);
-      if (y >= 0) this.yükle(y); else { this.yükle(this.N); this.yerelEkle(s); }
-      this.Son = -1;
-      return;
-    }
-    if (y < 0) { this.hata('henüz değer almamış', s); return; }
-    this.ifade(1); this.birleştir(iş, 1, y, this.N); this.yükle(y); this.Son = -1;
   }
 
   // İki noktadan sonra aynı satırda ya da altında daha içeriden yazılmış deyimler
   blok() {
     const n = this.N;
-    let altta = 0;
     this.derinleş();
-    if (this.Tür === c(':') || this.Satıriçi) {
+    if (this.Tür !== T.SATIR || this.Satıriçi) {
       this.im(c(':'));
       this.Satıriçi++;
       this.deyimler();
       this.Satıriçi--;
+      if (this.Tür === T.SATIR && !this.Satıriçi) this.sonraki();
     } else {
-      altta = 1;
-      this.bekle(T.SATIR, '":" ya da satır sonu');
-      this.bekle(T.GİRİNTİ, 'daha içeriden başlayan bir satır');
-      while (this.Tür !== T.ÇIKINTI && this.Tür !== T.SON) this.satır();
       this.sonraki();
+      const g = this.BlokGirintisi;
+      this.BlokGirintisi = this.Girinti;
+      if (g >= this.BlokGirintisi) this.hata('burada daha içeriden başlayan bir satır bekleniyordu');
+      this.satırlar();
+      this.BlokGirintisi = g;
     }
     this.Derin--;
     this.yerelAt(n);
-    return altta;
-  }
-
-  satırıBitir(bitti) {
-    if (!bitti && !this.Satıriçi && this.Tür === T.SATIR) { this.sonraki(); return 1; }
-    return bitti;
   }
 
   // Eldeki değer doğruysa (t = 1) ya da yanlışsa (t = 0) atlayan komutu z zincirine ekler.
   dallan(z, t) {
-    if (this.Kt) return this.atla(K.SIFIRSA + (this.Kters ^ t), this.Kd, z);
+    if (this.Kt) {
+      const o = this.Son > 0 ? this.sözcük[this.Son] : 0;
+      if ((o & 0xff0000ff) === K.EŞİT + 128) { this.Kod--; this.Kd = o >>> 16 & 255; t ^= 1; }      // x == 0: tersine bak
+      return this.atla(K.SIFIRSA + t, this.Kd, z);
+    }
     return +!this.Kd === t ? z : this.atla(K.GİT, 0, z);
   }
 
@@ -748,10 +663,11 @@ export class Derleyici {
   koşul() {
     let yanlış = 0, doğru = 0;
     for (;;) {
-      this.Y = this.N; this.ifade(3);
-      if (this.Tür === T.VEYA) { doğru = this.dallan(doğru, 1); this.buraya(yanlış); yanlış = 0; }
+      this.Y = this.N; this.işlemler(4);
+      const ö = Öncelik[this.Tür];
+      if (ö === 2) { doğru = this.dallan(doğru, 1); this.buraya(yanlış); yanlış = 0; }
       else yanlış = this.dallan(yanlış, 0);
-      if (this.Tür !== T.VEYA && this.Tür !== T.VE) break;
+      if (ö < 2) break;
       this.sonraki();
     }
     this.buraya(doğru);
@@ -759,21 +675,20 @@ export class Derleyici {
   }
 
   eğer() {
-    let son = 0, j, bitti;
+    let son = 0, j;
     for (;;) {
       j = this.koşul();
-      bitti = this.satırıBitir(this.blok());
-      if (this.Tür !== T.YOKSA) break;
+      this.blok();
+      if (this.Tür !== T.YOKSA || this.Girinti !== this.BlokGirintisi) break;
       son = this.atla(K.GİT, 0, son);
       this.buraya(j);
       j = 0;
       this.sonraki();
-      if (this.Tür !== T.EĞER) { bitti = this.satırıBitir(this.blok()); break; }
+      if (this.Tür !== T.EĞER) { this.blok(); break; }
       this.sonraki();
     }
     this.buraya(j);
     this.buraya(son);
-    return bitti;
   }
 
   sayaçlıMı() {
@@ -784,138 +699,129 @@ export class Derleyici {
 
   döngü() {
     const eskiÇık = this.Çık, eskiGeç = this.Geç, n = this.N;
-    let bitti;
     this.Çık = 0; this.Geç = 0;
     if (this.Tür === T.AD && this.sayaçlıMı()) {
-      const s = this.Ad;
-      this.sonraki(); this.sonraki(); this.ifade(1);
-      const i = this.N;
-      this.yükle(i); this.yerelEkle(s);
+      this.sonraki();
+      this.yazmaç(n);
+      this.atama();
       this.bekle(T.ARALIK, '".."');
-      this.ifade(1);
-      if (this.Kters) this.yazmaca();
-      let sayı = 1, son = this.Kd, adım = 1;
-      if (this.Kt !== 0 || !this.küçükMü(son)) { sayı = 0; son = this.N; this.yükle(son); this.yerelEkle(null); }
+      this.ifade();
+      if (!this.küçükMü()) { this.yükle(this.N); this.yerelEkle(null); }
+      const t = this.Kt, son = this.Kd;
+      let adım = 1;
       if (this.Tür === T.ADIM) {
-        this.sonraki(); this.ifade(1);
-        if (this.Kt !== 0 || this.Kd === 0) this.hata('adım, sıfırdan başka bir sabit olmalı');
-        adım = this.Kd;
+        this.sonraki();
+        adım = this.sabitİfade();
+        if (!adım) this.hata('adım 0 olamaz');
       }
-      const ilk = this.atla(K.GİT, 0), gövde = this.etiket();
-      bitti = this.blok();
+      const ilk = this.atla(K.GİT, 0, 0), baş = this.etiket();
+      this.blok();
       this.buraya(this.Geç);
-      this.sayı(adım); this.birleştir(c('+'), 1, i, this.N); this.yükle(i);
+      this.sayı(adım);
+      this.işle(K.TOPLA, this.N, n);
+      this.yükle(n);
       this.buraya(ilk);
-      const t = this.N;
-      if (adım > 0) {
-        if (sayı) this.sayıKomut(K.KÜÇÜK, t, i, son); else this.komut(K.KÜÇÜK, t, i, son);
-        this.atlaGeri(K.DOLUYSA, t, gövde);
-      } else {
-        if (sayı) this.sayıKomut(K.ENÇOK, t, i, son); else this.komut(K.ENÇOK, t, i, son);
-        this.atlaGeri(K.SIFIRSA, t, gövde);
-      }
+      this.Kt = t; this.Kd = son;
+      const geri = +(adım < 0);                               // ileri: i < son;  geri: değil (i <= son)
+      this.işle(K.KÜÇÜK + geri, this.N, n);
+      this.zincirle(this.atla(K.DOLUYSA - geri, this.N, 0), baş, 1);
     } else {
       const baş = this.etiket();
       if (this.Tür !== T.SATIR && this.Tür !== c(':')) this.Çık = this.koşul();
-      bitti = this.blok();
-      this.zincirle(this.Geç, baş, 1);
-      this.atlaGeri(K.GİT, 0, baş);
+      this.blok();
+      this.zincirle(this.atla(K.GİT, 0, this.Geç), baş, 1);
     }
     this.buraya(this.Çık);
     this.Çık = eskiÇık; this.Geç = eskiGeç;
     this.yerelAt(n);
-    return bitti;
   }
 
   // Tanımlanan adın simgesi. Alttaki sistemin aynı türden bir adı, bu programda daha anılmadıysa,
   // yeni bir simgeyle gölgelenir: sistemin kendisi eskisini kullanmayı sürdürür.
   yeniAd(s, tür) {
-    if (s.tür === S.YOK || s.tür === S.BEKLEYEN && tür === S.İŞ) return s;
+    if (!s.tür) return s;
     if (s.katman === this.katman || s.tür !== tür || s.anıldığı === this.katman) this.hata('zaten var', s);
     return this.yeniSimge(s.ad);
   }
 
   işTanımı() {
-    this.sonraki();
     let s = this.Ad;
-    if (this.Tür !== T.AD) { this.hata('burada işin adı bekleniyordu'); return 0; }
-    if (this.büyükMü(s)) this.hata('işlerin adı küçük harfle başlar');
     if (this.Derin) this.hata('işler yalnızca en dış girintide tanımlanır');
+    this.bekle(T.AD, 'bir ad');
+    if (this.büyükMü(s)) this.hata('küçük harfle başlamalı', s);
     s = this.yeniAd(s, S.İŞ);
-    this.sonraki();
     this.im(c('('));
-    const üstünden = this.atla(K.GİT, 0), n = this.N;
+    const n = this.N;
     this.YerelTaban = n; this.N = 0;                // en dıştaki yereller işin içinden görünmez
+    const üstünden = this.atla(K.GİT, 0, 0);
     while (this.Tür === T.AD) {
       this.yerelEkle(this.Ad); this.sonraki();
       if (this.Tür !== c(',')) break;
       this.sonraki();
     }
     this.im(c(')'));
-    if (s.değerSayısı >= 0 && s.değerSayısı !== this.N) this.hata('daha önce başka sayıda değerle çağrılmış', s);
+    if (s.değerSayısı >= 0 && s.değerSayısı !== this.N) {
+      this.SözcükYeri = s.yer;                      // yanlış olan, önceki çağrıdır
+      this.hata('başka sayıda değer ister', s);
+    }
     const adres = this.etiket();
-    if (s.tür === S.BEKLEYEN) this.zincirle(s.değer, adres, 0);
+    this.zincirle(s.değer, adres, 0);
     s.tür = S.İŞ; s.değer = adres << 16 >> 16; s.değerSayısı = this.N;   // AL'ın yükleyeceği sayı
-    const bitti = this.satırıBitir(this.blok());
+    this.blok();
     if (this.SonDön !== this.Kod || this.Etiket === this.Kod) this.sayıKomut(K.DÖN, 0, 0, 0);
     this.işler.push([s.ad, adres, this.Kod - 1]);
     this.YerelTaban = 0;
     this.yerelAt(n);
     this.buraya(üstünden);
-    return bitti;
   }
 
   sabitTanımı() {
-    do {
-      this.sonraki();
+    for (;;) {
       let s = this.Ad;
-      if (this.Tür !== T.AD || !this.büyükMü(s)) { this.hata('sabitlerin adı büyük harfle başlar'); return; }
+      this.bekle(T.AD, 'bir ad');
+      if (!this.büyükMü(s)) this.hata('büyük harfle başlamalı', s);
       s = this.yeniAd(s, S.SABİT);
-      this.sonraki(); this.im(c('='));
-      this.Y = this.N; this.ifade(1);
-      if (this.Kt !== 0) this.hata('sabitin değeri derlenirken belli olmalı');
-      s.tür = S.SABİT; s.değer = this.Kd;
-    } while (this.Tür === c(','));
+      this.im(c('='));
+      const n = this.sabitİfade();
+      s.tür = S.SABİT; s.değer = n;
+      if (this.Tür !== c(',')) return;
+      this.sonraki();
+    }
   }
+
+  // Eldeki değeri verilen adlı işe yazdırır.
+  yazdır(ad) { this.yükle(this.N); this.çağır(this.simge(ad), 1, this.N); this.Y = this.N; }
 
   // yaz "metin {ifade} metin {ifade:biçim}", ifade, …   Sonda virgül varsa satır atlanmaz.
   yazDeyimi() {
     for (;;) {
-      this.Y = this.N;
-      if (this.Tür === T.METİN) this.yazŞablonu();
-      else { this.ifade(1); this.yazıcıÇağır(this.simge('yaz_sayı')); }
-      if (this.Tür !== c(',')) break;
+      if (this.Tür === T.METİN) this.yazŞablonu(); else { this.ifade(); this.yazdır('yaz_sayı'); }
+      if (this.Tür !== c(',')) { this.çağır(this.simge('satır'), 0, this.N); return; }
       this.sonraki();
       if (this.deyimBitti()) return;
     }
-    this.Y = this.N; this.çağır(this.simge('satır'), 0, this.Y);
   }
-
-  yazıcıÇağır(s) { this.yükle(this.N); this.çağır(s, 1, this.N); }
 
   // Metindeki {ifade:biçim} parçalarını derler. İfade metnin dışına taşmasın diye kapanan tırnağın
   // yerine bu sırada 0 konur.
   yazŞablonu() {
-    const M = this.K, son = this.MetinSon;
-    let p = this.MetinBaş;
+    const M = this.K, son = this.Yer - 1;
+    let p = this.SözcükYeri + 1;
     M[son] = 0;
     for (;;) {
       let q = p;
       while (M[q] && M[q] !== c('{')) q += M[q] === 92 ? 2 : 1;
-      if (q > p) { this.Y = this.N; this.sayı(this.metinKoy(p, q)); this.yazıcıÇağır(this.simge('yaz_metin')); }
+      if (q > p) { this.sayı(this.metinKoy(p, q)); this.yazdır('yaz_metin'); }
       if (!M[q]) break;
-      this.Yer = q + 1; this.Ayraç = 1; this.Y = this.N;
-      this.sonraki(); this.ifade(1);
-      let s = this.simge('yaz_sayı');
-      if (this.Tür === c(':')) {
-        this.sonraki();
-        if (this.Tür !== T.AD) { this.hata('burada bir biçim adı bekleniyordu'); break; }
-        s = this.simge('yaz_' + this.Ad.ad.slice(0, 120));
-        this.sonraki();
-      }
-      this.yazıcıÇağır(s);
-      if (this.Tür !== c('}')) { this.hata('metnin içinde "}" bekleniyordu'); break; }
+      this.Yer = q + 1;
+      this.sonraki();
+      this.ifade();
+      let ad = 'yaz_sayı';
+      if (this.Tür === c(':')) { this.sonraki(); ad = 'yaz_' + this.Ad.ad; this.bekle(T.AD, 'bir ad'); }
+      this.yazdır(ad);
       p = this.Yer;
+      this.Yer = son;
+      this.im(c('}'));
     }
     M[son] = 34;
     this.Yer = son + 1; this.Ayraç = 0;

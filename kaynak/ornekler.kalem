@@ -23,7 +23,7 @@ iş örnekler()
             t{k} = 0
             yazı(Defter, EĞİK)
             konum(28, y + 15); yaz_metin(t + 1)
-            harf_bas(12, 316, y + 8)
+            yazı(Defter, 0); harf_bas(12, 316, y + 8)
         seçilen = -1
         döngü seçilen < 0
             eğer değil kare(): dön

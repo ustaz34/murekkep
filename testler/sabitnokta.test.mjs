@@ -7,11 +7,14 @@
 //   node --test testler/sabitnokta.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, basename } from 'node:path';
-import { KÖK, TOHUM_YERİ, birleştir, kaynağıOku, sıra, tohumuDerle } from '../araclar/ortak.mjs';
+import { KÖK, TOHUM_YERİ, birleştir, kaynağıOku, sistemiDerle, sıra, tohumuDerle } from '../araclar/ortak.mjs';
 import { karşılaştır, sistemKaynağı } from '../araclar/sabitnokta.mjs';
+import { hamGörüntü } from '../araclar/yap.mjs';
 import { bayta } from '../js/harfler.js';
+import { EKRAN } from '../js/makine.js';
+import { WasmMakine } from '../okuyucu/makine-wasm.js';
 import { boz, derleyicileriKarşılaştır, hataMetni, ilkDerle, İçDerleyici, Üretici } from './derleyici-bulanik.mjs';
 
 const iç = new İçDerleyici(), sistem = sistemKaynağı();
@@ -88,4 +91,19 @@ test('Kalem ile yazılmış makine de aynı baytlarla çıkar', () => {
   const s = {};
   assert.equal(derleyicileriKarşılaştır(kaynağıOku(join(KÖK, 'makine/kalem/makine.kalem')), iç, s), null);
   assert.equal(hataMetni(s.ilk.hata), 'hata yok');
+});
+
+test('tohumdaki derleyici kirli bellekte de aynı sistemi kurar', async () => {
+  // Kâğıttan açılınca derleyicinin değişkenlerinin yerinde kâğıdın baytları durur: hiçbiri sıfırla
+  // başladığını varsayamaz.
+  const { derleyici: d } = tohumuDerle(), görüntü = hamGörüntü(sistemiDerle({ sessiz: true })), wasm = readFileSync(join(KÖK, 'okuyucu/makine.wasm'));
+  const kur = async (kir) => {
+    const m = await WasmMakine.kur(wasm, { ekran() {}, saat: () => 0, olay: () => 0, ses: () => 0, günlük() {} });
+    m.aç(görüntü);
+    m.sözcük.fill(kir, TOHUM_YERİ.genel, d.Genel);
+    for (let i = 0; i < 100 && m.durum !== EKRAN; i++) m.yürüt(1e7);
+    assert.equal(m.durum, EKRAN, 'sistem açılmadı');
+    return Buffer.from(m.bayt.slice(0x4000, 0x38000));
+  };
+  assert.ok((await kur(0)).equals(await kur(0x5a5a5a5a)), 'kirli bellekte başka bir sistem çıktı');
 });

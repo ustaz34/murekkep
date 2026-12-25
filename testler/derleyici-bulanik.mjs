@@ -531,7 +531,7 @@ iş sına(k, n, kod, veri, genel, kayma, alt)
     while (m.yürüt(1e7) === BÜTÇE);
     this.ilk = m.bayt.slice();                      // derleyicinin kurulmuş, boş duran hâli
     const ileti = this.genel('Beklenen') + 8;       // iletideki işaret yerinde değiştirilir
-    this.yazılır = [[this.genel('Girintiler'), this.genel('Boş')], [ileti, ileti + 1]];
+    this.yazılır = [[this.genel('Öncelik'), this.genel('Boş')], [ileti, ileti + 1]];
   }
 
   genel(ad) { return this.m.sözcük[this.d.simge(ad).değer]; }
@@ -553,9 +553,10 @@ iş sına(k, n, kod, veri, genel, kayma, alt)
     y.kod = m.sözcük.slice(yer.kod + yer.kayma >> 2, y.Kod + (yer.kayma >> 2)); y.veri = m.bayt.slice(yer.veri + yer.kayma, y.Veri + yer.kayma);
     if (this.genel('Hata')) {
       const s = this.genel('Hata_adı'), d = this.genel('Hata_dosyası');
-      const ad = s ? this.metin(s + this.d.simge('S_AD').değer) : null;
-      y.hata = { ileti: (ad ? `"${ad}" ` : '') + this.metin(this.genel('Hata')), ad, satır: this.genel('Hata_satırı'),
-        dosya: d ? this.metin(d).split('\n')[0] : '', yer: this.genel('Hata_yeri') - K };
+      const ad = s ? this.metin(s + this.d.simge('S_AD').değer) : null, yer = this.genel('Hata_yeri');
+      y.hata = { ileti: (ad ? `"${ad}" ` : '') + this.metin(this.genel('Hata')), ad, yer: yer - K,
+        satır: m.bayt.subarray(d || K, yer).filter((h) => h === 10).length + !d,      // "#: ad" satırından sonra sayılır
+        dosya: d ? this.metin(d).split('\n')[0] : '' };
     }
     // Yazabileceği yerler (sabit hesabı için iki sözcük, kendi değişkenleri, ürettiği kod ile veri,
     // simgeler) eski hâline getirilir; geriye bir fark kalırsa başka yere de yazmıştır. Yeri dolan
@@ -649,7 +650,7 @@ export class Üretici {
   sayı() {
     let v = this.olur(60) ? this.rast(20) : this.olur(70) ? this.seç(SINIRDA) : this.r;
     if (this.olur(8)) return `${this.rast(40)}.${this.rast(2) ? this.rast(1000) : String(this.rast(1e6)).padStart(1 + this.rast(9), '0')}`;
-    if (this.olur(6)) return this.seç(["'A'", "'ş'", "'\\n'", "'\\''", "'\\\\'", "' '", "'#'", "'{'", "'\\E'", "'\\|'", "'\\s'", "'\"'"]);
+    if (this.olur(6)) return this.seç(["'A'", "'ş'", "'\\n'", "'\\''", "'\\\\'", "' '", "'#'", "'{'", "'\\E'", "'\\|'", "'\\I'", "'\"'"]);
     if (this.olur(12)) return `0x${(v >>> 0).toString(16)}`;
     return String(v >>> 0);
   }

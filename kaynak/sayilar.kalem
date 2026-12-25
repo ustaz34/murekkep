@@ -1,10 +1,14 @@
 # Sayılar: rastgele, kesirli bölme, karekök, açılar.
 #
-# Kesirli sayılar 16.16 biçimindedir: 1.0 = 65536. Tam açı 4096 birimdir.
+# Kesirli sayılarda 1.0 = 65536, açılarda tam dönüş 4096'dır.
 
 Tohum = 1206
 
-# 0 .. n-1 arasında rastgele bir sayı
+iş küçüğü(a, b): eğer a < b: dön a yoksa: dön b
+iş arada(x, alt, üst): eğer x < alt: dön alt yoksa eğer x > üst: dön üst yoksa: dön x
+iş mutlak(x): eğer x < 0: dön -x yoksa: dön x
+
+# 0 .. n - 1 arasında bir sayı
 iş rastgele(n)
     t = Tohum
     t ^= t << 13
@@ -13,7 +17,6 @@ iş rastgele(n)
     Tohum = t
     dön (t >>> 1) % n
 
-# 16.16 kesirli bölme: a / b
 iş kesir_böl(a, b)
     s = a ^ b
     a = mutlak(a)
@@ -34,33 +37,31 @@ iş karekök(n)
     b = 0x40000000
     döngü b > n: b >>= 2
     döngü b
-        eğer n >= r + b: n -= r + b; r = (r >> 1) + b yoksa: r >>= 1
+        t = r + b
+        r >>= 1
+        eğer n >= t: n -= t; r += b
         b >>= 2
     dön r
 
-# sin ve kos 16.16 kesirli sayı verir.
+# sin ve kos kesirli sayı verir.
 Sinüs = yer(4096 * 4)
-döngü i = 0 .. 1025
-    x = i << 6
+döngü i = 0 .. 2048
+    x = küçüğü(i, 2048 - i) << 6
     k = x *. x
-    s = x *. (1.5708 - k *. (0.646 - k *. (0.0795 - k *. 0.0043)))
-    Sinüs[i] = s
-    Sinüs[2048 - i] = s
-    Sinüs[2048 + i] = -s
-    Sinüs[4096 - i & 4095] = -s
+    Sinüs[i] = x *. (1.5708 - k *. (0.646 - k *. (0.0795 - k *. 0.0043)))
+    Sinüs[2048 + i] = -Sinüs[i]
 
 iş sin(a): dön Sinüs[a & 4095]
 iş kos(a): dön Sinüs[a + 1024 & 4095]
 
-# (dx, dy) yönünün açısı, 0 .. 4095
+# (dx, dy) yönü, 0 .. 4095
 iş açı(dx, dy)
     a = mutlak(dx)
     b = mutlak(dy)
-    eğer değil (a | b): dön 0
     döngü (a | b) >>> 15: a >>>= 1; b >>>= 1
     z = (b << 16) / a
     eğer a < b: z = (a << 16) / b
-    t = (z + (z *. (1.0 - z)) *. (0.3116 + 0.0844 *. z)) >> 7
+    t = z + z *. (1.0 - z) *. (0.3116 + 0.0844 *. z) >> 7
     eğer a < b: t = 1024 - t
     eğer dx < 0: t = 2048 - t
     eğer dy < 0: t = 4096 - t

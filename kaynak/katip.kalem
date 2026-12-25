@@ -1,40 +1,37 @@
 # Kâtip: dolabın dizini, metin düzenleyici, programların çalıştığı yer.
 #
-# Çalışan sistemin her satırı burada okunur, değiştirilir; yenisi burada yazılır. Metin bellekte
-# tek parçadır, iki ucunda birer 0 ya da satır sonu durur. Her değişiklikten sonra yeniden
-# satırlara bölünür; ekrandaki her yer Satırlar tablosundan bulunur.
+# Metin bellekte tek parçadır, iki ucunda birer 0 ya da satır sonu durur. Her buyruktan sonra
+# yeniden satırlara bölünür.
 
-sabit SOL_PAY = 6, SATIR_ENİ = 58, METİN_ÜSTÜ = 24, ÇUBUK_BOYU = 26
-sabit KÂĞITTA = 1, ÇUBUKTA = 2, DAMLADA = 3                 # parmağın tuttuğu yer
+sabit SOL_PAY = 6, SATIR_ENİ = 58, METİN_ÜSTÜ = 27, ÇUBUK_BOYU = 28
+sabit DOKUNDU = 1, KAYDIRIYOR = 2, ÇUBUKTA = 3, DAMLADA = 4          # Dokunuş
 
 Dipnot = yer(256)
 Aranan = yer(32)
-Açılan = yer(24)             # düzenlenen dosyanın adı; düzenleyici kapalıyken boş
+Açılan = yer(24)             # düzenlenen dosya; düzenleyici kapalıyken boş
 
-# Geri al, yinele, seç, kes, kopyala, yapıştır, bul, klavye; ¹ ve kırılan satırın devamı
-hurufat_aç(Defter, 152, "=3801008100cf70818001010001000100800e70=3800100030cf7020301010100010002000cf00=2830812080afb0afb0afb0afb0afb020803081=1a4040c06081300b100e0004000b10e0e0a0a0a1b0c060=1aef1020102ff021802db021802db0e1800db001800ff0=0b040004000f106ec024802080afb02080afb02080af80eff0=1a0f00c03040202040204020404020c0300f3000e000c1?38fff7100455551004555510049ff41004fff7")
+# Çubuğun simgeleri, ¹, kırılan satırın devamı
+hurufat_aç(Defter, 152, ";38400600ff16024040040040028f1;38001003cf7203101100100200cf0;28707104df5df5df5df5df5104707;1a202603c818d00700208d0e83984984603;1aff01809f79049e59049e5f048e58048f7;0b0200208f0376124104df5104df5104d74ff7<1bc70280101101101101101280cf1083007006?38fff7100455551004555510049ff41004fff7")
 hurufat_aç(Defter, 185, "43423227")
 hurufat_aç(Daktilo, 159, "6442020a0e180")
 
 # ---------------------------------------------------------------- satırlar
 
 iş satır_başı(p)
-    döngü p{-1} > 10: p -= 1
+    döngü p{-1} ve p{-1} != 10: p -= 1
     dön p
 iş girinti(p, son)
     n = 0
     döngü p + n < son ve p{n} == ' ': n += 1
     dön n
 
-# Satırlar tablosunda her satırın metindeki yeri ve kaç harf içeriden başladığı durur. Sayfaya
-# sığmayan satır sonundaki açıklamadan, yoksa bir boşluğundan kırılır; yalnız böyle devam
-# satırları içeriden başlar.
+# Satırlar tablosu: her satırın metindeki yeri, kaç harf içeriden başladığı. Sığmayan satır
+# sonundaki açıklamadan ya da bir boşluğundan kırılır.
 iş satırla()
     s = Satırlar
     p = Metin
     döngü p <= Metin_sonu ve s < Satırlar + Sınır
-        son = p
-        döngü son{0} > 10: son += 1
+        son = satır_sonu(p)
         içeri = 0
         döngü
             s[0] = p
@@ -52,8 +49,11 @@ iş satırla()
         p = son + 1
     s[0] = Metin_sonu + 1
     Satır_sayısı = s - Satırlar >> 3
+    Seçiyor = 0
+    Yanlış = 0
+    imleci_koy(İmleç)
 
-# Metindeki bir yerin ekrandaki yerini (Göz_x, Göz_y) bulur; tablodaki satırını döndürür.
+# Metindeki yerin ekrandaki yerini (Göz_x, Göz_y) bulur, tablodaki satırını döndürür.
 iş ekrandaki(p)
     s = Satırlar
     döngü s[2] <= p: s += 8
@@ -61,26 +61,30 @@ iş ekrandaki(p)
     Göz_y = METİN_ÜSTÜ + (s - Satırlar >> 3) * 12 - Kaydı
     dön s
 
-# Ekrandaki bir noktaya en yakın harfin metindeki yeri
+# Tersi: ekrandaki noktaya en yakın harf
 iş noktadaki(x, y)
-    s = Satırlar + arada((y - METİN_ÜSTÜ + Kaydı) / 12, 0, Satır_sayısı - 1) * 8
+    n = (y - METİN_ÜSTÜ + Kaydı) / 12
+    eğer n < 0: dön Metin
+    eğer n >= Satır_sayısı: dön Metin_sonu
+    s = Satırlar + n * 8
     dön arada(s[0] + (x - SOL_PAY + 3) / 6 - s[1], s[0], s[2] - 1)
 
 iş sayfayı_kaydır(d)
-    Kaydı = arada(Kaydı + d, 0, büyüğü(0, Satır_sayısı * 12 + 60 - Dip))
+    Kaydı = arada(Kaydı + d, 0, büyüğü(0, (Satır_sayısı + 5 - Dip / 12) * 12))
     Çizilsin = 1
 
-# İmleci taşır, sayfayı o görünecek kadar kaydırır. Seçim, İmleç ile Çapa arasındadır.
+# Sayfa, imleç görünecek kadar kayar. Seçim, İmleç ile Çapa arasındadır.
 iş imleci_taşı(p)
     İmleç = arada(p, Metin, Metin_sonu)
     Sütunu = 0
     ekrandaki(İmleç)
-    sayfayı_kaydır(Göz_y - arada(Göz_y, METİN_ÜSTÜ + 12, Dip - 24))
+    sayfayı_kaydır(Göz_y - arada(Göz_y, METİN_ÜSTÜ + 12, Dip / 12 * 12 - 33))
 iş imleci_koy(p)
+    eğer değil Yanlış: Dipnot{0} = 0; Kurulacak = 0
     imleci_taşı(p)
     eğer değil Seçiyor: Çapa = İmleç
 
-# Bir üst ya da alt satıra geçer; kısa satırlardan geçerken sütununu unutmaz.
+# Kısa satırlardan geçerken sütununu unutmaz.
 iş satır_atla(d)
     ekrandaki(İmleç)
     x = Sütunu veya Göz_x
@@ -89,58 +93,59 @@ iş satır_atla(d)
 
 # ---------------------------------------------------------------- değiştirme
 
-# p'deki "eski" harfin yerine m'deki n harfi koyar.
 iş yerine_koy(p, eski, m, n)
     kopyala(p + n, p + eski, Metin_sonu + 1 - p - eski)
     kopyala(p, m, n)
     Metin_sonu += n - eski
-    satırla()
-    Seçiyor = 0
-    imleci_koy(p + n)
+    İmleç = p + n
     Kirli = Zaman
-    Dipnot{0} = 0; Yanlış = 0; Kurulacak = 0
 
-# Seçili harflerin yerine m'deki n harfi koyar ve bunu Geçmiş'e yazar: yer, silinen ve konan
-# harf sayısı, önceki kayda bağlı mı, silinenler, konanlar; sonda, geriye doğru okunabilsin diye,
-# kaydın boyu. Art arda yazılan harfler birbirine bağlanır, sözcük sözcük geri alınır.
+# Seçili harflerin yerine m'deki n harfi koyar: Geçmiş'e bir kayıt düşüp yineler. Kayıt: boyu,
+# yeri, silinen ve konan harf sayısı, öncekine bağlı mı, silinenler, konanlar, yine boyu. Bir
+# sözcüğün kayıtları bağlıdır, birlikte geri alınır.
 iş değiştir(m, n)
     p = küçüğü(Çapa, İmleç)
     eski = mutlak(Çapa - İmleç)
     eğer değil (eski + n) veya Metin_sonu + n - eski > Metin + Sınır: dön
-    boy = eski + n + 23 & -4
-    eğer Geri + boy > Geçmiş + Sınır * 2: Geri = Geçmiş
+    boy = eski + n + 27 & -4
+    r = Geçmiş
+    döngü Geri + boy - r > Sınır * 2 + 28: r += r[0]        # en eskiler unutulur
+    kopyala(Geçmiş, r, Geri - r)
+    Geri -= r - Geçmiş
     r = Geri
-    r[0] = p; r[1] = eski; r[2] = n
-    r[3] = eski + n == 1 ve İmleç == Son_yer ve değil (n ve m{0} > ' ' ve p{-1} <= ' ')
-    kopyala(r + 16, p, eski)
-    kopyala(r + 16 + eski, m, n)
-    Geri += boy
-    Geri[-1] = boy
-    İleri = Geri
-    yerine_koy(p, eski, m, n)
+    r[0] = boy; r[1] = p; r[2] = eski; r[3] = n
+    r[4] = İmleç == Son_yer ve (n > 1 ve Zaman - Kirli < 200
+        veya eski + n == 1 ve (m{0} <= ' ' veya p{-1} > ' '))
+    kopyala(r + 20, p, eski)
+    kopyala(r + 20 + eski, m, n)
+    İleri = r + boy
+    İleri[-1] = boy
+    yinele()
     Son_yer = İmleç
 
 iş geri_al()
     döngü Geri > Geçmiş
         Geri -= Geri[-1]
         r = Geri
-        yerine_koy(r[0], r[2], r + 16, r[1])
-        eğer değil r[3]: çık
+        yerine_koy(r[1], r[3], r + 20, r[2])
+        eğer değil r[4]: çık
+    satırla()
 iş yinele()
     döngü Geri < İleri
         r = Geri
-        yerine_koy(r[0], r[1], r + 16 + r[1], r[2])
-        Geri += r[1] + r[2] + 23 & -4
-        eğer değil Geri[3]: çık
+        yerine_koy(r[1], r[2], r + 20 + r[2], r[3])
+        Geri += r[0]
+        eğer değil Geri[4]: çık
+    satırla()
 
 # Seçim yoksa imleçten n harf öteye kadar siler.
 iş harf_sil(n)
     eğer Çapa == İmleç: Çapa = arada(İmleç + n, Metin, Metin_sonu)
-    değiştir(0, 0)
+    değiştir("", 0)
 
 # ---------------------------------------------------------------- sözcükler
 
-# m metninin p ile son arasındaki ilk yeri; yoksa 0. "tam" ise iki yanında harf olmamalı.
+# p ile son arasında m metnini arar; yoksa 0. "tam" ise iki yanında harf olmamalı.
 iş metinde_bul(p, son, m, tam)
     n = uzunluk(m)
     döngü p < son
@@ -150,7 +155,7 @@ iş metinde_bul(p, son, m, tam)
         p += 1
     dön 0
 
-# p ile son arası derleyicinin bir anahtar sözcüğüyse onun numarası, değilse 0
+# p ile son arasındaki anahtar sözcüğün numarası, yoksa 0
 iş anahtar(p, son)
     h = son{0}
     son{0} = 0
@@ -160,14 +165,14 @@ iş anahtar(p, son)
     eğer s: eğer s[S_TÜR] == ANAHTARDIR: dön s[S_DEĞER]
     dön 0
 
-# p'deki sözcüğün sonu. Biçimi, sözcüğün nasıl dizileceğidir: açıklamalar eğik, metinlerin altı
-# noktalı, anahtar sözcükler kalın.
+# p'deki sözcüğün sonu. Biçimi: açıklama eğik, metnin altı noktalı, anahtar sözcük kalın.
+# Kapanmayan ' kesme işaretidir.
 iş sözcük_sonu(p)
     h = p{0}
     q = p + 1
     Biçimi = 0
     eğer h == '#': Biçimi = EĞİK; h = 0
-    eğer h == '"' veya h == '\'': Biçimi = ÇİZGİLİ
+    eğer h == '"' veya h == '\'' ve (p{1} == '\\' veya p{2} == h): Biçimi = ÇİZGİLİ
     eğer Biçimi
         döngü q{0} > 10 ve q{0} != h: q += 1 + (q{0} == '\\' ve q{1} > 10)
         dön q + (h ve q{0} == h)
@@ -176,7 +181,7 @@ iş sözcük_sonu(p)
         eğer anahtar(p, q): Biçimi = KALIN
     dön q
 
-# Yeni satır üsttekinin girintisiyle, üstteki blok açıyorsa dört boşluk daha içeriden başlar.
+# Yeni satır üsttekinin girintisiyle, o blok açıyorsa dört boşluk daha içeriden başlar.
 iş yeni_satır()
     son = küçüğü(Çapa, İmleç)
     p = satır_başı(son)
@@ -188,14 +193,13 @@ iş yeni_satır()
         eğer p{0} == ':': açar = 0                          # gövdesi aynı satırda
         p = sözcük_sonu(p)
     g += açar * 4
-    eğer Kuyruk_n veya Kirli == Zaman: g = 0                # yapıştırılan, girintisiyle gelir
     TAMPONLAR{0} = 10
     doldur(TAMPONLAR + 1, ' ', g)
     değiştir(TAMPONLAR, g + 1)
 
 # ---------------------------------------------------------------- sayfa
 
-# Sayfanın altına bir not düşer; tek satıra sığmayanı bir boşluğundan böler.
+# Sayfanın altına bir not düşer; sığmazsa iki satıra böler.
 iş dipnot(m)
     metin_kopyala(Dipnot, m)
     yazı(Defter, 0)
@@ -204,33 +208,36 @@ iş dipnot(m)
     döngü en(p) > 336: p = metinde_bul(p + 1, p + 99, " ", 0)
     eğer p > Dipnot: p{0} = 10; Dip -= 16
     Çizilsin = 1
+    Yanlış = 0
+    Kurulacak = 0
 
 iş sayfa_başı(sol, sağ)
-    ton(0); kutu(0, 0, EN, 22)
+    ton(0); kutu(0, 0, EN, METİN_ÜSTÜ)
     ton(64); kutu(0, 21, EN, 1)
     yazı(Defter, EĞİK)
     konum(8, 3); yaz "\A {sol:metin}",
     sağa_yasla(sağ, EN - 9, 3)
 
-# Ekranda görünen satırları dizer.
 iş metni_çiz()
     a = küçüğü(Çapa, İmleç)
     b = büyüğü(Çapa, İmleç)
     yazı(Daktilo, 0)
-    s = ekrandaki(noktadaki(0, 12))
+    s = ekrandaki(noktadaki(0, METİN_ÜSTÜ))
     y = Göz_y
     döngü s[1]: s -= 8; y -= 12                             # uzun satırı başından diz
     x = SOL_PAY
     p = s[0]
     q = p
-    döngü y < Dip ve p <= Metin_sonu
-        eğer p == q: q = sözcük_sonu(p); Stil = Biçimi
-        eğer y > 10 ve p{0} > ' ': harf_bas(p{0}, x, y)
+    düz_yazı = 0
+    döngü y < Dip - 7 ve p <= Metin_sonu
+        eğer p{-1} < 11: düz_yazı = Sınıf{p{0}} & BÜYÜK ve değil metinde_bul(p, s[2], "=", 0)
+        eğer p == q: q = sözcük_sonu(p); Stil = Biçimi * (değil düz_yazı)
+        eğer p{0} > ' ': harf_bas(p{0}, x, y)
         eğer Stil == ÇİZGİLİ: nokta(x + 1, y + 10); nokta(x + 4, y + 10)
         eğer p >= a ve p < b: ters_çevir(x, y, 6, 12)
         x += 6
         p += 1
-        eğer p == s[2]                                      # sayfanın sıradaki satırı
+        eğer p == s[2]
             s += 8
             y += 12
             x = SOL_PAY + s[1] * 6
@@ -250,6 +257,12 @@ iş kâğıdı_çiz()
     eğer değil Dipnot{0}: Dip = çubuk
     sil()
     metni_çiz()
+    eğer Damlalı
+        ekrandaki(İmleç)
+        yazı(Defter, BEYAZ)
+        döngü i = 0 .. 9: harf_bas(18, Göz_x - 6 + i % 3, Göz_y + 10 + i / 3)
+        yazı(Defter, 0)
+        harf_bas(18, Göz_x - 5, Göz_y + 11)
     eğer Yanlış
         ekrandaki(Yanlış)
         kutu(Göz_x, Göz_y + 10, (sözcük_sonu(Yanlış) - Yanlış) * 6 - 1, 1)
@@ -257,46 +270,48 @@ iş kâğıdı_çiz()
         harf_bas(185, 1, Göz_y - 2)
     ton(0); kutu(0, Dip, EN, BOY - Dip)
     sayfa_başı("Kâtip", Açılan)
-    eğer Kirli: harf_bas(18, Sol - 12, 3)                   # mürekkebi kurumamış: saklanmadı
-    s = ekrandaki(arada(İmleç, noktadaki(0, 30), noktadaki(EN, Dip - 12)))
-    n = 0
-    döngü p = Satırlar .. s + 1 adım 8: n += değil p[1]     # imlecin ya da ona en yakın satırın
-    tampona(TAMPONLAR); yaz "{n}. satır",; tampondan()
-    ortala(TAMPONLAR, 3)
     yazı(Defter, 0)
+    eğer Kirli: harf_bas(18, Sol - 14, 3)                   # mürekkebi kurumamış: saklanmadı
+    eğer Sol > 215                                          # imlecin ya da ona en yakın satırın
+        s = ekrandaki(arada(İmleç, noktadaki(0, 30), noktadaki(EN, Dip - 12)))
+        n = 0
+        döngü p = Satırlar .. s + 1 adım 8: n += değil p[1]
+        tampona(TAMPONLAR); yaz "{n}. satır",; tampondan()
+        ortala(TAMPONLAR, 3)
     eğer Dipnot{0}
         kutu(12, Dip + 1, 80, 1)
         konum(12, Dip + 5); yaz_metin(Dipnot)
     kutu(0, çubuk, EN, 1)
     döngü i = 0 .. 9
         h = i ve 151 + i veya 5
-        harf_bas(h, i * 40 + 20 - harf_eni(h) / 2, çubuk + 6)
-        eğer i == Basılan veya i == 3 ve Seçiyor: ters_çevir(i * 40 + 4, çubuk + 3, 32, 21)
+        harf_bas(h, i * 40 + 20 - harf_eni(h) / 2, çubuk + 7)
+        eğer i == Basılan: düğme(Buyruklar[i * 3], arada(i * 40 - 20, 4, 276), çubuk - 21, 80)
+        eğer i == Basılan veya i == 3 ve Seçiyor: ters_çevir(i * 40 + 4, çubuk + 3, 32, 23)
     imleci_çevir()
-    eğer Damlalı ve Göz_y < Dip - 16: harf_bas(18, Göz_x - 5, Göz_y + 11)
 
 # ---------------------------------------------------------------- çalıştırma
 
-# Program çalışan sistemin üstüne derlenir, onun her şeyini değiştirebilir. Bu yüzden önce ekran
-# dışında bütün bellek saklanır, sonra geri konur.
+# Program sistemin her şeyini değiştirebilir: önce bütün bellek saklanır, sonra geri konur.
 iş anı_al()
-    a = yer(EKRAN + Taban - YER_BAŞI)
+    eğer değil Anı: Sistem_sonu = Taban
+    a = yer(EKRAN + Sistem_sonu - YER_BAŞI)
     kopyala(a, 0, EKRAN)
-    kopyala(a + EKRAN, YER_BAŞI, Taban - YER_BAŞI)
+    kopyala(a + EKRAN, YER_BAŞI, Sistem_sonu - YER_BAŞI)
     Anı = a
+    Taban = Boş                                             # açılan sayfalar anıyı ezmesin
 
 iş anıya_dön()
     a = Anı
-    kopyala(0, a, EKRAN)                                    # Taban da eski değerini alır
-    kopyala(YER_BAŞI, a + EKRAN, Taban - YER_BAŞI)
+    kopyala(0, a, EKRAN)
+    kopyala(YER_BAŞI, a + EKRAN, Sistem_sonu - YER_BAŞI)
     Boş = a
     doldur(Basılı, 0, 256)
     Kuyruk_n = 0
     sus()
     dolabı_tazele()
 
-# Derleyicinin bulduğu yanlışı TAMPONLAR'a yazar, m'de başlayan metindeki yerini döndürür.
-# Derleyici bir adı ancak ardındakileri okuyunca beğenmeyebilir; ad geriye doğru aranır.
+# Derleyicinin bulduğu yanlışı TAMPONLAR'a yazar, m'den kaç harf ötede olduğunu döndürür.
+# Derleyici adı geçmiş olabilir; ad geriye doğru aranır.
 iş yanlışı_anlat(m)
     y = Hata_yeri
     ad = Hata_adı + S_AD
@@ -313,8 +328,7 @@ iş yanlışı_anlat(m)
     tampondan()
     dön y - m
 
-# Metni çalışan sistemin üstüne derleyip çalıştırır, sonra her şeyi eski hâline getirir. Metinde
-# yanlış varsa yerini, yoksa -1 döndürür.
+# Metni derleyip çalıştırır. Yanlışın yerini, yoksa -1 döndürür.
 iş çalıştır(metin, uzun)
     anı_al()
     katman_aç()
@@ -326,29 +340,31 @@ iş çalıştır(metin, uzun)
         Kesilince = yarıda_kal
         Tohum += Zaman
         sayfa(Açılan)
+        Üst = 30; Alt = 510                                 # tam otuz satır
+        kare()
         program()
         kaldı = Tuş != 27 ve değil (Tutuyor ve Py < 24)     # okur çıkmadı, kendiliğinden bitti
+        eğer kaldı: yaz "\n ",                              # son satır şeridin altında kalmasın
     anıya_dön()
     eğer kaldı
-        # yeni bir dokunuş ya da tuş beklenir; oyundan basılı kalmış ok tuşları sayılmaz
-        yazı(Defter, EĞİK)
+        yazı(Defter, EĞİK)                                  # oyundan basılı kalmış oklar sayılmaz
         döngü kare() ve değil Dokundu ve Tuş < 5: düğme("Bitti — sayfaya dön \O", 96, 484, 168)
         döngü Tutuyor: kare()
         Kuyruk_n = 0
         Kalktı = 0
     dön yanlış
 
-# Çalışan iş yarıda kesilince kesildi() yığını boşaltıp buraya gelir.
+# kesildi() yığını boşaltıp buraya gelir.
 iş yarıda_kal(neden)
     döngü Anı: anıya_dön()
     eğer değil Açılan{0}: dön neden
-    dipnot(["Durduruldu.", "Bir iş kendini sonsuza dek çağırdı."][neden - 1])
+    dipnot(["Durduruldu.", "Bellek doldu. Bir iş durmadan kendini mi çağırıyor?"][neden - 1])
     düzen()
     Boş = Taban
     kâtip()
     dön 0
 
-# Sistemin dolaptaki son hâlini boş bir yere derleyip dener; çalışan sisteme dokunmaz.
+# Sistemin dolaptaki hâlini boş bir yere derleyip dener.
 iş sistemi_dene()
     anı_al()
     kaynak = yer(0xA0000)                                   # bütün metin; ardından kod ve veri
@@ -379,15 +395,16 @@ iş metni_çalıştır()
     kaydet()
     d = dosya(Açılan)
     yanlış = -1
-    eğer d ve değil (d[D_TÜR] & 5) veya aynı(Açılan, "açılış"): yanlış = sistemi_dene()
+    eğer d ve değil (d[D_TÜR] & 5) veya aynı(Açılan, "açılış") veya aynı(Açılan, "tohum")
+        yanlış = sistemi_dene()
     yoksa
         aygıt(9, 0)
         yanlış = çalıştır(Metin, Metin_sonu - Metin)
         klavyeyi_aç(Klavye)
     eğer yanlış >= 0
         dipnot(TAMPONLAR)
-        imleci_koy(Metin + yanlış)
-        Yanlış = İmleç
+        Yanlış = Metin + yanlış
+        imleci_koy(Yanlış)
 
 # ---------------------------------------------------------------- buyruklar
 
@@ -401,23 +418,24 @@ iş kaydet()
 
 iş klavyeyi_aç(açık)
     Klavye = açık
-    y = aygıt(9, açık)
-    Dip += y - Görünen
-    Görünen = y
-    imleci_taşı(İmleç)
+    Çizilsin = 1
+    d = aygıt(9, açık) - Görünen
+    Dip += d
+    Görünen += d
+    eğer d: imleci_taşı(İmleç)
 iş klavyeyi_çevir(): klavyeyi_aç(değil Klavye)
 
 iş seçmeyi_aç()
     Seçiyor = değil Seçiyor
     eğer Seçiyor: dipnot("Seçimin biteceği yere dokun.") yoksa: imleci_koy(İmleç)
 
-# Kopyalanan parça "pano" adlı bir dosya olur; başka bir yazıya, başka bir gün de yapıştırılır.
+# Kopyalanan parça "pano" adlı bir dosya olur; başka gün de yapıştırılır.
 iş seçileni_kopyala()
     n = mutlak(Çapa - İmleç)
     eğer n: dosya_yaz("pano", küçüğü(Çapa, İmleç), n)
     yoksa: dipnot("Seçmek için bir sözcüğe uzunca bas.")
     Seçiyor = 0
-iş seçileni_kes(): seçileni_kopyala(); değiştir(0, 0)
+iş seçileni_kes(): seçileni_kopyala(); değiştir("", 0)
 iş panoyu_yapıştır()
     d = dosya("pano")
     eğer d: değiştir(d[D_METİN], d[D_BOY])
@@ -430,13 +448,13 @@ iş sıradakini_bul()
         Aranan{0} = 0
         yanıt = sor("Ne arıyorsun?", Aranan, 31)
         klavyeyi_aç(Klavye)
-        eğer değil yanıt: dön
+        eğer değil yanıt: Kuyruk_n = 0; dön
     yoksa: kopyala(Aranan, p, n); Aranan{n} = 0
     p = metinde_bul(p + n, Metin_sonu, Aranan, 0) veya metinde_bul(Metin, Metin_sonu, Aranan, 0)
     eğer p: imleci_koy(p + uzunluk(Aranan)); Çapa = p
     yoksa: dipnot("Bulunamadı.")
 
-# Çubuktaki düğmelerin adları, denetim tuşuyla birlikte basılan harfleri, işleri
+# Düğmelerin adları, denetim tuşuyla basılan harfleri, işleri
 Buyruklar = [
     "Çalıştır", 5, metni_çalıştır,
     "Geri al", 'z', geri_al,
@@ -453,27 +471,34 @@ iş buyruk(i): Çizilsin = 1; Buyruklar[i * 3 + 2]()
 # ---------------------------------------------------------------- tuşlar ve parmak
 
 iş tuşla(h)
-    Damlalı = 0
     eğer h < 3: imleci_koy(İmleç + h * 2 - 3)
     yoksa eğer h < 5: satır_atla(h * 24 - 84)
     yoksa eğer h == 5: metni_çalıştır()
     yoksa eğer h == 8                                       # girintiyi dörder dörder siler
         p = satır_başı(İmleç)
         n = girinti(p, İmleç)
-        eğer n ve p + n == İmleç: harf_sil(-1 - (n - 1 & 3)) yoksa: harf_sil(-1)
+        harf_sil(-1 - (n ve p + n == İmleç ve n - 1 & 3))
     yoksa eğer h == 9: değiştir("    ", 4)
     yoksa eğer h == 10: yeni_satır()
     yoksa eğer h == 127: harf_sil(1)
-    yoksa eğer h >= ' ': TAMPONLAR{0} = h; değiştir(TAMPONLAR, 1)
 
-# Parmağın sürüklediği sayfanın bu karede kaç nokta kayacağı; parmak kalkınca sayfa süzülür,
-# yavaşlayıp durur. Sürüyor: bu dokunuş bir kaydırmadır, sayfadaki bir şeye dokunmak değil.
+# Biriken harfler topluca konur; dışarıdan yapıştırılan metin böyle yetişir.
+iş tuşları_işle()
+    eğer Kuyruk_n: Damlalı = 0
+    döngü Kuyruk_n
+        n = 0
+        döngü n < Kuyruk_n ve Kuyruk{n} > 9 ve Kuyruk{n} != 127: n += 1
+        eğer n > 1 veya n ve Kuyruk{0} != 10: değiştir(Kuyruk, n) yoksa: n = 1; tuşla(Kuyruk{0})
+        döngü n: harf_al(); n -= 1
+
+# Sayfanın bu karede kaç nokta kayacağı; parmak kalkınca süzülür. Başka sayfada başlayan
+# dokunuş sayılmaz.
 iş süzülüş()
-    eğer Dokundu: Sürüyor = Hız != 0; Hız = 0; Önceki_y = Py
+    eğer Dokundu: Dokunuş = DOKUNDU + (Hız != 0); Hız = 0; Önceki_y = Py
+    eğer değil (Tutuyor | Kalktı): Dokunuş = 0
     d = Önceki_y - Py
-    eğer Tutuyor veya Kalktı
-        eğer değil Sürüyor ve mutlak(d) < 6: dön 0
-        Sürüyor = 1
+    eğer Dokunuş == KAYDIRIYOR veya Dokunuş == DOKUNDU ve mutlak(d) > 5
+        Dokunuş = KAYDIRIYOR
         Önceki_y = Py
         Hız += ((d << 16) / Geçen - Hız) / 4
         dön d
@@ -482,59 +507,50 @@ iş süzülüş()
     eğer değil d: Hız = 0
     dön d
 
-# Parmak çubuktaki düğmelere basar, sayfayı kaydırır, imleci koyar, imlecin ucundaki damlayı
-# taşır. Uzun basınca oradaki sözcük, sözcük yoksa satır seçilir; damla parmağın ucuna gelir.
+# İmlecin ucundaki damla, parmakla onu taşır.
+iş damlayı_tut()
+    Dokunuş = DAMLADA
+    Damlalı = 1
+    ekrandaki(İmleç)
+    Tut_x = Göz_x - Px
+    Tut_y = Göz_y + 6 - Py
+
+# Uzun basınca oradaki sözcük, sözcük yoksa satır seçilir.
 iş parmağı_izle()
-    eğer Dokundu ve Py >= Görünen: klavyeyi_aç(0); Hız = 1  # okur ekran klavyesini indirmiş
-    düğmesi = -1
-    eğer Py >= Görünen - ÇUBUK_BOYU: düğmesi = Px / 40
+    eğer Dokundu ve Py >= Görünen: klavyeyi_aç(0); Dokundu = 0      # okur klavyesini indirmiş
+    d = süzülüş()
+    eğer d: sayfayı_kaydır(d)
     p = noktadaki(Px, Py)
-    tut = 0
+    i = -1
+    eğer Py >= Görünen - ÇUBUK_BOYU: i = Px / 40
     eğer Dokundu
-        Tutulan = KÂĞITTA + (düğmesi >= 0)
         Tutuş = Zaman
+        eğer i >= 0: Dokunuş = ÇUBUKTA
         ekrandaki(İmleç)
-        tut = Damlalı ve üstünde(Göz_x - 14, Göz_y + 5, 28, 26)
-    eğer Tutulan == ÇUBUKTA
-        eğer düğmesi != Basılan
-            Basılan = düğmesi
-            Çizilsin = 1
-            eğer düğmesi >= 0: dipnot(Buyruklar[düğmesi * 3])
-        eğer Kalktı
-            Tutulan = 0
-            Basılan = -1
-            Dipnot{0} = 0
-            eğer düğmesi >= 0: buyruk(düğmesi)
-    yoksa eğer Tutulan == DAMLADA
-        # Damlaya dokunup çekilmek, onun örttüğü yazıya dokunmaktır.
+        eğer Damlalı ve üstünde(Göz_x - 14, Göz_y + 5, 28, 26): damlayı_tut()
+    eğer Dokunuş == ÇUBUKTA
+        eğer i != Basılan: Basılan = i; Çizilsin = 1
+        eğer Kalktı: Basılan = -1; eğer i >= 0: buyruk(i)
+    yoksa eğer Dokunuş == DAMLADA
+        # damlaya vurmak, altındaki yazıya dokunmaktır
         eğer Tutuyor veya Zaman - Tutuş > 250: p = noktadaki(Px + Tut_x, Py + Tut_y)
         eğer Kalktı veya Zaman - İmleç_anı > 40: imleci_taşı(p)
-    yoksa
-        d = süzülüş()
-        eğer d: sayfayı_kaydır(d)
-        eğer Tutulan ve değil Sürüyor
-            eğer Kalktı
-                Damlalı = 1
-                imleci_koy(p)
-                klavyeyi_aç(1)
-            yoksa eğer Zaman - Tutuş > 400
-                Çapa = p
-                döngü Sınıf{Çapa{-1}}: Çapa -= 1
-                döngü Sınıf{p{0}}: p += 1
-                eğer Çapa == p: Çapa = satır_başı(p); p = satır_sonu(p) + 1
-                imleci_taşı(p)
-                tut = 1
-    eğer tut
-        Tutulan = DAMLADA
-        Damlalı = 1
-        ekrandaki(İmleç)
-        Tut_x = Göz_x - Px
-        Tut_y = Göz_y + 6 - Py
-    eğer Kalktı: Tutulan = 0
+    yoksa eğer Dokunuş == DOKUNDU
+        eğer Kalktı
+            Damlalı = 1
+            imleci_koy(p)
+            klavyeyi_aç(1)
+        yoksa eğer Zaman - Tutuş > 400
+            Çapa = p
+            döngü Sınıf{Çapa{-1}}: Çapa -= 1
+            döngü Sınıf{p{0}}: p += 1
+            eğer Çapa == p: Çapa = satır_başı(p); p = satır_sonu(p) + 1
+            imleci_taşı(p)
+            damlayı_tut()
 
 # ---------------------------------------------------------------- düzenleyici
 
-# Çalışan iş yarıda kesilince buraya yeniden girilir; bütün durumu bu yüzden geneldedir.
+# DUR tuşu buraya yeniden girer; bütün durumu bu yüzden geneldedir.
 iş düzen()
     klavyeyi_aç(Klavye)
     Kesilince = yarıda_kal
@@ -542,7 +558,7 @@ iş düzen()
         eğer Çizilsin: kâğıdı_çiz()
         yoksa eğer Zaman - İmleç_anı > 500: imleci_çevir()
         eğer değil kare(): çık
-        döngü Kuyruk_n: tuşla(harf_al())
+        tuşları_işle()
         döngü i = 0 .. 9: eğer Buyruklar[i * 3 + 1] == Denetim: buyruk(i)
         eğer Denetim == 'a': imleci_koy(satır_başı(İmleç))
         eğer Denetim == 'e': imleci_koy(satır_sonu(İmleç))
@@ -551,39 +567,38 @@ iş düzen()
     kaydet()
     aygıt(9, 0)
     Kesilince = 0
-    Açılan{0} = 0
 
 iş dosyayı_al(ad)
     metin_kopyala(Açılan, ad)
     Metin{0} = 0
     Metin_sonu = Metin
-    d = dosya(Açılan) veya ["", "", 0]
+    d = dosya(ad) veya ["", "", 0]
     yerine_koy(Metin, 0, d[D_METİN], küçüğü(d[D_BOY], Sınır))
-    imleci_koy(Metin)
+    İmleç = Metin
+    satırla()
     Geri = Geçmiş; İleri = Geçmiş
     Kirli = 0
 
 iş düzenle(ad)
     b = Boş
     d = dosya(ad)
-    Sınır = 0x18000                                         # metin en çok kaç harf olabilir
-    eğer d: Sınır = büyüğü(Sınır, d[D_BOY] + 4096)
+    Sınır = 0x10000 + (d ve d[D_BOY])
     Metin = yer(Sınır + 8) + 4
     Satırlar = yer(Sınır * 2)
-    Geçmiş = yer(Sınır * 2 + 24)
-    Basılan = -1; Tutulan = 0; Damlalı = 0; Hız = 0
+    Geçmiş = yer(Sınır * 2 + 28)
+    Basılan = -1; Damlalı = 0; Hız = 0
     Görünen = BOY
-    Dip = BOY - ÇUBUK_BOYU
     sayfa(ad)
     dosyayı_al(ad)
     Klavye = değil d
+    eğer değil d: dipnot("Dene: yaz \"merhaba\", sonra \E")
     düzen()
+    Açılan{0} = 0
     Boş = b
 
 # ---------------------------------------------------------------- dolabın dizini
 
-# Dizin'e bölüm başlıklarını (0, 1, 2), "yeni" satırını (3) ve dosyaları dizer. "ad" adlı
-# dosyanın satırını döndürür.
+# Dizin'e başlıkları (0, 1, 2), "yeni"yi (3) ve dosyaları dizer; adın yerini döndürür.
 iş dizini_diz(ad)
     seçili = 1
     n = 0
@@ -601,11 +616,11 @@ iş dizini_diz(ad)
 
 iş dizini_çiz(kaydı, seçili, silinen)
     sil()
-    Alt = 9999                                              # sığmayan satırlar sayfayı kaydırmasın
+    Alt = 9999                                              # yazı sayfayı kaydırmasın
     döngü i = 0 .. Dizin_n
         d = Dizin[i]
         y = 36 + i * 24 - kaydı
-        yazı(Defter, d < 3)                                 # başlıklar kalın
+        yazı(Defter, d < 3)
         eğer i == seçili: harf_bas(11, 6, y)
         konum(28, y + (d < 3) * 4)
         m = ["Senin yazdıkların", "Kâğıttakiler", "Sistemin kaynağı", "yeni bir yazı"]
@@ -626,30 +641,31 @@ iş dizini_çiz(kaydı, seçili, silinen)
             ince_nokta(x + 4, Sol - 4, y + 11)
     sayfa_başı("İçindekiler", "Kâtip")
 
-# Silinecek dosyanın önce üstü çizilir; bir daha istenirse silinir, başka bir şey yapılırsa kalır.
+# Silinecek dosyanın önce üstü çizilir, bir daha istenirse silinir.
 iş kâtip()
     ad = yer(24)
     Dizin = yer(4096)
-    seçili = dizini_diz(ad)
-    silinen = 0
-    kaydı = 0
-    Hız = 0
+    seçili = dizini_diz(Açılan)                             # DUR'dan sonra dolu
+    Açılan{0} = 0
+    silinen = 0; kaydı = 0; Hız = 0
     sayfa("Kâtip")
+    Çizilsin = 1
+    göster = 1
     döngü
-        dizini_çiz(kaydı, seçili, silinen)
-        önce = kaydı
-        döngü
-            eğer değil kare(): dön
-            kaydı += süzülüş()
-            eğer Tuş veya Kalktı veya kaydı != önce: çık
-        istek = Tuş
-        eğer Tuş == 3 veya Tuş == 4
-            seçili = arada(seçili + Tuş * 2 - 7, 0, Dizin_n - 1)
-            kaydı = arada(kaydı, seçili * 24 + 84 - BOY, seçili * 24 - 36)
+        eğer göster: kaydı = arada(kaydı, seçili * 24 + 84 - BOY, seçili * 24 - 36)
         kaydı = arada(kaydı, 0, büyüğü(0, Dizin_n * 24 + 60 - BOY))
-        eğer Kalktı ve değil Sürüyor                        # ada dokunmak açar, sondaki im siler
+        eğer Çizilsin: dizini_çiz(kaydı, seçili, silinen)
+        eğer değil kare(): dön
+        d = süzülüş()
+        kaydı += d
+        istek = Tuş
+        göster = Tuş == 3 veya Tuş == 4
+        eğer göster: seçili = arada(seçili + Tuş * 2 - 7, 0, Dizin_n - 1)
+        eğer Kalktı ve Dokunuş == DOKUNDU                   # ada dokunmak açar, sondaki im siler
             seçili = arada((Py + kaydı - 32) / 24, 0, Dizin_n - 1)
             istek = 10 - (Px > 334) * 2
+        Çizilsin = d | istek
+        eğer değil istek: geç
         d = Dizin[seçili]
         önce = silinen
         silinen = 0
@@ -664,8 +680,10 @@ iş kâtip()
             eğer d > 3: metin_kopyala(ad, d[D_AD])
             eğer d > 3 ve d[D_BOY] == EKRAN_BOYU            # ekran boyundaki dosya bir resimdir
                 kopyala(EKRAN, d[D_METİN], EKRAN_BOYU)
-                döngü kare() ve değil Dokundu ve değil Tuş: geç
-            yoksa eğer ad{0} veya sor("Yazının adı ne olsun?", ad, 23)
+                döngü kare() ve değil Dokundu ve değil Tuş: Dokunuş = 0
+            yoksa eğer ad{0} veya sor("Yazının adı ne olsun?", ad, 18)
                 düzenle(ad)
                 seçili = dizini_diz(ad)
                 Hız = 0
+                göster = 1
+                Çizilsin = 1

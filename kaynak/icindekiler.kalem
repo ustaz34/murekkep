@@ -1,8 +1,8 @@
-# İçindekiler: Defter'in ilk sayfası. Bölümleri gösterir, seçileni açar.
+# İçindekiler: Defter'in ilk sayfası.
 
-# "gün" 1 Ocak 1970'ten beri geçen gün sayısıdır.
+# gün: 1 Ocak 1970'ten beri geçen günler. Yıl marttan başlatılır; artık gün sona düşer.
 iş tarih_yaz(gün)
-    g = gün + 306 + 719162           # 1 Mart 0'dan beri; yıl marttan başlarsa artık gün sona düşer
+    g = gün + 719468
     y = (g * 4 + 3) / 146097
     g -= y * 146097 / 4
     b = (g * 4 + 3) / 1461
@@ -13,22 +13,18 @@ iş tarih_yaz(gün)
     günler = ["Perşembe", "Cuma", "Cumartesi", "Pazar", "Pazartesi", "Salı", "Çarşamba"]
     yaz "{g - (a * 153 + 2) / 5 + 1} {aylar[a]:metin} {y * 100 + b + (a > 9)}, {günler[gün % 7]:metin}",
 
-iş boş_sayfa()
-    sayfa("Boş")
-    döngü kare(): geç
-
 # Bölümler: adı, ne olduğu, işi
 Bölümler = [
-    "Kâtip", "yazı, program ve sistemin kendisi", boş_sayfa,
+    "Kâtip", "yazı, program ve sistemin kendisi", kâtip,
     "Hattat", "kamış kalem, is mürekkebi", hattat,
-    "Sazende", "makamlardan taksim", boş_sayfa,
-    "Hezarfen", "Galata'dan Üsküdar'a uçuş", boş_sayfa,
-    "Mangala", "kırk sekiz taş, on iki kuyu", boş_sayfa,
-    "Meddah", "kâğıttan bir şair", boş_sayfa,
-    "Matbaa", "bu bilgisayarı yeniden bas", boş_sayfa,
-    "Örnekler", "kısa programlar", boş_sayfa,
-    "Kılavuz", "Kalem dilini öğren", boş_sayfa,
-    "Önsöz", "kâğıdın kendi sözü", boş_sayfa]
+    "Sazende", "makamlardan taksim", sazende,
+    "Hezarfen", "Galata'dan Üsküdar'a uçuş", hezarfen,
+    "Mangala", "kırk sekiz taş, on iki kuyu", mangala,
+    "Meddah", "kâğıttan bir şair", meddah,
+    "Matbaa", "bu bilgisayarı yeniden bas", matbaa,
+    "Örnekler", "kısa programlar", örnekler,
+    "Kılavuz", "Kalem dilini öğren", kılavuz,
+    "Önsöz", "kâğıdın kendi sözü", önsöz]
 Bölüm_no = 0
 sabit BÖLÜM = 10, BÖLÜM_BAŞI = 104, BÖLÜM_BOYU = 34
 
@@ -37,7 +33,7 @@ iş içindekiler(neden)
         Boş = Taban
         sil()
         ton(64)
-        Başlıklı = 0
+        Başlıklı = 0; Hedef = EKRAN
         Sağ = EN; Üst = 0; Alt = BOY
         kutu(28, 92, 304, 2); kutu(28, 96, 304, 1)
         döngü i = 0 .. BÖLÜM
@@ -71,8 +67,11 @@ iş içindekiler(neden)
             ton(0); kutu(4, BÖLÜM_BAŞI, 22, BÖLÜM * BÖLÜM_BOYU); ton(64)
             harf_bas(11, 6, BÖLÜM_BAŞI + Bölüm_no * BÖLÜM_BOYU + 4)
         Bölüm_no = seçilen
-        f = Bölümler[seçilen * 3 + 2]
-        f()
+        çevir(-1)
+        Bölümler[seçilen * 3 + 2]()
+        çevir(1)
 
 defteri_aç()
+kapak()
+çevir(-1)
 içindekiler(0)
