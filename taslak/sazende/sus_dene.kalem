@@ -1,0 +1,7 @@
+iş sus_dene()
+    sayfa("Süs")
+    döngü i = 1 .. 9
+        TAMPONLAR{0} = i; TAMPONLAR{1} = 0
+        hat(TAMPONLAR, 20 + (i - 1) % 4 * 84, 110 + (i - 1) / 4 * 90, 30)
+        hat(TAMPONLAR, 20 + (i - 1) % 4 * 84, 310 + (i - 1) / 4 * 60, 16)
+    döngü kare(): geç

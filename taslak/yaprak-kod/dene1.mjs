@@ -1,0 +1,26 @@
+import { yukle, olc, adlar, I } from './dene.mjs'; const KP = 5;
+const [suzgec = '.', tur = 5] = process.argv.slice(2);
+const kutu = (() => { return (a, S, T, r) => { const en = S + 1; const J = new Float64Array(en * (T + 1)); for (let y = 0, p = 0; y < T; y++) { let s = 0; for (let x = 0; x < S; x++, p++) { s += a[p]; J[(y + 1) * en + x + 1] = J[y * en + x + 1] + s; } } const c = new Float32Array(S * T); for (let y = 0, g = 0; y < T; y++) for (let x = 0; x < S; x++, g++) { const l = Math.max(0, x - r), d = Math.min(S, x + r + 1), u = Math.max(0, y - r) * en, v = Math.min(T, y + r + 1) * en; c[g] = J[v + d] - J[u + d] - J[v + l] + J[u + l]; } return c; }; })();
+const ol = (x) => 1 / (1 + Math.exp(-x));
+// Değişkeler: gürültü ölçeği nasıl kestirilir, düzeyler nasıl, yumuşaklık
+class V extends I.Kestirim {
+  constructor(A, m, n, sec) { super(A, m, n); this.sec = { kap: 1, duzey: 1, gurultu: 'bilinen', ...sec }; this.t = 0; }
+  degerlendir() { const { S, T, N, PW, bilinen, u, L, P, var: V_, harita, sec } = this; const p = new Float32Array(N), a = new Float32Array(N), b = new Float32Array(N), q = new Float32Array(N);
+    // önce düzeyler (eldeki olasılıklardan)
+    const ilk = !this.post; if (ilk) this.post = new Float32Array(N); const post = this.post; const s0 = this.s2; if (ilk) for (let g = 0; g < N; g++) post[g] = ol(2 * u[g] / 0.4);
+    let m0 = new Float32Array(N).fill(-1), m1 = new Float32Array(N).fill(1);
+    if (sec.duzey) { for (let g = 0; g < N; g++) { if (!V_[g]) continue; const t = bilinen[g]; const o = t ? (t + 1) / 2 : post[g]; p[g] = o; a[g] = o * u[g]; b[g] = (1 - o) * u[g]; q[g] = 1 - o; } const r1 = 2, r2 = 6; const p1 = kutu(p, S, T, r1), q1 = kutu(q, S, T, r1), a1 = kutu(a, S, T, r1), b1 = kutu(b, S, T, r1), p2 = kutu(p, S, T, r2), q2 = kutu(q, S, T, r2), a2 = kutu(a, S, T, r2), b2 = kutu(b, S, T, r2); const lam = sec.lam ?? 2;
+      for (let g = 0; g < N; g++) { const g1 = (a2[g] + 4) / (p2[g] + 4), g0 = (b2[g] - 4) / (q2[g] + 4); m1[g] = (a1[g] - a[g] + lam * g1) / (p1[g] - p[g] + lam); m0[g] = (b1[g] - b[g] + lam * g0) / (q1[g] - q[g] + lam); if (m1[g] - m0[g] < 0.3) { const o = (m0[g] + m1[g]) / 2; m1[g] = o + 0.15; m0[g] = o - 0.15; } } }
+    // gürültü
+    let s2; { let t = 0, c = 0; for (let g = 0; g < N; g++) if (bilinen[g] && V_[g]) { const e = u[g] - (bilinen[g] > 0 ? m1[g] : m0[g]); t += Math.min(4, e * e); c++; } this.sB = t / c; }
+    if (sec.gurultu === 'bilinen') s2 = this.sB; else if (sec.gurultu === 'enaz') { let t = 0, c = 0; for (let g = 0; g < N; g++) if (V_[g] && !harita[g]) { const d0 = u[g] - m0[g], d1 = u[g] - m1[g]; t += Math.min(d0 * d0, d1 * d1); c++; } s2 = t / c; } else if (sec.gurultu === 'mu') s2 = ilk ? this.sB : 1 / this.mu; else if (sec.gurultu === 'mu-v') s2 = ilk ? this.sB : Math.max(0.02, 1 / this.mu - this.vort);
+    this.s2 = s2; let yerel = null;
+    if (sec.yerel) { const e = new Float32Array(N), n = new Float32Array(N); let t = 0, c = 0; for (let g = 0; g < N; g++) if (V_[g]) { const d0 = u[g] - m0[g], d1 = u[g] - m1[g]; e[g] = Math.min(4, sec.yerel === 'artik' && !ilk ? (u[g] - this.Pe[g]) ** 2 : Math.min(d0 * d0, d1 * d1)); n[g] = 1; t += e[g]; c++; } const ee = kutu(e, S, T, sec.yr ?? 4), nn = kutu(n, S, T, sec.yr ?? 4); const ort = t / c; yerel = ee.map((v, g) => Math.max(0.3, (v / nn[g]) / ort)); }
+    const Pe = new Float32Array(N); let vt = 0, vc = 0;
+    for (let y = 0, g = 0; y < T; y++) for (let x = 0, c = (y + KP) * PW + KP; x < S; x++, g++, c++) { if (harita[g]) continue; const d = m1[g] - m0[g]; let s = s2 * (yerel ? yerel[g] : 1); const l = (0.5 * d * (2 * u[g] - m0[g] - m1[g])) / (s + 0.005); L[g] = V_[g] ? l : 0; const o = bilinen[g] ? (bilinen[g] + 1) / 2 : ol(l); post[g] = o; const k = bilinen[g] ? o : ol(sec.kap * l); P[c] = m0[g] + d * k; Pe[g] = P[c]; vt += d * d * o * (1 - o); vc++; }
+    this.vort = vt / vc; this.Pe = Pe; }
+  artikSuzgeci() { const w = super.artikSuzgeci(); this.mu = this.sonMu; return w; }
+}
+const degiskeler = { 'eski': null, 'bilinen': { gurultu: 'bilinen' }, 'bil duzeysiz': { gurultu: 'bilinen', duzey: 0 }, 'mu': { gurultu: 'mu' }, 'mu duzeysiz': { gurultu: 'mu', duzey: 0 }, 'mu-v': { gurultu: 'mu-v' }, 'bil+yerel enaz': { gurultu: 'bilinen', yerel: 'enaz' }, 'bil+yerel artik': { gurultu: 'bilinen', yerel: 'artik' }, 'bil+yart kap.8': { gurultu: 'bilinen', yerel: 'artik', kap: 0.8 }, 'bil+yart kap.6': { gurultu: 'bilinen', yerel: 'artik', kap: 0.6 } };
+const top = {}; for (const ad of adlar(suzgec, 1, 9)) { const d = yukle(ad); console.log(ad, d.ber.toFixed(2)); for (const [isim, sec] of Object.entries(degiskeler)) { const k = sec ? new V(d.A, d.m, d.n, sec) : new I.Kestirim(d.A, d.m, d.n); k.bilinen.set(d.K); k.u.set(d.u); k.degerlendir(); const s = [olc(k, d.B)]; for (let t = 0; t < tur; t++) { k.yinele(); s.push(olc(k, d.B)); } console.log('  ', isim.padEnd(18), s.map(([b, h]) => `${b.toFixed(2)}/${h.toFixed(3)}`).join('  ')); const q = (top[isim] ??= []); s.forEach((x, i) => { (q[i] ??= [0, 0, 0]); q[i][0] += x[0]; q[i][1] += x[1]; q[i][2]++; }); } }
+console.log('ORTALAMA'); for (const [i, q] of Object.entries(top)) console.log('  ', i.padEnd(18), q.map(([a, b, n]) => `${(a / n).toFixed(2)}/${(b / n).toFixed(3)}`).join('  '));

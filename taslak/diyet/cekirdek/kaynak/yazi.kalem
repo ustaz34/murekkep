@@ -1,0 +1,174 @@
+# Yazı: harfler, satırlar, paragraflar.
+#
+# Kalemin ucu (X, Y)'dedir, her harf onu sağa iter. Yazı Sol, Sağ, Üst, Alt arasında durur, dolunca
+# yukarı kayar.
+#
+# Hurufat: 256 harfin 16'şar satırı, enleri, satır yüksekliği
+
+sabit KALIN = 1, EĞİK = 2, ÇİZGİLİ = 4, BEYAZ = 8
+
+Defter = yer(16644)
+Daktilo = yer(16644)
+Defter[4160] = 16
+Daktilo[4160] = 12
+
+Sağ = EN; Üst = 0; Alt = BOY
+
+iş yazı(hurufat, stil)
+    Hurufat = hurufat
+    Stil = stil
+    Aralık = hurufat[4160]
+
+# Metindeki harf çizimlerini açar.
+iş hane(h): eğer h > '9': dön h - 87 yoksa: dön h - '0'
+iş hurufat_aç(hurufat, kod, m)
+    döngü m{0}
+        en = m{0} - '0'
+        m += 1
+        hurufat{16384 + kod} = en
+        eğer en
+            üst = hane(m{0})
+            alt = üst + hane(m{1})
+            m += 2
+            döngü y = üst .. alt + 1
+                s = 0
+                döngü x = 0 .. en adım 4: s |= hane(m{0}) << x; m += 1
+                hurufat[kod * 16 + y] = s
+        kod += 1
+
+iş harf_eni(h): dön Hurufat{16384 + h} + (Stil & KALIN)
+
+iş en(m)
+    g = 0
+    döngü m{0}: g += harf_eni(m{0}); m += 1
+    dön g
+
+# (x, y), harfin sol üst köşesidir.
+iş harf_bas(h, x, y)
+    eğer x < 0 veya x > EN: dön
+    eğer Stil & EĞİK ve x: x -= 1
+    g = Hurufat + h * 64
+    p = Hedef + y * ENİNE + (x >> 5) * 4
+    s = x & 31
+    döngü i = 0 .. Aralık
+        w = g[i]
+        eğer w ve değil y + i >>> 9
+            eğer Stil
+                eğer Stil & KALIN: w |= w << 1
+                eğer Stil & EĞİK: w <<= (i < 5) + (i < 9) + (i < 12)
+            eğer Stil & BEYAZ
+                p[0] &= ~(w << s)
+                eğer s > 12: p[1] &= ~(w >>> (32 - s))
+            yoksa
+                p[0] |= w << s
+                eğer s > 12: p[1] |= w >>> (32 - s)
+        p += ENİNE
+
+iş satır()
+    eğer Tampon: yaz_harf(10); dön
+    X = Sol
+    Y += Aralık
+
+iş yaz_harf(h)
+    eğer Tampon: Tampon{0} = h; Tampon += 1; dön
+    eğer h == 10: satır(); dön
+    g = harf_eni(h)
+    eğer X + g > Sağ: satır()
+    eğer Y + Aralık > Alt      # yukarı kayar
+        k = (Y + Aralık - Alt) * ENİNE
+        p = Hedef + Üst * ENİNE
+        n = Hedef + Alt * ENİNE - k
+        kopyala(p, p + k, n - p)
+        doldur(n, 0, k)
+        Y = Alt - Aralık
+    harf_bas(h, X, Y)
+    eğer Stil & ÇİZGİLİ: yatay(X, X + g, Y + 13)
+    X += g
+
+iş yaz_metin(m)
+    döngü m{0}: yaz_harf(m{0}); m += 1
+
+iş yaz_sayı(n)
+    eğer n < 0: yaz_harf('-') yoksa: n = -n
+    eğer n / 10: yaz_sayı(-(n / 10))
+    yaz_harf('0' - n % 10)
+
+iş sayıya(m)
+    n = 0
+    e = m{0} == '-'
+    m += e
+    döngü m{0} >= '0' ve m{0} <= '9'
+        n = n * 10 + m{0} - '0'
+        m += 1
+    eğer e: dön -n
+    dön n
+
+iş yaz_onaltılık(n)
+    eğer n >>> 4: yaz_onaltılık(n >>> 4)
+    n &= 15
+    eğer n > 9: yaz_harf(n + 87) yoksa: yaz_harf(n + '0')
+
+# 16.16 sayıyı 3,14 gibi yazar.
+iş yaz_kesir(k)
+    eğer k < -327: yaz_harf('-'); k = -k     # "-0,00" olmasın
+    k += 328
+    n = (k & 0xffff) * 100 >> 16
+    yaz "{k >>> 16},{n / 10}{n % 10}",
+
+iş yaz_roma(n)
+    d = [10, "X", 9, "IX", 5, "V", 4, "IV", 1, "I"]
+    döngü i = 0 .. 10 adım 2
+        döngü n >= d[i]: yaz_metin(d[i + 1]); n -= d[i]
+
+iş konum(x, y): X = x; Y = y; Sol = x
+
+# tampona(t) ile tampondan() arasında yazılanlar ekrana değil t'ye gider.
+iş tampona(t): Tampon = t
+iş tampondan(): Tampon{0} = 0; Tampon = 0
+
+iş ortala(m, y): konum(EN - en(m) >> 1, y); yaz_metin(m)
+iş sağa_yasla(m, x, y): konum(x - en(m), y); yaz_metin(m)
+
+iş ünlü(h): dön h > 64 ve h < 128 ve 0x208222 >> h & 1 veya h > 191 ve 0x38404004 >> h & 1
+
+# Metni g eninde iki yana yaslar, altında kalan y'yi döndürür. "*" eğik, "_" kalın yazıyı açıp
+# kapar. Sığmayan sözcük hecesinden bölünür; hece, ünlüden önceki ünsüzle başlar. Tek harf ayrılmaz.
+iş paragraf(m, x, y, g)
+    stil = Stil
+    döngü m{0}
+        # satıra sığanı say
+        n = 0; son = 0; kalan = g; ek = 0; boşluk = 0; ara = 0
+        tire = 0; harf = 0; hece = 0
+        s = Stil
+        döngü
+            h = m{n}
+            eğer h == 0 veya h == 10: son = n; ek = 0; tire = 0; çık
+            eğer h == '*': Stil ^= EĞİK
+            yoksa eğer h == '_': Stil ^= KALIN
+            yoksa
+                eğer h == ' ': son = n; ek = kalan; ara = boşluk; boşluk += 1; tire = 0
+                b = ünlü(h)
+                eğer hece ve harf > 1 ve Sınıf{h} & Sınıf{m{n + 1}} & HARF ve ünlü(m{n + 1 - b * 2})
+                    t = kalan - harf_eni('-')
+                    eğer t >= 0: son = n; ek = t; ara = boşluk; tire = 1
+                eğer Sınıf{h} & HARF: harf += 1; hece |= b
+                yoksa: harf = 0; hece = 0
+                kalan -= harf_eni(h)
+                eğer kalan < 0 ve son: çık
+            n += 1
+        Stil = s
+        k = x; b = 0
+        döngü i = 0 .. son
+            h = m{i}
+            eğer h == '*': Stil ^= EĞİK
+            yoksa eğer h == '_': Stil ^= KALIN
+            yoksa
+                eğer h == ' ': b += 1
+                yoksa: harf_bas(h, k + ek * b / ara, y)
+                k += harf_eni(h)
+        eğer tire: harf_bas('-', k + ek * b / ara, y)
+        y += Aralık
+        m += son
+        eğer m{0} == ' ' veya m{0} == 10: m += 1
+    Stil = stil
+    dön y

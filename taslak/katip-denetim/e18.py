@@ -1,0 +1,1 @@
+değiş('''    dipnot(["Durduruldu.", "Bir iş kendini sonsuza dek çağırdı.", "Bellekte yer kalmadı."][neden - 1])''', '''    dipnot(["Durduruldu.", "Bellek doldu. Bir iş durmadan kendini mi çağırıyor?"][neden - 1])''')

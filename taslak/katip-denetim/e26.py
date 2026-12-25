@@ -1,0 +1,5 @@
+değiş("                       # en çok bu kadar harf", "")
+değiş('''    eğer d ve değil (d[D_TÜR] & 5) veya aynı(Açılan, "açılış"): yanlış = sistemi_dene()
+''', '''    eğer d ve değil (d[D_TÜR] & 5) veya aynı(Açılan, "açılış") veya aynı(Açılan, "tohum")
+        yanlış = sistemi_dene()
+''')

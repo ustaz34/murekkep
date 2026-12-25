@@ -1,0 +1,5 @@
+# Üçgen
+döngü y = 0 .. 256
+    döngü x = 0 .. 256
+        eğer değil x & y
+            nokta(52 + x, 128 + y)

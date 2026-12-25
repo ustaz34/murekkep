@@ -1,0 +1,7 @@
+# Sayaç
+d = dosya("çentik"); n = 1
+eğer d: n = sayıya(d[D_METİN]) + 1
+t = yer(16)
+tampona(t); yaz n,; tampondan()
+dosya_yaz("çentik", t, uzunluk(t))
+yaz "Bu programı {n} kez çalıştırdın."

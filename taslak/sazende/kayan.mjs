@@ -1,0 +1,14 @@
+import { join } from 'node:path';
+import { KÖK, sistemiDerle, Başsız } from '/home/user/murekkep/araclar/ortak.mjs';
+const FS = 22050, m = +process.argv[2];
+const d = sistemiDerle({ ek: ['saz', 'sazende'].map((a) => join(KÖK, 'kaynak', a + '.kalem')), uygulama: 'sazende', sessiz: true });
+const b = new Başsız(d); b.sesKaydı = true; const W = b.makine.sözcük, G = (a) => W[d.derleyici.simgeler.get(a).değer];
+const satır = (d) => 416 - 24 * d;
+b.senaryo(`bekle 2; dokun ${m % 5 * 72 + 36} ${442 + (m / 5 | 0) * 24}; bekle 9`);
+for (let k = 0; k < 15; k++) b.senaryo(`bas 200 ${satır(k)}; bekle 30; kaldır`);
+b.senaryo(`bas 200 ${satır(4)}; bekle 6`); console.log('basınca', G('Perde') / 256, G('Varılan') / 256);
+b.senaryo(`sürükle 200 ${satır(5)} 10`); console.log('kayınca', G('Perde') / 256, G('Varılan') / 256);
+b.sesler = []; b.senaryo('bekle 30; kaldır'); const x = b.sesler.flatMap((p) => [...p]); console.log('sonunda', G('Perde') / 256, x.length);
+const güç = (k) => { const w = 2 * Math.PI * 146.8324 * 2 ** (k / 53) / FS, N = 8192; let re = 0, im = 0; for (let j = 0; j < N; j++) { const y = x[2500 + j] * (.5 - .5 * Math.cos(2 * Math.PI * j / N)); re += y * Math.cos(w * j); im += y * Math.sin(w * j); } return 10 * Math.log10(re * re + im * im); };
+const s = []; for (let k = -46; k < 80; k += 1) s.push([k, güç(k)]); const en = Math.max(...s.map((a) => a[1]));
+console.log(s.filter((a, i) => i && i < s.length - 1 && a[1] > s[i - 1][1] && a[1] >= s[i + 1][1] && a[1] > en - 30).map(([k, g]) => `${k}: ${(g - en).toFixed(0)} dB`).join('  '));

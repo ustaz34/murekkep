@@ -1,9 +1,10 @@
-// Kâğıdı makineye bastırır: depodaki kaynaklar derlenir, Matbaa açılır, düğmesine basılır,
-// çıkan iki yüzün damlaları toplanır. Kapaktaki kâğıdın üst yazısı ve basılacak PDF buradan gelir.
+// Kâğıdı makineye bastırır: Matbaa açılır, düğmesine basılır, çıkan iki yüzün damlaları toplanır.
+// Kapaktaki kâğıdın üst yazısı ve basılacak PDF buradan gelir.
 import { readdirSync, readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { join } from 'node:path';
 import { KÖK, sıra, sistemiDerle, Başsız } from '../../araclar/ortak.mjs';
+import { yapraklarıDiz } from '../kagit.js';
 
 // Matbaanın kâğıdı nasıl dizdiği, kendi kaynağından okunur. boylar: bastığı ya da ekranda
 // gösterdiği bütün yaprakların pul sayıları [[en, boy], …]; ilki kâğıttakilerdir.
@@ -45,15 +46,11 @@ export function bölümler() {
   return liste.map(([, ad, ne, iş]) => ({ ad, ne, iş }));
 }
 
-// Görüntüyü açar, kapağı geçer, içindekilerden Matbaa'ya girip düğmesine basar.
-function görüntüyüAç(görüntü) {
+// Görüntünün kendi matbaası
+function matbaasınıAç(görüntü) {
   const kaçıncı = bölümler().findIndex(({ ad, iş }) => ad === 'Matbaa' && iş !== 'boş_sayfa');
   if (kaçıncı < 0) throw new Error('içindekilerde Matbaa yok');
-  const b = new Başsız(new Uint8Array(görüntü));
-  b.senaryo('bekle 130; tuş giriş; bekle 150');
-  for (let i = 0; i < kaçıncı; i++) b.senaryo('tuş aşağı');
-  b.senaryo('tuş giriş; bekle 60; tuş sekme; tuş giriş');
-  return b;
+  return new Başsız(new Uint8Array(görüntü)).bölümeGit(kaçıncı + 1);
 }
 
 // Kâğıdı o görüntünün kendisine bastırır; Matbaa'sı olmayan bir görüntüde depodaki kaynaklardan
@@ -61,17 +58,27 @@ function görüntüyüAç(görüntü) {
 export function bastır(görüntü) {
   let b;
   try {
-    b = görüntüyüAç(görüntü);
+    b = matbaasınıAç(görüntü);
   } catch (e) {
-    console.error(`görüntü kendini basamadı (${e.message}); matbaa kaynaktan derleniyor`);
+    console.error(`uyarı: görüntü kendini basamadı (${e.message}); matbaa kaynaktan derleniyor`);
     b = matbaayıKur();
-    for (let i = 0; i < 4; i++) b.kareYürüt();
-    // Düğmenin yeri aranır: basınca uzun bir iş başlar.
-    for (let y = 100; y < 480 && !b.damlalar.length && !b.kâğıtlar.length; y += 10) b.senaryo(`dokun 180 ${y}`);
+    b.senaryo('bekle 4');
   }
+  // Düğmenin yeri aranır: basınca damlalar gelmeye başlar.
+  for (let y = 100; y < 480 && !b.damlalar.length && !b.kâğıtlar.length; y += 10) b.senaryo(`dokun 180 ${y}`);
   for (let i = 0; i < 5000 && b.kâğıtlar.length < 2; i++) b.kareYürüt();
   if (b.kâğıtlar.length < 2) throw new Error('matbaa iki yüz basmadı');
   return b.kâğıtlar;
+}
+
+// Ön yüzün üst yazısı ile yaprakları. Yapraklar o görüntünün noktalarıdır; matbaa başka bir
+// bilgisayar bastıysa söylenir, kâğıda yine görüntünün kendisi konur.
+export function önYüz({ damlalar }, görüntü, biçim) {
+  const sınır = biçim.üst - biçim.göze, üstlük = damlalar.filter(([, y]) => y < sınır);
+  const yapraklar = yapraklarıDiz(görüntü, biçim).flatMap((d) => Array.from({ length: d.length / 3 }, (_, i) => [...d.subarray(3 * i, 3 * i + 3)]));
+  const özet = (l) => Float64Array.from(l, ([x, y, çap]) => ((y * 32768 + x) * 32768) + çap).sort().join();
+  if (özet(damlalar.filter(([, y]) => y >= sınır)) !== özet(yapraklar)) console.error('uyarı: matbaanın bastığı yapraklar bu görüntüyü taşımıyor; yerlerine görüntünün yaprakları kondu');
+  return { üstlük, damlalar: [...üstlük, ...yapraklar] };
 }
 
 // Damla listesini küçük bir dizgiye çevirir: önceki damladan farkların değişken boylu yazılışı.

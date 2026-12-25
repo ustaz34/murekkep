@@ -1,0 +1,5 @@
+# Bugün
+günler = ["pazartesi", "salı", "çarşamba",
+    "perşembe", "cuma", "cumartesi", "pazar"]
+n = aygıt(2, 1) + 3
+hat(günler[n % 7], 40, 270, 44)

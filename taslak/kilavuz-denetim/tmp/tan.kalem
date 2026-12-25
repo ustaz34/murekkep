@@ -1,0 +1,4 @@
+# Tanışma
+ad = yer(24)
+eğer sor("Senin adın ne?", ad, 12)
+    hat(ad, 24, 260, 28)

@@ -1,0 +1,28 @@
+iş karar(olasılık, p)
+    a = Dilim
+    k = Sayı                                     # sayının dilimin başına uzaklığı
+    döngü değil (a >> 16)
+        a <<= 8
+        x = Akış
+        k = k << 8 | x{0}
+        Akış = x + 1
+        eğer değil (x & 1023): aygıt(1, p - 24576)
+    olasılık = a *. olasılık
+    b = k < olasılık
+    eğer b: a = olasılık yoksa: k -= olasılık; a -= olasılık
+    Dilim = a
+    Sayı = k
+    dön b
+
+b = 12
+t = 0x80000
+model = 0x30000
+kopyala(0x7E0000, 0, b[0])                       # kâğıttan okunan, matbaa için saklanır
+filiz(t, model, b[4], karar)
+model = model / 4 + 1
+model(t, b[1], b[2], 0, karar)                          # derleyicinin verisi, 2 MB'den başlayarak kaynak
+model(t, 0x38000, b[3], 7, karar)                       # derleyicinin kodu
+kopyala(0x78000, b[1], 0x2000)
+kopyala(t * 8, t * 5, t)
+b[-1] = t * 8
+(0x38000 / 4 - 0x10000)()

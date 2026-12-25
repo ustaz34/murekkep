@@ -1,0 +1,4 @@
+// Dış baskının gerçek bitleri: okunabilir bir fotoğraftan veri çözülür, yeniden kodlanır.
+import { readFileSync, existsSync, writeFileSync } from 'node:fs'; import { yapraklariBul, Toplayici } from '/home/user/murekkep/js/yaprak-oku.js'; import { yaprakla } from '/home/user/murekkep/js/yaprak-yaz.js';
+export function gercekYapraklar() { if (!existsSync('dt/veri.bin')) { const { en, boy } = JSON.parse(readFileSync('dis/ilk.json')); const t = new Toplayici(); t.ekle(yapraklariBul(new Uint8Array(readFileSync('dis/ilk.y.bin')), en, boy)); const b = t.bitti(); if (!b) throw 'veri yok'; writeFileSync('dt/veri.bin', b); writeFileSync('dt/kunye.json', JSON.stringify(t.ilerleme().kunye)); }
+  const k = JSON.parse(readFileSync('dt/kunye.json')); return yaprakla(new Uint8Array(readFileSync('dt/veri.bin')), { tur: k.tur, m: k.m ?? 12, n: k.n ?? 16, eslik: k.E, p: k.p }); }

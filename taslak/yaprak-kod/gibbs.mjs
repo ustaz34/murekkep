@@ -1,0 +1,36 @@
+// Gibbs örneklemesiyle kestirim. node gibbs.mjs süzgeç enAz enCok
+import { yukle, olc, adlar, I } from './dene.mjs'; const KP = 5; const { TAP, TAPS } = I;
+const tapNo = new Map(TAP.map(([x, y], t) => [`${x},${y}`, t]));
+export class Gibbs extends I.Kestirim {
+  constructor(A, m, n, sec = {}) { super(A, m, n); this.sec = { supurme: 12, isinma: 3, duzey: 1, ...sec }; this.x = new Int8Array(this.N); this.tohum = 123456789; this.G = null; }
+  baslat() { const { N, u, bilinen, x, harita, S, T, PW, P, var: V_ } = this; for (let g = 0; g < N; g++) x[g] = bilinen[g] || (u[g] > 0 ? 1 : -1); this.m0 = new Float32Array(N).fill(-1); this.m1 = new Float32Array(N).fill(1);
+    // ilk yumuşak değerler
+    let t = 0, c = 0; for (let g = 0; g < N; g++) if (bilinen[g] && V_[g]) { t += (u[g] - bilinen[g]) ** 2; c++; } const s2 = this.s2 = Math.max(0.03, t / c); if (this.sec.duzey) this.duzeyler(null); for (let g = 0; g < N; g++) if (!harita[g]) { const l = this.lk(g, u[g], 1 / s2); this.L[g] = l; const o = bilinen[g] ? (bilinen[g] + 1) / 2 : 1 / (1 + Math.exp(-l)); P[(((g / S) | 0) + KP) * PW + (g % S) + KP] = this.m0[g] + (this.m1[g] - this.m0[g]) * o; } }
+  lk(g, f, mu) { const d = this.m1[g] - this.m0[g]; return mu * d * (f - 0.5 * (this.m0[g] + this.m1[g])); }
+  /** Düzey kestirimi: kendisi dışarıda bırakılan komşuluk ortalamalarına bağlanım */
+  duzeyler(pp) { const { N, S, T, u, bilinen, var: V_, harita } = this; const f = this.sec.duzeyKaynak === 'F' && this.F ? this.F : u; const R = [1, 2, 4, 8];
+    for (const yan of [1, -1]) { const p = new Float32Array(N), a = new Float32Array(N); let gt = 0, gn = 0; for (let g = 0; g < N; g++) { if (harita[g] || !V_[g]) continue; let o; if (bilinen[g]) o = bilinen[g] === yan ? 1 : 0; else if (pp) o = yan > 0 ? pp[g] : 1 - pp[g]; else { const l = (2 * f[g]) / this.s2; o = 1 / (1 + Math.exp(-l * yan)); } p[g] = o; a[g] = o * f[g]; gt += a[g]; gn += o; } const ort = gt / gn;
+      const K = R.length + 1; const oz = R.map((r) => { const ps = kutu(p, S, T, r), as = kutu(a, S, T, r); const e = new Float32Array(N); for (let g = 0; g < N; g++) e[g] = (as[g] - a[g] - ort * (ps[g] - p[g])) / (ps[g] - p[g] + 0.5); return e; });
+      const M = new Float64Array(K * K), h = new Float64Array(K); const v = new Float64Array(K); for (let g = (this.kay = ((this.kay ?? 0) + 1) % 3); g < N; g += 3) { const w = p[g]; if (w < 0.05) continue; v[0] = 1; for (let i = 1; i < K; i++) v[i] = oz[i - 1][g]; for (let i = 0; i < K; i++) { h[i] += w * v[i] * (f[g] - ort); for (let j = 0; j <= i; j++) M[i * K + j] += w * v[i] * v[j]; } }
+      const top = M[0]; for (let i = 0; i < K; i++) M[i * K + i] += 1e-3 * top * (i ? 0.05 : 1e-3); I.choleskyCoz(M, h, K); this.katsayi ??= {}; this.katsayi[yan] = [...h].map((x) => +x.toFixed(2)); const m = yan > 0 ? this.m1 : this.m0; for (let g = 0; g < N; g++) { let t = ort + h[0]; for (let i = 1; i < K; i++) t += h[i] * oz[i - 1][g]; m[g] = t; } this[yan > 0 ? 'ort1' : 'ort0'] = ort; }
+    for (let g = 0; g < N; g++) if (this.m1[g] - this.m0[g] < 0.3) { const o = (this.m0[g] + this.m1[g]) / 2; this.m1[g] = o + 0.15; this.m0[g] = o - 0.15; } }
+  tur(son = false) { const { S, T, N, W, PW, P, R, u, x, bilinen, harita, var: V_, sec } = this; this.izOlc(); this.artikCikar(); const w = this.artikSuzgeci(); const mu = this.sonMu; I.suzHepsi(R, W, w, S, T, u); const F = (this.F ??= new Float32Array(P.length)); 
+    // bağlaşımlar
+    const kk = [], gg = []; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { if (!a && !b) continue; let s = 0; for (let t = 0; t < TAPS; t++) { const q = tapNo.get(`${TAP[t][0] - 2 * a},${TAP[t][1] - 2 * b}`); if (q !== undefined) s += w[t] * this.iz[q]; } if (Math.abs(s) > 0.004) { kk.push(b * PW + a); gg.push(s); } }
+    // G simetrik kılınır
+    this.baglas = kk.length; const Kd = kk.length; const kay = Int32Array.from(kk), G = Float64Array.from(gg); const ters = new Map(kk.map((k, i) => [k, i])); for (let i = 0; i < Kd; i++) { const j = ters.get(-kk[i]); if (j === undefined) { continue; } if (j > i) { const o = (G[i] + G[j]) / 2; G[i] = G[j] = o; } }
+    for (let y = 0, g = 0; y < T; y++) for (let xx = 0, c = (y + KP) * PW + KP; xx < S; xx++, g++, c++) F[c] = u[g] + P[c];
+    // yumuşak değerlerden sert örneğe geçiş
+    const koy = (c, g, yeni) => { const d = yeni - P[c]; if (d === 0) return; P[c] = yeni; for (let i = 0; i < Kd; i++) F[c + kay[i]] -= G[i] * d; };
+    const rnd = () => { let t = this.tohum; t ^= t << 13; t ^= t >>> 17; t ^= t << 5; this.tohum = t; return (t >>> 0) / 4294967296; };
+    const pt = (this.pt ??= new Float32Array(N)).fill(0), ft = (this.ft ??= new Float32Array(N)).fill(0); let sayac = 0; const { m0, m1 } = this;
+    const yerel = this.yerel;
+    for (let s = -sec.isinma; s < sec.supurme; s++) { const sic = s < 0 && sec.tav ? sec.tav : 1; for (let y = 0, g = 0; y < T; y++) for (let xx = 0, c = (y + KP) * PW + KP; xx < S; xx++, g++, c++) { if (harita[g]) continue; const d = m1[g] - m0[g]; const f = F[c]; let l = mu * d * (f - 0.5 * (m0[g] + m1[g])) / sic; if (yerel) l *= yerel[g]; if (!V_[g]) l = 0; let b; if (bilinen[g]) b = bilinen[g]; else if (l > 14) b = 1; else if (l < -14) b = -1; else b = rnd() < 1 / (1 + Math.exp(-l)) ? 1 : -1; const v = b > 0 ? m1[g] : m0[g]; if (v !== P[c]) koy(c, g, v); if (s >= 0) { pt[g] += l > 30 ? 1 : l < -30 ? 0 : 1 / (1 + Math.exp(-l)); ft[g] += f; } } if (s >= 0) sayac++; }
+    const L = this.L; for (let g = 0; g < N; g++) { if (harita[g]) continue; const p = (pt[g] /= sayac); u[g] = ft[g] / sayac; const e = 1e-7; L[g] = Math.log((p + e) / (1 - p + e)); }
+    if (sec.duzey) this.duzeyler(pt); }
+}
+function kutu(a, S, T, r) { const en = S + 1; const J = new Float64Array(en * (T + 1)); for (let y = 0, p = 0; y < T; y++) { let s = 0; for (let x = 0; x < S; x++, p++) { s += a[p]; J[(y + 1) * en + x + 1] = J[y * en + x + 1] + s; } } const c = new Float32Array(S * T); for (let y = 0, g = 0; y < T; y++) for (let x = 0; x < S; x++, g++) { const l = Math.max(0, x - r), d = Math.min(S, x + r + 1), u = Math.max(0, y - r) * en, v = Math.min(T, y + r + 1) * en; c[g] = J[v + d] - J[u + d] - J[v + l] + J[u + l]; } return c; }
+if (process.argv[1].endsWith('gibbs.mjs')) { const [suzgec = '.', enAz = 1, enCok = 9, turlar = 5] = process.argv.slice(2);
+  const deg = { 'duzeysiz': { duzey: 0 }, 'duzeyli': { duzey: 1 } }; const top = {};
+  for (const ad of adlar(suzgec, +enAz, +enCok)) { const d = yukle(ad); console.log(ad, d.ber.toFixed(2)); for (const [isim, sec] of Object.entries(deg)) { const k = new Gibbs(d.A, d.m, d.n, sec); k.bilinen.set(d.K); k.u.set(d.u); k.baslat(); const s = [olc(k, d.B)]; const t0 = performance.now(); for (let t = 0; t < +turlar; t++) { k.tur(); s.push(olc(k, d.B)); } const ms = (performance.now() - t0) / turlar; console.log('  ', isim.padEnd(10), s.map(([b, h]) => `${b.toFixed(2)}/${h.toFixed(3)}`).join('  '), `${ms.toFixed(0)} ms/tur`, k.baglas, 'mu', k.sonMu.toFixed(2), JSON.stringify(k.katsayi ?? '')); const q = (top[isim] ??= []); s.forEach((x, i) => { (q[i] ??= [0, 0, 0]); q[i][0] += x[0]; q[i][1] += x[1]; q[i][2]++; }); } }
+  console.log('ORTALAMA'); for (const [i, q] of Object.entries(top)) console.log('  ', i.padEnd(18), q.map(([a, b, n]) => `${(a / n).toFixed(2)}/${(b / n).toFixed(3)}`).join('  ')); }

@@ -1,0 +1,16 @@
+iş bit_al(p)
+    döngü değil (Aralık >> 16)
+        Aralık <<= 8
+        Kod = Kod << 8 | Akış{0}
+        Akış += 1
+        eğer değil (Akış & 1023): aygıt(1, 0x400000)
+    p = Aralık *. p
+    eğer Kod < p: Aralık = p; dön 1
+    Aralık -= p; Kod -= p
+    dön 0
+b = 12
+kopyala(0x7F0000, 0, b[0])
+model(0x100000, 0x400000, b[2], 0)
+model(0x100000, 0x38000, b[3], 7)
+kopyala(0x78000, b[1], 0x2000)
+(-0x2000)()

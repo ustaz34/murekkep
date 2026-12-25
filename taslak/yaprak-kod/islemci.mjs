@@ -1,0 +1,3 @@
+// İşlemci süresi (duvar saati değil), ısınmış JIT ile: en iyi 3'ün ortancası
+import { oku } from './korpus.mjs'; import { yapraklariBul } from '/home/user/murekkep/js/yaprak-oku.js';
+const adlar = process.argv.slice(2); for (const ad of adlar) { const f = oku(ad); const l = [], d = []; for (let t = 0; t < 6; t++) { const a = process.cpuUsage(), w = performance.now(); yapraklariBul(f.gri, f.en, f.boy); const b = process.cpuUsage(a); l.push((b.user + b.system) / 1000); d.push(performance.now() - w); } console.log(ad.padEnd(10), 'cpu', l.map((v) => v.toFixed(0)).join(' '), '| duvar', d.map((v) => v.toFixed(0)).join(' ')); }

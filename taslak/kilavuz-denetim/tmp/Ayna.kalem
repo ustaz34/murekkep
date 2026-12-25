@@ -1,0 +1,5 @@
+# Ayna
+söz = "Anastas mum satsana"
+yaz "{söz:metin}"
+döngü i = uzunluk(söz) - 1 .. -1 adım -1
+    yaz_harf(söz{i})

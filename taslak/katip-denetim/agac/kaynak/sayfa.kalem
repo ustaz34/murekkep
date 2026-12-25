@@ -1,0 +1,208 @@
+# Sayfa: olaylar, kare, sayfa başlığı, düğmeler.
+#
+# Her uygulama bir iştir ve kendi döngüsünü kurar:
+#
+#     iş uygulama()
+#         sayfa("Adı")
+#         döngü kare()
+#             …
+#
+# kare() ekranı gösterir, bir sonraki kareyi bekler, olayları toplar. Okur çıkmak isterse
+# (çıkış tuşu ya da başlıktaki "İçindekiler") 0 döndürür.
+
+Basılı = yer(256)            # o anda basılı duran tuşlar
+Kuyruk = yer(256)            # yazılan harfler
+Kuyruk_n = 0
+
+Zaman = aygıt(2, 0)
+Px = -1; Py = -1             # parmağın (ya da farenin) yeri
+Tutuyor = 0                  # parmak sayfada mı
+Dokundu = 0                  # bu karede değdi
+Kalktı = 0                   # bu karede kalktı
+Tuş = 0                      # bu karede basılan son tuş
+Denetim = 0                  # denetim (Ctrl) ile basılan harf
+Geçen = 0                    # önceki kareden beri geçen milisaniye (en çok 100)
+Eğim_x = 0; Eğim_y = 0       # aygıtın eğimi, 1/10 derece
+Başlıklı = 0
+Düğme_no = 0; Düğme_sayısı = 0; Seçili_düğme = 0         # sekme tuşu düğmeden düğmeye geçer
+Çevrilen = 0                 # yeni sayfa yaprak çevrilerek açılacaksa yönü
+Alt_yaprak = yer(EKRAN_BOYU * 2); Üst_yaprak = Alt_yaprak + EKRAN_BOYU
+Kesilince = 0                # bir iş: üstte çalışan program yarıda kesilince önce ona gidilir
+
+# Üst_yaprak'ı sağ alt köşesinden tutup sola çevirir, altından Alt_yaprak çıkar. f kıvrımın alt
+# kenardaki yeridir: EN iken yaprak kapalıdır, 0'a varınca bütünüyle çevrilmiş olur.
+iş kıvır(f)
+    e = büyüğü(f, 0) / 5 + 1                              # kıvrımın eğikliği, 1/256
+    önceki = EN
+    döngü y = 0 .. BOY
+        h = BOY - y
+        k = f + (h * e >> 8)                              # kıvrım bu satırda nerede
+        u = büyüğü(2 * f - EN + (h * e >> 7), f - h * 128 / e)       # çevrilen yaprağın kenarı
+        p = EKRAN + y * ENİNE
+        q = Alt_yaprak + y * ENİNE
+        kopyala(p, Üst_yaprak + y * ENİNE, ENİNE)
+        eğer u < k
+            w = arada(k, 0, EN) >> 5
+            p[w] ^= (p[w] ^ q[w]) & -1 << (büyüğü(k, 0) & 31)
+            w = w * 4 + 4
+            kopyala(p + w, q + w, ENİNE - w)
+            Kip = EKLER                                   # gölgesi
+            ton(32); yatay(k, k + 6, y); ton(12); yatay(k + 6, k + 16, y); yatay(u - 6, u, y)
+            Kip = ÖRTER
+            ton(0); yatay(u, k, y)
+            ton(12); yatay(büyüğü(u, k - 10), k, y)
+            ton(64); yatay(küçüğü(u, önceki), u + 1, y); yatay(k - 1, k, y)
+            önceki = u
+
+# Bundan sonra çizilecek sayfa bir yaprak çevrilerek gelsin: yön -1 ileri, 1 geri.
+iş çevir(yön): Çevrilen = yön; kopyala(Alt_yaprak + (yön < 0) * EKRAN_BOYU, EKRAN, EKRAN_BOYU)
+
+iş yaprağı_oynat()
+    yön = Çevrilen; Çevrilen = 0
+    desen = Desen; kip = Kip; hedef = Hedef
+    Hedef = EKRAN
+    yeni = Alt_yaprak + (yön > 0) * EKRAN_BOYU
+    kopyala(yeni, EKRAN, EKRAN_BOYU)
+    f = EN
+    eğer yön > 0: f = -28
+    hız = 0
+    döngü f >= -28 ve f <= EN
+        kıvır(f)
+        z = Zaman
+        Zaman = aygıt(1, EKRAN)
+        hız += küçüğü(Zaman - z, 40) * yön
+        f += hız * küçüğü(Zaman - z, 40) >> 7
+    kopyala(EKRAN, yeni, EKRAN_BOYU)
+    Desen = desen; Kip = kip; Hedef = hedef
+
+iş kare()
+    eğer Çevrilen: yaprağı_oynat()
+    sesi_besle()
+    z = aygıt(1, EKRAN)
+    Geçen = küçüğü(z - Zaman, 100)
+    Zaman = z
+    Dokundu = 0; Kalktı = 0; Tuş = 0; Denetim = 0
+    Düğme_sayısı = Düğme_no; Düğme_no = 0
+    sür = 1
+    döngü
+        o = aygıt(3)
+        eğer değil o: çık
+        tür = o >>> 24
+        d = o & 0xffffff
+        eğer tür == 1
+            Tuş = d & 255
+            Basılı{Tuş} = 1
+            eğer Tuş == 9 ve Düğme_sayısı: Seçili_düğme = Seçili_düğme % Düğme_sayısı + 1
+            eğer Kuyruk_n < 255: Kuyruk{Kuyruk_n} = Tuş; Kuyruk_n += 1
+            eğer Tuş == 27: sür = 0
+        yoksa eğer tür == 2: Basılı{d & 255} = 0
+        yoksa eğer tür < 6
+            Px = d >> 12
+            Py = d & 0xfff
+            Tutuyor = tür < 5
+            eğer tür == 3
+                Dokundu = 1
+                eğer Başlıklı ve Py < 24 ve Px < 110: sür = 0; Dokundu = 0
+            eğer tür == 5: Kalktı = 1
+            eğer tür == 3 veya tür == 5: çık   # değiş ve kalkış ayrı karelerde görünsün
+        yoksa eğer tür == 6: Eğim_x = (d >> 12) - 2048; Eğim_y = (d & 0xfff) - 2048
+        yoksa eğer tür == 7: Denetim = d
+    dön sür
+
+# Sırada bekleyen harfi verir, yoksa 0.
+iş harf_al()
+    eğer değil Kuyruk_n: dön 0
+    h = Kuyruk{0}
+    Kuyruk_n -= 1
+    kopyala(Kuyruk, Kuyruk + 1, Kuyruk_n)
+    dön h
+
+# Parmak bu kutunun içinde mi?
+iş üstünde(x, y, g, b): dön Px >= x ve Px < x + g ve Py >= y ve Py < y + b
+
+# Yeni bir sayfa açar: üstte başlık, altta ince bir çizgi.
+iş sayfa(ad)
+    sil()
+    Kip = ÖRTER
+    ton(64)
+    Kuyruk_n = 0
+    Başlıklı = 1
+    Dokundu = 0; Kalktı = 0; Tuş = 0
+    Düğme_no = 0; Seçili_düğme = 0
+    yazı(Defter, EĞİK)
+    Sağ = EN; Alt = BOY; Üst = 26
+    konum(8, 3)
+    yaz "\A İçindekiler",
+    sağa_yasla(ad, EN - 9, 3)
+    kutu(0, 21, EN, 1)
+    yazı(Defter, 0)
+    konum(12, 30)
+
+# Etiket gibi köşeleri çentikli bir düğme; bu karede dokunulduysa ya da sekme tuşuyla seçilip
+# giriş tuşuna basıldıysa 1 döndürür.
+iş düğme(m, x, y, g)
+    Kip = ÖRTER
+    içinde = üstünde(x, y, g, 22)
+    Düğme_no += 1
+    seçili = Düğme_no == Seçili_düğme
+    ton(0)
+    kutu(x, y, g, 22)
+    ton(64)
+    çerçeve(x, y, g, 22)
+    ton(0)
+    nokta(x, y); nokta(x + g - 1, y); nokta(x, y + 21); nokta(x + g - 1, y + 21)
+    ton(64)
+    nokta(x + 1, y + 1); nokta(x + g - 2, y + 1); nokta(x + 1, y + 20); nokta(x + g - 2, y + 20)
+    konum(x + (g - en(m) >> 1), y + 3)
+    yaz_metin(m)
+    eğer seçili: çerçeve(x + 2, y + 2, g - 4, 18)
+    eğer içinde ve Tutuyor: ters_çevir(x + 2, y + 2, g - 4, 18)
+    dön içinde ve Kalktı veya seçili ve Tuş == 10
+
+# Okurdan en çok n harflik bir satır ister; tamponda duran yazıyla başlar. Vazgeçerse 0 döner.
+iş sor(m, tampon, n)
+    kopyala(ARKA, EKRAN, EKRAN_BOYU)
+    aygıt(9, 1)
+    u = uzunluk(tampon)
+    yanıt = -1
+    Kuyruk_n = 0
+    döngü yanıt < 0
+        ton(0); kutu(20, 120, 320, 70)
+        ton(64); çerçeve(20, 120, 320, 70); çerçeve(22, 122, 316, 66)
+        yazı(Defter, EĞİK)
+        konum(32, 128); yaz_metin(m)
+        yazı(Defter, 0)
+        konum(32, 156); yaz_metin(tampon)
+        eğer Zaman & 512: kutu(X + 1, 157, 1, 14)
+        ton(32); yatay(32, 328, 174)
+        eğer değil kare(): yanıt = 0
+        döngü yanıt < 0
+            h = harf_al()
+            eğer değil h: çık
+            eğer h == 10: yanıt = u > 0
+            yoksa eğer h == 8: u -= u > 0
+            yoksa eğer h >= 32 ve h != 127 ve u < n: tampon{u} = h; u += 1
+            tampon{u} = 0
+    aygıt(9, 0)
+    kopyala(EKRAN, ARKA, EKRAN_BOYU)
+    ton(64)
+    dön yanıt
+
+# Makine kesilince buraya gelir: 1 okur DUR'a bastı, 2 iş kendini sonsuza dek çağırdı.
+iş kesildi(neden)
+    Tampon = 0; Hedef = EKRAN; Kip = ÖRTER; Çevrilen = 0
+    doldur(Basılı, 0, 256)
+    aygıt(9, 0)
+    sus()
+    f = Kesilince
+    Kesilince = 0
+    eğer f: neden = f(neden)
+    içindekiler(neden)
+
+# Defter'i açar: kesmeleri karşılar, dosyaları ve hattatın harflerini hazırlar. Bundan sonra
+# alınan bellek, bir uygulamadan çıkınca Taban'a kadar geri verilir.
+iş defteri_aç()
+    (4)[0] = kesildi & 0xffff
+    dolabı_aç()
+    hat_kur(dosya("hat")[D_METİN])
+    Taban = Boş

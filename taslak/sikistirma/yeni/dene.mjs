@@ -1,0 +1,10 @@
+import { sıkıştır, aç } from './sikistir.js';
+import { readFileSync } from 'node:fs';
+const D = '/tmp/claude-0/s/919849602988/scratchpad/sikistirma/derlem/';
+const metin = readFileSync(D + (process.argv[2] ?? 'gercek.bin')), kod = readFileSync(D + 'kod2.bin'), veri = readFileSync(D + 'veri2.bin');
+const birlikte = Buffer.concat([metin, veri]);
+let t = performance.now(); const a = sıkıştır([{ bayt: metin }]); console.log('metin', a.length, (performance.now() - t | 0) + ' ms');
+console.log('kod', sıkıştır([{ bayt: kod, kod: 1 }]).length, 'metin+veri', sıkıştır([{ bayt: birlikte }]).length, 'veri+metin', sıkıştır([{ bayt: Buffer.concat([veri, metin]) }]).length);
+const s = sıkıştır([{ bayt: birlikte }, { bayt: kod, kod: 1 }]); console.log('hepsi', s.length);
+t = performance.now(); const [m2, k2] = aç(s, [{ boy: birlikte.length }, { boy: kod.length, kod: 1 }]);
+console.log('açma', (performance.now() - t | 0) + ' ms', Buffer.compare(Buffer.from(m2), birlikte) === 0, Buffer.compare(Buffer.from(k2), kod) === 0);

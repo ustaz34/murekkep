@@ -198,7 +198,7 @@ damla() {
 # Sayfayı uçbirime sığdırıp çizer; bir Braille harfi 2 × 4 noktadır. Paylar 2³⁰'la çarpılmış tam sayılardır.
 ciz() {
   local bit=(1 8 2 16 4 32 64 128) bir=$((1 << 30)) v0 v u x y pay dolu alan devir satir harfler metin s kalan=() y1 y2 x1 x2 i=0
-  ((en = kat ? 360 : 4 * dikey * 360 / 512, en = en > 2 * yatay ? 2 * yatay : en, en = (en > 360 ? 360 : en) & -2,
+  ((en = kat ? 360 : 4 * dikey * 360 / 512, en = en > 2 * yatay ? 2 * yatay : en, en = en > 360 ? 360 : en < 2 ? 2 : en & -2,
     boy = 512 * en / 360, tepe = (kat - 1) * 2 * dikey, tepe = tepe > boy - 4 * dikey ? boy - 4 * dikey : tepe,
     tepe = (tepe < 0 ? 0 : tepe) & -4, sol = (yatay - en / 2) / 2))
   metin=$'\e[38;2;30;28;26;48;2;244;240;230m'
@@ -311,7 +311,7 @@ case $#:$1:$2 in
       done
     } >"$5" ;;
   1:?*)
-    canli=1 dolap=$1.dolap kat=0 en=1 tepe=0 sol=0 kapat=0 kesildi=0 olaylar=() damlalar=()
+    canli=1 dolap=$1.dolap kat=0 en=2 tepe=0 sol=0 kapat=0 kesildi=0 olaylar=() damlalar=()
     milisaniye
     acilis=$ms
     printf -v fark '%(%z)T' -1

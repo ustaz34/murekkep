@@ -1,0 +1,10 @@
+import { derle, Okur, dolap, yanyana, kare, kaynak, readFileSync } from './okur.mjs';
+const d = derle();
+let k = [];
+let o = new Okur(d, { saklanan: dolap({ p: 'döngü i = 1 .. 101: yaz "{i}. satır"\nyaz "Toplam: 5050"\n', kitap: readFileSync('/home/user/murekkep/kaynak/kilavuz.txt', 'utf8'), tarifim: readFileSync('/home/user/murekkep/kaynak/tarif.txt', 'utf8') }) });
+o.değ(100, 66); o.bekle(2); o.bas('çalıştır'); o.bekle(5); k.push(kare(o));
+o.bas('giriş'); o.bas('çık'); o.bekle(2);
+o.değ(100, 90); o.bekle(2); k.push(kare(o));
+o.bas('çık'); o.bekle(2);
+o.değ(100, 114); o.bekle(2); k.push(kare(o));
+yanyana('d6', k);

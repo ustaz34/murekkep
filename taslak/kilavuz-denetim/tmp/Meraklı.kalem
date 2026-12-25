@@ -1,0 +1,10 @@
+# Meraklı
+iş göz(x, y)
+    ton(64); daire(x, y, 44)
+    ton(0); daire(x, y, 41)
+    a = açı(Px - x, Py - y)
+    x += 24 *. kos(a); y += 24 *. sin(a)
+    ton(64)
+    eğer Zaman % 3000 > 120: daire(x, y, 14)
+döngü kare()
+    göz(130, 230); göz(230, 230)

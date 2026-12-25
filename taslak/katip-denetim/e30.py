@@ -1,0 +1,6 @@
+değiş('''        sayfa(Açılan)
+        program()
+''', '''        sayfa(Açılan)
+        kare()
+        program()
+''')

@@ -1,0 +1,223 @@
+# Gravür: kâğıttaki damlaların çapında saklı resim.
+#
+# Damlanın yeri veriyi, çapı resmi taşır; o resmi bu dosya çizer. Tek bir fırça vardır: bir eğri
+# boyunca yürüyen, genişliği değişen bir şerit. Şeridin "malzemesi" (manto, kol, yaprak …) her
+# noktanın tonunu ve taramasını söyler; ton, oyma kalemiyle kazınmış gibi kalınlaşıp incelen
+# çizgilere döner. Şeritler "gravür" dosyasındadır; sırayla çekilir, sonraki öncekini örter.
+#
+# Resim 703 × 927 birimdir; kâğıda da ekrana da kendi ölçeğinde kazınır.
+
+# Malzemeler: 0 kâğıt, 1 mürekkep, 2 göz akı; ötekiler taranır. 4 ve 5 vantuzlu koldur, 11 yazı ucu.
+sabit KOL = 3, YÜZGEÇ = 6, TÜY = 7, MANTO = 8, KAPAK = 9, YAPRAK = 10
+
+Noktalar = yer(1200)         # şeridin noktaları: x, y, yarı genişlik (1/256 birim)
+Katsayı = yer(48)            # eğri parçasının katsayıları
+
+iş salınım(a): dön sin(a << 4) >> 8                  # tam tur 256, genlik 256
+
+# Oyma çizgi: ton 0 … 255; evre, çizginin neresinde olduğumuzdur (iki çizginin arası 256).
+iş oyma(ton, evre)
+    evre &= 255
+    eğer evre > 127: evre = 255 - evre
+    ton = 128 + ((ton - evre * 2) * Ölçek >> 6)
+    eğer ton < 0: dön 0
+    eğer ton > 255: dön 255
+    dön ton
+
+# Şeridin bir noktasının koyuluğu, 0 … 255; eksiyse tuvale dokunulmaz.
+# m: malzeme; t: enine yer, kenarlar ±256; w: yarı genişlik.
+iş boyası(m, t, w)
+    a = t
+    eğer t < 0: a = -t
+    s = Yol                                          # şeridin başından uzaklık (1/16 birim)
+    k = w * (256 - a) >> 8                           # kenara uzaklık, dışarıda eksi
+    eğer m < KOL
+        eğer k < 0: dön (m >> 1) * 256 - 1
+        dön (m & 1) * 255
+    eğer m == YÜZGEÇ
+        k = 212 - (Kıvrım * 3 >> 4) - t             # dalgalı dış kenar
+        eğer k < 0: dön -1
+        eğer k < 14: dön 0
+        f = Kıvrım * büyüğü(110 - t, 0) >> 8
+        eğer t > 0: f -= Kıvrım * t >> 9
+        dön oyma(84 + f, (s * 9 >> 2) + (Kırışık * (t + 256) >> 10))
+    eğer m == TÜY
+        f = mutlak((s * 3 >> 1 & 255) - 128)
+        dön 256 * (k >= 0 ve t < 250 - (f * 3 >> 1)) - 1
+    y = t * t >> 9
+    g = t * Işık >> 8
+    eğer m == MANTO ve s > 3600                      # yaka: dalgalı ön kenar
+        f = 4040 + y * 2 + (salınım(64 + (t * 5 >> 2)) * 3 >> 2) - s
+        eğer f < 0: dön -1
+        eğer f > 60 ve f < 130: dön 0
+        eğer f < 170: dön 255
+    eğer k < 640                                     # kontur, dışında ak bir hale
+        eğer k >= 0: dön 255
+        eğer m < YÜZGEÇ ve Kol_tonu > 242: dön -1
+        dön 0
+    eğer m < YÜZGEÇ
+        eğer m > KOL ve s > 1919 ve s < 5280         # vantuzlar
+            f = s % 240 - 120
+            k = (t * w >> 12) * (m * 2 - 9) - (w >> 5)
+            k = f * f + k * k
+            eğer k < 900: dön 255
+            eğer k < 6801: dön 0
+            eğer k < 12000: dön 255
+        dön oyma(Kol_tonu + ((y - g) * 230 >> 8), (s * 7 >> 2) + y * 2)
+    eğer m == MANTO
+        f = (s * 13 >> 5) + (salınım((t >> 1) + (s >> 4)) >> 2) + (salınım(t + 60) >> 4)
+        f = salınım(f) + (salınım(f * 2 + (t >> 1) + 20) >> 1)
+        dön oyma(92 + (f * (256 - y) >> 9) + ((y - g) * 150 >> 8), t * 15)
+    eğer m == KAPAK: dön oyma(120 - (g >> 1), t * 5 >> 1)
+    k = a * w >> 8                                   # orta çizgiye uzaklık
+    eğer m == YAPRAK
+        eğer k < 390: dön 255
+        dön oyma(130 - 90 * (t > 0), (s * 3 >> 1) + (k >> 4))
+    f = (s >> 4) - 66                                # yazı ucu: delik, yarık, mürekkepli burun
+    eğer f * f + (k * k >> 16) < 60 veya s > 1060 ve k < 430 veya s > 2180: dön 255
+    dön oyma(20 - (g >> 1), s * 7 >> 2)
+
+# Eğri parçasının u'daki yeri ve gidişi (0 <= u < 1.0); k: 0 x, 1 y, 2 genişlik.
+iş eğri(k, u)
+    c = Katsayı + k * 4
+    dön ((c[9] *. u + c[6]) *. u + c[3]) *. u + c[0] >> 1
+
+iş eğim(k, u)
+    c = Katsayı + k * 4
+    dön (c[9] * 3 *. u + c[6] * 2) *. u + c[3] >> 5
+
+# Şeridi (x, y) noktasında boydan boya keser, kesiti boyar; (nx, ny) enine doğrultudur.
+iş kesit(m, x, y, nx, ny, w)
+    Işık = -(nx * 5 + ny * 7 >> 11)                  # ışık sol üstten gelir
+    en = Tuval_eni
+    son = Tuval_sonu
+    k = w + 640
+    x = (x - nx *. k) * Ölçek                        # 1/65536 nokta
+    y = (y - ny *. k) * Ölçek
+    nx = nx * 23 >> 5                                # adım: 23/32 nokta
+    ny = ny * 23 >> 5
+    q = -k
+    döngü q <= k
+        v = boyası(m, (q << 8) / w, w)
+        eğer v >= 0
+            p = (y >> 16) * en + (x >> 16)
+            eğer p < son: Tuval{p} = v
+        q += Enine_adım; x += nx; y += ny
+
+# n noktadan geçen bir eğri boyunca m malzemesinden bir şerit çeker, istenirse aynadaki eşini de.
+iş şerit(m, n, ayna)
+    s = 0
+    döngü i = 0 .. n - 1
+        döngü k = 0 .. 3                             # Catmull–Rom: her noktanın üstünden geçer
+            p = Noktalar + (i * 3 + k) * 4
+            c = Katsayı + k * 4
+            c[0] = p[3] * 2
+            c[3] = p[6] - p[0]
+            c[6] = p[0] * 2 - p[3] * 5 + p[6] * 4 - p[9]
+            c[9] = (p[3] - p[6]) * 3 - p[0] + p[9]
+        u = 0
+        döngü u < 1.0
+            dx = eğim(0, u)
+            dy = eğim(1, u)
+            l = karekök(dx * dx + dy * dy) + 1
+            w = eğri(2, u)
+            eğer w > 0
+                x = eğri(0, u)
+                y = eğri(1, u)
+                nx = (-dy << 16) / l
+                ny = (dx << 16) / l
+                Yol = s >> 4
+                Kol_tonu = 46 + (büyüğü(y - 480 * 256, 0) * 85 >> 14) + büyüğü(330 - (Yol >> 1), 0)
+                Kıvrım = salınım(Yol * 9 >> 5)
+                Kırışık = salınım((Yol * 9 >> 5) + 64)
+                kesit(m, x, y, nx, ny, w)
+                eğer ayna: kesit(m, 703 * 256 - 1 - x, y, -nx, ny, w)
+            h = 32768 / Ölçek                        # boyuna adım: yarım nokta
+            eğer w < 2560: h >>= 1                   # ince şerit keskin döner
+            s += h
+            u += küçüğü((h << 12) / l, 8192)
+
+# Mürekkep bulutu: yatık çizgiler ebru gibi burulur. Girdaplar x, y, yarıçap, dönüş dörtlüleridir;
+# x resmin düşey ekseninden ölçülür, girdaplar iki yanda birbirinin aynadaki eşidir.
+Girdaplar = [-291, 74, 116, 215, -337, 262, 92, -215, -279, 502, 126, 215, -141, 4, 76, -215,
+    -351, 392, 72, 215]
+
+iş ara(p, g, v): dön p[0] * (4 - v) + p[g] * v
+
+iş bulut()
+    ilk = Boş
+    g = (Tuval_eni >> 2) + 2
+    n = (Tuval_sonu / Tuval_eni >> 2) * g + g * 2
+    d = yer(n * 8)                                   # her dört noktada bir ton ve evre
+    döngü i = 0 .. n
+        x = (i % g << 16) / Ölçek - 351 * 64         # 1/64 birim
+        y = (i / g << 16) / Ölçek
+        yan = 1 - 2 * (x > 0)
+        x *= yan
+        alt = 0                                      # kolların altı ak kalsın
+        eğer x > -261 * 64: alt = büyüğü(y + (x * 5 >> 4) - 428 * 64, 0) * 9 >> 6
+        döngü j = Girdaplar .. Girdaplar + 80 adım 16
+            r = j[2] << 6
+            dx = x - (j[0] << 6)
+            dy = y - (j[1] << 6)
+            eğer mutlak(dx) < r ve mutlak(dy) < r
+                f = 4096 - (karekök(dx * dx + dy * dy) << 12) / r
+                eğer f > 0
+                    a = (f * f >> 12) * j[3] >> 8
+                    x += dx *. kos(a) - dy *. sin(a) - dx
+                    y += dx *. sin(a) + dy *. kos(a) - dy
+        p = x / 384
+        q = (y - 276 * 64) / 352
+        t = 590 - (p * p + q * q >> 3)               # koyuda da kıl gibi ak çizgiler kalsın
+        d[i] = küçüğü(t, (t >> 4) + 222 + 33 * (Ölçek < 200)) - alt
+        d[n + i] = (y * 5 >> 4) + (salınım((x * yan >> 6) + (y >> 7) + 95) >> 1)
+    p = Tuval
+    döngü y = 0 .. Tuval_sonu / Tuval_eni
+        t = d + (y >> 2) * g * 4
+        a = ara(t, g, y & 3) * 4; b = ara(t + n * 4, g, y & 3) * 4
+        da = 0; db = 0
+        döngü x = 0 .. Tuval_eni
+            eğer değil x & 3
+                t += 4
+                da = ara(t, g, y & 3) - (a >> 2); db = ara(t + n * 4, g, y & 3) - (b >> 2)
+            p{0} = oyma(a >> 4, b >> 4)
+            p += 1; a += da; b += db
+    Boş = ilk
+
+iş adımı(h): h -= 80; dön h * (mutlak(h) + 14) * 10
+
+# Gravürü çizer. Tuval, en × boy bayttır (0 kâğıt … 255 mürekkep) ve resmin sol üst köşesinden
+# başlar. Ölçek 256 iken bir birim bir noktadır; verilen ene en çok en · 256 / 703 ölçeği sığar
+# (ekranda 131). Boy küçükse resmin altı kesilir, büyükse altta kâğıt kalır.
+#
+# Çizimin her satırı bir şerittir: malzemesi ("0" … ";" ya da aynadaki eşiyle birlikte "@" … "K"),
+# ilk noktanın x ve y'si (ikişer harf, yarım birim) ile genişliği, sonra her noktanın dx, dy ve
+# genişliği. Her harf bir sayıdır: "#" 0, "}" 90. Adımlar küçükken ince, büyürken kabadır.
+iş gravür(çizim, tuval, en, boy, ölçek)
+    Tuval = tuval
+    Tuval_eni = en
+    Tuval_sonu = en * boy
+    Ölçek = ölçek
+    Enine_adım = 47104 / ölçek
+    bulut()
+    c = çizim
+    döngü c{0}
+        m = c{0}
+        x = c{1} * 91 + c{2} - 3220 << 7
+        y = c{3} * 91 + c{4} - 3220 << 7
+        c += 5
+        n = 0
+        p = Noktalar
+        döngü
+            n += 1
+            p += 12
+            w = c{0} - 35
+            p[0] = x; p[1] = y; p[2] = w * w * 4
+            c += 1
+            eğer c{0} < 35: çık
+            x += adımı(c{0}); y += adımı(c{1})
+            c += 2
+        c += c{0} == 10
+        kopyala(p + 12, p, 12)                       # uçtaki noktalar iki kez sayılır
+        kopyala(Noktalar, Noktalar + 12, 12)
+        şerit(m & 15, n, m >> 6)

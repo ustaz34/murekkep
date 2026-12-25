@@ -1,0 +1,46 @@
+# Ses: nota() hazır bir çalgıdır.
+#
+# Başka ses isteyen Çalan'a bir iş koyar: çalan(t, n), t'den başlayan n sözcüğe -32768 .. 32767
+# arasında birer örnek yazar.
+
+sabit ÖRNEKLEME = 22050      # saniyede
+
+Çalan = 0
+Örnekler = yer(4096)
+Notalar = yer(128)           # sekiz nota: evre, artış, genlik, sönüm
+
+# 2 üzeri x (16.16)
+iş üs2(x)
+    k = x & 0xffff
+    k = 1.0 + k *. (0.6957 + k *. (0.2252 + k *. 0.0791))
+    x >>= 16
+    eğer x < 0: dön k >> -x
+    dön k << x
+
+iş sesi_besle()
+    eğer değil Çalan: dön
+    n = küçüğü(ÖRNEKLEME / 10 - aygıt(4, 0, 0), 1024)
+    eğer n > 63: Çalan(Örnekler, n); aygıt(4, Örnekler, n)
+
+iş sus(): Çalan = 0; doldur(Notalar, 0, 128)
+
+# perde yarım sesin yüzde biridir (orta la 6900), süre milisaniye, şiddet 0 .. 100
+iş nota(perde, süre, şiddet)
+    n = Notalar
+    döngü p = Notalar .. Notalar + 128 adım 16: eğer p[2] < n[2]: n = p
+    n[0] = 0
+    n[1] = üs2((perde - 6900 << 12) / 75) * 1308           # 440 * 65536 / ÖRNEKLEME
+    n[2] = şiddet << 20
+    n[3] = 9000 / süre
+    Çalan = notaları_çal
+
+iş notaları_çal(t, n)
+    doldur(t, 0, n * 4)
+    döngü p = Notalar .. Notalar + 128 adım 16
+        e = p[0]; a = p[1]; g = p[2]; s = p[3]; b = Sinüs
+        eğer g >> 16
+            döngü q = t .. t + n * 4 adım 4
+                q[0] += (b[e >>> 20] + (b[e >>> 18 & 4095] >> 2) >> 6) * (g >> 16) >> 10
+                e += a
+                g -= (g >> 16) * s
+            p[0] = e; p[2] = g

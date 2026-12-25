@@ -1,0 +1,9 @@
+# Dama
+döngü y = 0 .. 8
+    döngü x = 0 .. 8
+        eğer (x + y) % 2
+            kutu(x * 45, 80 + y * 45, 45, 45)
+        yoksa eğer y < 3
+            daire(x * 45 + 22, 102 + y * 45, 15)
+        yoksa eğer y > 4
+            çember(x * 45 + 22, 102 + y * 45, 15)

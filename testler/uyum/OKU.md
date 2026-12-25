@@ -63,7 +63,7 @@ makinem <görüntü> --kare <N> --cikti <ekran.pbm>
 ```
 
 Aynı aygıtlarla, `EKRAN`a N'inci kez sorulana kadar yürütür; o an gösterilen resmi 360 × 512'lik ikili PBM
-(`P4`) olarak yazar. Böylece bütün sistem de sınanabilir: `node araclar/yap.mjs --ham` ile üretilen
+(`P4`) olarak yazar; belleğin sonunu aşan satırlar boştur. Böylece bütün sistem de sınanabilir: `node araclar/yap.mjs --ham` ile üretilen
 `yapim/ham.img` her makinede aynı sayfayı göstermelidir.
 
 ## Sınamalar

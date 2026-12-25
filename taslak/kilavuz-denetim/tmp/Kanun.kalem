@@ -1,0 +1,10 @@
+# Kanun
+tel = [0, 9, 17, 22, 31, 40, 48, 53]
+döngü i = 0 .. 8
+    y = 60 + i * 30
+    kutu(22 + i * 45, y, 2, 480 - y)
+döngü kare()
+    i = Px / 45
+    eğer Tutuyor ve (Dokundu veya i != Son)
+        nota(6700 + tel[i] * 1200 / 53, 900, 70)
+    Son = i

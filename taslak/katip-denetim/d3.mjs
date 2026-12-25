@@ -1,0 +1,14 @@
+import { derle, Okur, dolap, yanyana, kare, kaynak } from './okur.mjs';
+const d = derle();
+const o = new Okur(d, { klavyeBoyu: 300 });
+let k = [];
+o.değ(100, 72); o.bekle(2); k.push(kare(o));
+o.yaz('oyunum'); k.push(kare(o));
+o.bas('giriş'); o.bekle(2); k.push(kare(o));
+yanyana('d3', k);
+k = [];
+o.yaz('yaz "Merhaba!"\niş kare_çiz(x)\nkutu(x, 200, 30, 30)\n'); k.push(kare(o));
+o.bas('sil'); o.yaz('döngü i = 0 .. 6: kare_çiz(i * 40 + 60)\n');
+o.çubuk(0); o.bekle(3); k.push(kare(o));
+o.değ(150, 300); o.bekle(3); k.push(kare(o));
+yanyana('d3b', k);

@@ -1,0 +1,6 @@
+# Satranç
+yazı(Daktilo, 0)
+buğday = 1
+döngü k = 1 .. 34
+    yaz "{k}. karede {buğday} buğday"
+    buğday *= 2

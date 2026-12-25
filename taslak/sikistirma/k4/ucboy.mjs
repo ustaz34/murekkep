@@ -1,0 +1,5 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { Derleyici, dök } from '/home/user/murekkep/js/derleyici.js';
+const oku1 = (a) => `#: ${a}\n` + readFileSync(new URL(`uc/kaynak/${a}.kalem`, import.meta.url), 'utf8'), oku = (a) => (a === 'tohum' ? oku1('filiz') : '') + oku1(a);
+export function birim(ad, kod, genel) { const derle = (veri) => { const d = new Derleyici({ kod, veri, genel }), g = d.derle(oku(ad)); if (d.Hata) throw new Error(ad + JSON.stringify(d.Hata)); return { d, g }; }; const ilk = derle(kod + 0x4000), veri = ilk.d.Kod * 4, s = derle(veri); if (s.d.Kod * 4 !== veri) throw new Error('boy değişti'); return { d: s.d, giriş: s.g, baytlar: s.d.bellek.slice(kod, s.d.Veri), kodBoyu: veri - kod }; }
+if (process.argv[1].endsWith('boy.mjs')) { const m = birim('model', 0x30000, 7), t = birim('tohum', 40, 7); console.log('model', m.baytlar.length, 'kod', m.kodBoyu, 'tohum', t.baytlar.length, t.d.işler.map((x) => x[0] + ' ' + (x[2] - x[1] + 1)).join(', ')); writeFileSync(new URL('model.bin', import.meta.url), m.baytlar); if (process.argv[2]) console.log(dök(t.d.sözcük, 10, t.d.Kod)); }

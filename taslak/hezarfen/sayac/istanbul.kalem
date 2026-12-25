@@ -1,0 +1,1505 @@
+# İstanbul: 1632'nin şehri, canlı bir gravür olarak.
+#
+# sahne(), Kuş_x, Kuş_y, Kuş_z'deki gözden görüneni ekrana çizer. Yerler metredir (16.16): x doğuya,
+# y kuzeye, z denizden yukarıya, sıfırı Galata Kulesi'nin dibi. Açılarda tam tur 65536'dır; yönler
+# kuzeyden sağa döner. Uzaktakiler önce çizilir, yakındakiler üstlerini örter. Eski gravürcüler
+# gibi abartır: anıtlar 3,2, evler 1,7, tepeler 1,8 kat büyüktür.
+#
+# Şehir aşağıdaki metinlerde durur: her harf 91 tabanında bir rakamdır. Metinleri veri/istanbul/uret
+# üretir.
+
+Alfabe = " .,'`:;~-_^!i1l|/)rtjvcxsunzoea2wk5S6hbdpqm8"
+Cami_verisi = "XXA@A&QVp&[%RNADE2`cd&Z%bZIFH&#2`$##IH7782K&Z%##EG77N&I&W$##WO;;<$K&U$##TI112#K&S$##9;/010#&G$##<</34$=&I$##=9,-.##$E$##31))*##%=$##"
+Dizekler = "~h=-----++)((((((('(((((()***+-/37;C[~"
+Harita = [
+    "5/z1jojcszonzkkaawSSS666w5esj|/tjs2w5an_`;.ae5",
+    "kha1oecrn2zuxilvewwwwa2ercz2tjakw2wnn/jsat'`|6",
+    "5w52^vc!/csuzusccrri^vsz2a2w22onucv)ii_i`-zvkw",
+    "wkeznn/tl!-_irnzs)_--_i|)rekwkw2ww2wwwwu:,ntkk",
+    "255xzna/__-jonj^-|tn2eouxxzx2wk5kkk52w-:_)i_1h",
+    "nawzccws^-----tz2w22w22wkwwwkkkwwxsk2r,`vks|Sd",
+    "zs2wwwzn!--)nneezvrs2wkwecjjowozul|or. .twwlwd",
+    "czoea|)`-/txe2eu)jne2w22wavlvnaou1!t^:~-/revo6",
+    "ssse21_`-ixjcnxtljcxezuouocivjutt/_-; ~-iuwokS",
+    "ncx2oji-:.!!jxt1!)/ucruutj)!ill!-.`~ ;-)ej2a2S",
+    "wxxoojl-.:-lrsv!!il/lvssji|_--.':   :^^cSeww56",
+    "wjnxnc)i^':-1/)!__il)unnt^-';~     `_/!u55Sk5k",
+    "w)oxunv//_:---11_ijxnzusr,;       `!|z)/whhS52",
+    "w/ocusxx)^,:`,._-!jxjssl-~       ,!x)auj2hbSkk",
+    "2/nxncvx//!.` :.-lsr|ctl~       '1cnjzoe2hd5k5",
+    "e/xxntjcjvti.:~,-|v/!^,~      ::1rtxo2e22dd655",
+    "o)ttnj)vxsv|^-;`-i)^-`       .--_i)uawawwdbS55",
+    "ej)/sc|tcxc/i-`;.-^_`       `!i^_)vu222wSh6S55",
+    "ajr)vc||)jct|^-:;'':        `!/1_1/ca22w56S5k5",
+    "aj))tc|11rvv/^!_`:~~        :_//iirxeea2Sh5kkS",
+    "aj)/rvr1i|tt|l)|^--'...'    ;,|t)/juune26d5wwS",
+    "at)/)vv)ii|//)vtli!_-!!'~    'icvjxsvxn2kbSw2S",
+    "or))|tvt|!!1)rcc)//ii)1-~    `^vvvxtrjvaeSS2z6",
+    "or/rl)jj)1^!|rjjtjt|||^.     :-/rtv||rjenwkoxh",
+    "o)1t1/ttr|^^il)rjjt//i-'     ~-l|))11lcuje2ujS",
+    "z/!ji|))|_--__^ii1/|1-.      ~`^i/l!l1xvtuzx)S",
+    "u/^t^||i_-......--^!_,        ;-_|i_!|c/)cuvcS",
+    "s/^r^|!-';     ;`',,'         ~:-1^-!)t1lrxjx5",
+    "s/!)_1,~                       ~;---i)l-^)r)x5",
+    "xl1/-!'                         ~;-11_-i!_i/t5",
+    "c^i|-.                          ~--!--_ir|!!j5",
+    "j_-!'                           '-i1--1/|t|jtS",
+    "t---:                           :_l1--1)rjrjx6",
+    "|--:                            :,,`;-!|/ttvsq",
+    "^-,                                 ;-^!1l/jx8",
+    ".-,                                `----^!|rsm",
+    ",'                                 ;~;~;`:-_^8",
+    "                                        ~~~;'u",
+    "                                       `^;  :,"]
+Kule_verisi = [
+    "G'#F7&EA>DS&HV'HY$CY#CbgIb(Id$&u(#y*",
+    "x+#f0(W0#U5V;5#9A>=B'=D$3D#3H%8H(%Q(#V*",
+    "5+#4E&1E#1M$7M($[(#`*",
+    "--#-0&(1#&E&#H(",
+    "3+#/3&)3#)O'+Q&",
+    "0)#0=&2>'2@$$K(#N*",
+    "?)#?6&K7(;:&1:#1<%%B'#E*",
+    "3'#33&13#(;'(=&#?("]
+Semt_verisi = "TuHS?$,iGFtP#,LTHc/$*PAOk?,$OzG1P,%JLH:S,%F(KUZ,%A`F(`)'BiR0P+&H:Nq=,$UKR?=)'XgUK<('`(ZF;)'h%]r5'(cvOaB+&c]L,B*&h%L_A)'lIWw9'(i.;)<''R0UKK$'"
+Sıcak_verisi = "R|R+/1UAGd02NbJV//X]Ta--d=Po//"
+Sur_verisi = "EBT)F7S4GTR5IRP`IxOVJmN(L.L]MjKfO[KEQOK.SMJvTLK/UAK<UvK+VBJLVVIKVjHSVeGdVVFqV>F-U|E'UPDCTJCASRBRRrB9QdB0OuB4MwBXL1CCJfCG##PPS/P2S*PZRqQ#R?Q,Q`PXP~P`PZP[PFPFOlP2O3P`NZPsMrPpMfPPM`P2N*Oa##PP"
+Sütunlar = "~hG91-+**)))(((((((((''())*)(((())*++-////5G~"
+Ufuk_verisi = "+#,&-(.'/$0#1#2'3&4'5#0#2*4+6/80:4<7>9?8A4C3E/H,K+O(S'W#"
+Yapı_verisi = "C#KhJaGC$QfD.FC%S4ExBC&H_I;FC'LFG-IC(E7LtFC)EzQ*FC*dlQ5IC+hALHIC,M~KWIC,S[PyKC,MUP,IC,X*TJIC,`>ZbIC,bIOtIC,NoF2IC,OMCfFC,>mR_IC,OMBTCC,HaLtFC-b`PaIC-VLS9IC-NqOaIC-d)O.IC-JCKeIC-LJI9IC-OpH:IC-CrH:IC-P2EkIK#PPPP#K$_BMf#K%TcHG#K&Q(DT#K'O+F,#K*UAG6#K*UAGE#K*UAGT#K*UAGd#K*UAGs#K*UAH&#K*UAH5#G%HmJ&CK(TWGl#K(TpGl#K)VTFr#K)STJz#G#R?L}5G#OpM5bG#TaN4-G$YVKUUG$[iQs+G#KUR0IG$XgA`2D#c;LF#"
+Şekiller = [
+    "b#AGAdb#LGL^b#5I5Yb#SI_Oc$8GA`IGc$FGL[^Oc$0K5W:G'$9]I]HZ:Z'$7RKRJP8P'$FXRXQVGV'$EOSORMFM'$0S:S9Q1Q)$-H0B4ANARCUH'G,O6M7G-H'GJJVKUHKG'(/CRCNA4Ac#-H7ESEb%7FQF&*Ad:cAa&*L^F]L[&*5Y/X5W&*,U%S,Qb#,O,Ub%+@U@b%0>W>b$-<M<",
+    "')+DWDSA/A'#,DWDVC-C'G&I/F/D*Db#VD_Eb#BDBWb#ODOR&D5^KE4G&DEUVEEF&*B_9^B[b#2C/@b#5C2@b#8C5@b#;C8@b#>C;@b#AC>@b#DCA@b#GCD@b#JCG@b#MCJ@b#PCM@b%-?S?b$3=W=",
+    "'$#Y`Y`-#-'H$U_U_N$N'I'K[KY-)-",
+    "b#3D6Bb#ODLBE*5CMCIA9AD*;G=C9Cb#;I<Ib#;D?@D*AGCC?Cb#AIBIb#ADE@D*GGICECb#GIHIb#GDK@b%8?L?b$6=G=",
+    ")*>MDMCIFA<A?I'#@PBPBM@M)#?TCTDRCP?P>Rb#>M:Rb#DMHR",
+    ")#>MDMCIFA<A?I'#@PBPBM@M)#?TCTDRCP?P>Rb#>M:Rb#DMHR",
+    "E*A`B`BAAA((B`R^LZRWBU",
+    ".IA~EpG`GOEEBA@A=E;O;`=p",
+    "E*@IBIBA@A3#AjGhJcI^OZQSNLHIAH:I4L1S3Z9^8c;hc#<UAXEVHNE`I^OYPSMLGJEU",
+    "g#-A6I>CAADCLIUA",
+    "'*BmHmI|C|'*:m@m?|9|'D;O@O;o/o'EBOGORpGp'#?ODOIs;s'E8:J:GL;Lb#::FKb#9:EKb#H:<Kb#I:=K'*;KGKGP;P",
+    "'I=JEJEA=A'H>7D7F=<=+#=;E;I>IBFE<E9B9>b#:BF<b#<EI?",
+    "0##Y)P/J5E;BAAGBMESJYP`Y`~#~0@#s)g/_5W;SARGSMWS_Yg`s`~#~b#(R#sb#-L)gb#2G/_b#7D5Wb#<B;Sb#AAARb#FBGSb#KDMWb#PGS_b#ULYgb#ZR`sk##|)u/o5k;iAhGiMkSoYu`|k##})v/p5l;jAiGjMlSpYv`}b#)h)ub#5X5kb#ASAhb#MXMkb#YhYu"]
+
+
+Say = yer(4096)
+iş say(i, n): Say[i] += n
+iş rakam(s, i): c = s{i}; dön c - 35 - (c > 92)
+iş metre(s, i): dön (rakam(s, i) * 91 + rakam(s, i + 1) - 4140) * 2
+iş seç(k, a, b): eğer k: dön a yoksa: dön b
+iş sn(a): dön Sinüs[a >> 4 & 4095]
+iş ks(a): dön Sinüs[(a >> 4) + 1024 & 4095]
+
+# Rastgele görünen ama hep aynı kalan sayılar: evlerin, dalgaların, bulutların yeri bundan çıkar.
+iş karma(a)
+    a = (a ^ a >>> 15) * 0x2c1b3c6d
+    a = (a ^ a >>> 12) * 0x297a2d39
+    dön a ^ a >>> 15
+
+# ---------------------------------------------------------------- tarama
+
+# Gravürün tonları koşut çizgilerdir. Taramalar, 16 yön, 8 ton ve 64 evre için yan yana 32 noktayı
+# tutar (1 kâğıt, 0 çizgi). Bir taramanın numarası yön * 8 + ton'dur: ton 0 boş, 7 düz mürekkep,
+# arasında çizgiler sıklaşır, kalınlaşır.
+Çizgi_arası = [8, 8, 6, 4, 3, 4, 3, 8]
+Çizgi_eni = [0, 1, 1, 1, 1, 2, 2, 8]
+
+iş taramaları_kur()
+    döngü d = 0 .. 128
+        t = d & 7
+        r = Çizgi_arası[t]
+        x = sn(d >> 3 << 11)
+        y = ks(d >> 3 << 11)
+        b = büyüğü(mutlak(x), mutlak(y)) >> 8
+        x = (x << 8) / b / r
+        y = (y << 8) / b / r
+        Tarama_x[d] = x << 5
+        Tarama_y[d] = y
+        döngü f = 0 .. 64
+            w = 0
+            g = (f << 10) + 32768 / r
+            döngü i = 0 .. 32
+                eğer (g & 65535) * r < Çizgi_eni[t] << 16: w |= 1 << i
+                g += x
+            Taramalar[(d << 6) + f] = ~w
+
+# y satırına a .. b noktalarında p desenini ekler.
+iş koşu(y, a, b, p)
+    eğer a < 0: a = 0
+    eğer b >= EN: b = EN - 1
+    eğer a > b veya y >>> 9: dön
+    s = EKRAN + y * ENİNE
+    m = p & -1 << a
+    n = -1 >>> ~b
+    i = a >> 5
+    j = b >> 5
+    eğer i == j: s[i] |= m & n; dön
+    s[i] |= m
+    döngü k = i + 1 .. j: s[k] |= p
+    s[j] |= p & n
+
+# (xa, ya)'dan (xb, yb)'ye çizgi; kesik çizgilerde desen'in bitleri sırayla nokta ya da boşluktur.
+iş çizik(xa, ya, xb, yb, desen)
+    x = xa
+    y = ya
+    eğer ya > yb: xa = xb; xb = x; ya = yb; yb = y
+    dx = xb - xa
+    dy = yb - ya
+    eğer yb < 0 veya ya >= BOY veya dy > 4000 veya mutlak(dx) > 4000: dön
+    eğer dy == 0: say(24, 1)
+    eğer dy == 0
+        eğer dx < 0: koşu(ya, xb, xa, desen) yoksa: koşu(ya, xa, xb, desen)
+        dön
+    m = (dx << 16) / dy
+    x = (xa << 16) + 32768
+    say(20 + (mutlak(dx) <= dy), 1); say(22 + (mutlak(dx) <= dy), küçüğü(yb, BOY) - büyüğü(ya, 0) + 1)
+    eğer mutlak(dx) <= dy                       # dik: her satırda bir nokta
+        eğer ya < 0: x -= m * ya; ya = 0
+        eğer yb >= BOY: yb = BOY - 1
+        s = EKRAN + ya * ENİNE
+        döngü y = ya .. yb + 1
+            q = x >> 16
+            eğer q >= 0 ve q < EN ve desen >> y & 1: s[q >> 5] |= 1 << q
+            x += m
+            s += ENİNE
+        dön
+    x += m >> 1                                 # yatık: her satırda bir koşu
+    içte = ya >= 0 ve yb < BOY ve xa | xb >= 0 ve xa < EN ve xb < EN
+    s = EKRAN + ya * ENİNE
+    döngü y = ya .. yb + 1
+        q = x >> 16
+        eğer y == yb: q = xb + seç(m > 0, 1, -1)
+        a = xa
+        b = q - 1
+        eğer m < 0: a = q + 1; b = xa
+        eğer içte ve a >> 5 == b >> 5: s[a >> 5] |= (2 << b) - (1 << a) & desen
+        yoksa: koşu(y, a, b, desen)
+        xa = q
+        x += m
+        s += ENİNE
+
+# ---------------------------------------------------------------- çokgen
+
+# Köşeler Köşe_x ile Köşe_y'ye dizilir; oy() onlardan bir çokgen oyar, listeyi boşaltır. Bir satır
+# çokgeni en çok iki yerinden keser: tepeden inen iki zincir her satırda kaplanan aralığı Kenarlar'a
+# yazar. Aralığın dış uçları dış çizgi, arası içtir; böylece içiyle çizgisi bir geçişte boyanır.
+
+# u köşesinden alt satıra, köşeleri yön'e doğru gezerek iner. k: 0 sol zincir, 2 sağ.
+iş zincir(k, u, yön, n, alt)
+    xa = Köşe_x[u]
+    ya = Köşe_y[u]
+    sol = xa
+    sağ = xa
+    p = Kenarlar + (ya * 16 + k * 4)
+    döngü
+        u += yön
+        eğer u == n: u = 0
+        eğer u < 0: u = n - 1
+        xb = Köşe_x[u]
+        yb = Köşe_y[u]
+        eğer yb < ya: çık
+        eğer yb == ya
+            eğer xb < sol: sol = xb
+            eğer xb > sağ: sağ = xb
+        yoksa eğer yb >= 0
+            m = (xb - xa << 16) / (yb - ya)
+            e = (xa << 16) + 32768 + (m >> 1)
+            eğer ya < 0
+                e -= m * ya
+                xa = e - m >> 16
+                ya = 0
+                sol = xa
+                sağ = xa
+                p = Kenarlar + k * 4
+            son = p + (yb - ya) * 16
+            eğer yb >= BOY: son = Kenarlar + BOY * 16
+            eğer m >= 0
+                döngü p < son
+                    q = e >> 16
+                    eğer q > sağ: sağ = q - 1
+                    p[0] = sol; p[1] = sağ
+                    sol = q; sağ = q
+                    e += m
+                    p += 16
+            yoksa
+                döngü p < son
+                    q = e >> 16
+                    eğer q < sol: sol = q + 1
+                    p[0] = sol; p[1] = sağ
+                    sol = q; sağ = q
+                    e += m
+                    p += 16
+            eğer yb >= BOY: dön
+            sol = xb
+            sağ = xb
+        xa = xb
+        ya = yb
+        eğer ya >= alt: çık
+    p[0] = sol; p[1] = sağ
+
+# kip: 0 dış çizgili, 1 çizgisiz, 2 saydam (yalnız mürekkep ekler), 3 dış çizginin de dışında bir
+# nokta kâğıt bırakır, 4 yalnız içi (üst üste binen yumakların ortak dış çizgisi böyle kalır)
+iş oy(tarama, kip)
+    n = Köşe_n
+    Köşe_n = 0
+    u = 0
+    alt = Köşe_y[0]; üst = alt
+    sol = Köşe_x[0]; sağ = sol
+    döngü i = 1 .. n
+        x = Köşe_x[i]
+        y = Köşe_y[i]
+        eğer y < üst: üst = y; u = i
+        eğer y > alt: alt = y
+        eğer x < sol: sol = x
+        eğer x > sağ: sağ = x
+    eğer alt < 0 veya üst >= BOY veya sağ < 0 veya sol >= EN: dön
+    x = Köşe_x[u]
+    i = u + 1                                   # tepenin hangi komşusu solda?
+    j = u - 1
+    eğer Köşe_x[i] == x ve Köşe_y[i] == üst: i += 1    # külahın tepesi üst üste iki köşedir
+    eğer i >= n: i = 0
+    eğer j < 0: j = n - 1
+    y = (Köşe_x[i] - x) * (Köşe_y[j] - üst) - (Köşe_x[j] - x) * (Köşe_y[i] - üst)
+    eğer değil y: y = Köşe_x[i] - Köşe_x[j]
+    i = seç(y > 0, 2, 0)
+    zincir(i, u, 1, n, alt)
+    zincir(2 - i, u, -1, n, alt)
+
+    say(0, 1); say(1, küçüğü(alt, BOY) - büyüğü(üst, 0) + 1); say(10 + kip, 1)
+    çizgili = kip == 0 veya kip > 2
+    taşar = sol < 0 veya sağ >= EN
+    ton = tarama & 7
+    dokulu = ton > 0 ve ton < 7
+    ex = Tarama_x[tarama]
+    ey = Tarama_y[tarama]
+    h = Taramalar + (tarama << 6) * 4
+    p = seç(ton, 0, -1)                         # desenin kâğıt kalan noktaları
+    eğer çizgili                                # ilk ve son satırın içi yoktur
+        eğer üst >= 0: Kenarlar[üst * 4 + 1] = 9999
+        eğer alt < BOY: Kenarlar[alt * 4 + 1] = 9999
+    eğer üst < 0: üst = 0
+    eğer alt >= BOY: alt = BOY - 1
+    l = Kenarlar + (üst - 1) * 16
+    s = EKRAN + (üst - 1) * ENİNE
+    f = ey * (üst - 1)
+    döngü y = üst .. alt + 1
+        f = f + ey
+        l += 16
+        s += ENİNE
+        a = l[0]                                # a .. d bütünü, b .. c içi
+        d = l[3]
+        b = a
+        c = d
+        eğer çizgili: b = l[1] + 1; c = l[2] - 1
+        eğer taşar
+            eğer a < 0: a = 0
+            eğer b < 0: b = 0
+            eğer c >= EN: c = EN - 1
+            eğer d >= EN: d = EN - 1
+        eğer a > d: geç
+        w = a >> 5
+        eğer w == d >> 5                        # tek sözcük: içi ve çizgisi bir yazmada
+            m = (2 << d) - (1 << a)
+            q = m
+            eğer çizgili
+                q = 0
+                eğer b <= c: q = (2 << c) - (1 << b)
+                eğer kip == 4: m = q
+                eğer kip == 3: s[w] &= ~(m << 1 | m >>> 1)
+            eğer dokulu: p = h[f + ex * w >> 10 & 63]
+            eğer kip == 2: s[w] |= m & ~p yoksa: s[w] = (s[w] | m) ^ q & p
+            geç
+        eğer kip == 3
+            eğer a > 0: s[a - 1 >> 5] &= ~(1 << a - 1)
+            s[d + 1 >> 5] &= ~(1 << d + 1)
+        eğer çizgili
+            eğer kip != 4
+                eğer b > c: koşu(y, a, d, -1)
+                yoksa eğer b - a + d - c > 9: koşu(y, a, b - 1, -1); koşu(y, c + 1, d, -1)
+                yoksa
+                    döngü x = a .. b: s[x >> 5] |= 1 << x
+                    döngü x = d .. c adım -1: s[x >> 5] |= 1 << x
+            a = b
+            d = c
+        eğer a > d: geç
+        k = a >> 5                              # önce ara sözcükler, sonra iki uç
+        say(2, 1); say(3, (d >> 5) - k + 1)
+        z = d >> 5
+        m = -1 << a
+        eğer dokulu
+            g = f + ex * k
+            t = seç(kip == 2, -1, 0)
+            döngü j = k + 1 .. z: g = g + ex; s[j] = s[j] & t | ~h[g >> 10 & 63]
+        yoksa: doldur(s + k * 4 + 4, ~p, (z - k - 1) * 4)
+        döngü
+            eğer k == z: m &= (2 << d) - 1
+            eğer dokulu: p = h[f + ex * k >> 10 & 63]
+            eğer kip == 2: s[k] |= m & ~p yoksa: s[k] = (s[k] | m) ^ m & p
+            eğer k == z: çık
+            k = z
+            m = -1
+
+iş kırık(desen)
+    döngü i = 1 .. Köşe_n: çizik(Köşe_x[i - 1], Köşe_y[i - 1], Köşe_x[i], Köşe_y[i], desen)
+    Köşe_n = 0
+
+# Köşeler hangi yöne dönüyor: yüzün önü bize mi bakıyor?
+iş önden()
+    a = 0
+    x = Köşe_x[0]
+    y = Köşe_y[0]
+    döngü i = 1 .. Köşe_n - 1
+        a = a + (Köşe_x[i] - x) * (Köşe_y[i + 1] - y) - (Köşe_x[i + 1] - x) * (Köşe_y[i] - y)
+    dön a > 0
+
+# ---------------------------------------------------------------- kamera
+
+# Bakış eğimi gerçek bir dönme değil mercek kaydırmasıdır: gravürcülerin yaptığı gibi, yere
+# bakarken de duvarlar, minareler hep koşut kalır.
+sabit EN_YAKIN = 3 << 16
+
+iş kamera_kur()
+    Yön_sin = sn(Kuş_yönü)
+    Yön_kos = ks(Kuş_yönü)
+    Yatış_sin = sn(Kuş_yatışı)
+    Yatış_kos = ks(Kuş_yatışı)
+    Açıklık = (192 << 16) / Odak
+    Ufuk_eğimi = -((Yatış_sin << 8) / (Yatış_kos >> 8))
+    Ufuk = Orta + (Kuş_eğimi >> 4) * Odak / (Yatış_kos >> 4)
+    Yatay_tarama = (1024 - Kuş_yatışı >> 11 & 15) * 8       # ufka koşut çizgilerin taraması
+
+# Dünyadaki noktayı kameranın gözüne çevirir.
+iş dönüş(x, y, z)
+    s = Yön_sin; k = Yön_kos; t = Yatış_sin; u = Yatış_kos
+    x -= Kuş_x
+    y -= Kuş_y
+    Derinlik = x *. s + y *. k
+    x = x *. k - y *. s
+    z -= Kuş_z + Kuş_eğimi *. Derinlik
+    Sağa = x *. u - z *. t
+    Yukarı = x *. t + z *. u
+
+iş izdüş()
+    İrilik = (Odak << 22) / (Derinlik >> 10)                # orada bir metre kaç nokta?
+    Ekran_x = 180 + (Sağa *. İrilik + 32768 >> 16)
+    Ekran_y = Orta - (Yukarı *. İrilik + 32768 >> 16)
+
+iş görünür()
+    dön Derinlik > EN_YAKIN * 4 ve mutlak(Sağa) >> 2 < Derinlik ve mutlak(Yukarı) >> 2 < Derinlik
+
+# Göze çok yaklaşabilen yüzler kırpılır: köşeler Kırpık'a dizilir, yüz() keser ve oyar.
+iş köşe_koy(x, y, z)
+    p = Kırpık + Kırpık_n * 4
+    p[0] = x; p[1] = y; p[2] = z
+    Kırpık_n += 3
+
+iş köşe(x, y, z): dönüş(x, y, z); köşe_koy(Sağa, Yukarı, Derinlik)
+
+# p. kırpma düzlemine uzaklık: yakın, sol, sağ, alt, üst
+iş düzleme(p, i)
+    eğer p == 0: dön Kırpık[i + 2] - EN_YAKIN
+    v = Kırpık[i + (p > 2)] >> 3
+    dön seç(p & 1, Kırpık[i + 2] - v, Kırpık[i + 2] + v)
+
+iş yüz(tarama, kip)
+    say(8, 1)
+    n = Kırpık_n
+    Kırpık_n = 0
+    taşar = 0
+    döngü p = Kırpık .. Kırpık + n * 4 adım 12
+        m = p[2]
+        eğer m < EN_YAKIN veya mutlak(p[0]) >> 3 > m veya mutlak(p[1]) >> 3 > m: taşar = 1
+    eğer taşar
+        döngü p = 0 .. 5
+            j = n - 3
+            dj = düzleme(p, j)
+            m = 0
+            döngü i = 0 .. n adım 3
+                di = düzleme(p, i)
+                eğer di ^ dj < 0
+                    t = (dj >> 12 << 14) / (dj - di >> 12) << 2
+                    döngü k = 0 .. 3
+                        Kırpılan[m] = Kırpık[j + k] + (Kırpık[i + k] - Kırpık[j + k]) *. t
+                        m += 1
+                eğer di >= 0: döngü k = 0 .. 3: Kırpılan[m] = Kırpık[i + k]; m += 1
+                j = i
+                dj = di
+            n = m
+            eğer n < 9: dön
+            kopyala(Kırpık, Kırpılan, n * 4)
+    döngü p = Kırpık .. Kırpık + n * 4 adım 12
+        Sağa = p[0]; Yukarı = p[1]; Derinlik = büyüğü(p[2], 65536)
+        izdüş()
+        Köşe_x[Köşe_n] = Ekran_x; Köşe_y[Köşe_n] = Ekran_y
+        Köşe_n += 1
+    oy(tarama, kip)
+
+# ---------------------------------------------------------------- nesne çerçevesi
+
+# Bir nesne, tabanının ekrandaki yeri ile orada bir metrenin kaç nokta tuttuğu bilinerek çizilir;
+# köşelerini tek tek izdüşürmekten çok ucuzdur, burnunun dibinde değilsen ayırt edilmez.
+sabit GÜNEŞ = 42780, ANIT = 209715, EVLER = 111411, TEPELER = 117965
+
+iş çerçeve_kur(x, y, ölçek, eğim)
+    Asıl_x = x; Taban_x = x
+    Asıl_y = y; Taban_y = y
+    Taban_ölçeği = ölçek
+    Yassılık = eğim                             # yere ne kadar yukarıdan bakılıyor?
+    Birim_x = ölçek *. Yatış_kos
+    Birim_y = -(ölçek *. Yatış_sin)
+
+iş yerleş(x, y, z, büyütme)                     # çok yakınsa 0
+    dönüş(x, y, z)
+    eğer Derinlik < 8 << 16: dön 0
+    izdüş()
+    z = arada((Kuş_z - z) / (Derinlik >> 16), -16000, 46000)
+    çerçeve_kur(Ekran_x, Ekran_y, İrilik *. büyütme, z)
+    dön 1
+
+iş köşe2(a, b)                                  # tabandan a sağda, b yukarıda
+    n = Köşe_n
+    Köşe_x[n] = Taban_x + (a *. Birim_x + b *. Birim_y + 32768 >> 16)
+    Köşe_y[n] = Taban_y + (a *. Birim_y - b *. Birim_x + 32768 >> 16)
+    Köşe_n = n + 1
+
+iş köşe3(u, v, b)                               # nesnenin baktığı yönde u ileride, v yanda
+    köşe2(u *. Duruş_sin + v *. Duruş_kos, b + (u *. Duruş_kos - v *. Duruş_sin) *. Yassılık)
+
+iş döndür(yön): Duruş_sin = sn(yön); Duruş_kos = ks(yön)
+
+iş eksen(u, v)                                  # tabanı kaydırır
+    Taban_x = Asıl_x
+    Taban_y = Asıl_y
+    köşe3(u, v, 0)
+    Köşe_n = 0
+    Taban_x = Köşe_x[0]
+    Taban_y = Köşe_y[0]
+
+iş noktaya(m): dön m *. Taban_ölçeği >> 16
+
+iş ışık_kur(yön)                                # kubbeler, kuleler için gölgenin sınırı
+    Işık_yönü = yön & 65535
+    Gölge_yanı = seç(Işık_yönü > 32768, 1, -1)
+    Gölge_x = arada(ks(Işık_yönü), -40000, 36000) * -Gölge_yanı
+
+# Şekiller art arda çokgenler ve kırık çizgilerdir: köşe sayısı (+30 çizgisiz, +60 kırık çizgi),
+# tarama, köşeler. Tablonun başında kalyon, kadırga, su kemeri durur.
+sabit KAYIK = 3, İNSAN = 4, SANCAK = 6, SERVİ = 7, AĞAÇ = 8, MARTI = 9, BEDEN = 10, BAŞ = 11
+sabit KORKULUK = 12, ŞEKİL = 13
+Kesikler = [-1, 0x55555555, 0x77777777]
+
+iş şekil(no, a, b, uzak)                        # a, b: şeklin biriminin eni, boyu
+    p = Şekil_başları[no]
+    döngü p < Şekil_başları[no + 1]
+        n = p[0] + 30
+        d = p[1] + 30
+        p += 8
+        döngü n % 30: köşe2(p[0] * a, p[1] * b); p += 8; n -= 1
+        eğer n >= 60
+            eğer d ve uzak: Köşe_n = 0 yoksa: kırık(Kesikler[d])
+            geç
+        eğer uzak: n = 30; eğer d & 7 > 2: d = 7
+        oy((d >> 3) * 16 + (d & 7), n == 30)
+
+# ---------------------------------------------------------------- kubbe, minare, kule
+
+# Yarım turu 12 köşe olan elips yayı; küçükler daha az köşeyle çizilir.
+iş halka(r, z, h, i, j, seyrek)
+    döngü i <= j: köşe2(Tur_kos[i] *. r, z + Tur_sin[i] *. h); i += seyrek
+iş seyreklik(r): dön seç(r < 6, 3, seç(r < 15, 2, 1))
+
+iş yuvarlak(x, y, r, tarama, kip)
+    çerçeve_kur(x, y, 1.0, 0)
+    halka(r << 16, 0, r << 16, 0, 23, seyreklik(r))
+    oy(tarama, kip)
+
+iş kubbe(r, z, h, ton)                          # z tabanı, h yüksekliği
+    k = noktaya(r)
+    e = r *. Yassılık
+    y = r * Gölge_yanı
+    g = r *. Gölge_x
+    seyrek = seyreklik(k)
+    halka(r, z, h, 0, 12, seyrek)
+    eğer k < 2: oy(7, 1); dön
+    eğer noktaya(e) > 0: halka(r, z, e, 12 + seyrek, 23, seyrek)
+    oy(0, Kenar_kipi)
+    eğer k > 2: hilal(y, g, z, h, seyrek, ton)
+    eğer k > 7: hilal(y, g + (y - g >> 1), z, h, seyrek, ton + 2)
+
+iş hilal(y, g, z, h, seyrek, ton)               # kubbenin gölgesi: y kenarı ile g yayının arası
+    i = 6
+    döngü i >= 0: köşe2(Tur_kos[i] *. y, z + Tur_sin[i] *. h); i -= seyrek
+    i = 0
+    döngü i < 6: köşe2(Tur_kos[i] *. g, z + Tur_sin[i] *. h); i += seyrek
+    oy(Yatay_tarama + ton, 2)
+
+iş dilim(r0, z0, r1, z1, ton)                   # koni ya da silindir: altta r0, üstte r1
+    k = noktaya(büyüğü(r0, r1))
+    e = r0 *. Yassılık
+    seyrek = seyreklik(k * 3 >> 2)
+    köşe2(-r1, z1); köşe2(r1, z1)
+    eğer k > 2 ve noktaya(e) > 0
+        i = 24
+        döngü i >= 12: köşe2(Tur_kos[i] *. r0, z0 + Tur_sin[i] *. e); i -= seyrek
+    yoksa: köşe2(r0, z0); köşe2(-r0, z0)
+    eğer k < 1 veya ton == 7: oy(7, Kenar_kipi); dön
+    oy(0, Kenar_kipi)
+    eğer k < 2 veya değil ton: dön
+    kuşak(Gölge_x, r0, z0, r1, z1, ton)
+    eğer k > 5: kuşak(Gölge_yanı * 50000, r0, z0, r1, z1, ton + 1)
+
+iş kuşak(g, r0, z0, r1, z1, ton)                # dilimin gölgesi: g'den kenara, düşey çizgilerle
+    y = Gölge_yanı << 16
+    e = seç(Yassılık > 0, r0 *. Yassılık, 0)
+    köşe2(g *. r1, z1); köşe2(y *. r1, z1); köşe2(y *. r0, z0)
+    eğer noktaya(e) > 1: köşe2((g + y >> 1) *. r0, z0 - e *. 51200)
+    köşe2(g *. r0, z0 - e *. seç(mutlak(g) > 45000, 38400, 60416))
+    oy((Yatay_tarama + 64 & 127) + ton, 2)
+
+iş çubuk(z0, z1, k)                             # k nokta kalınlığında düşey çizgi
+    köşe2(0, z1); köşe2(0, z0)
+    Köşe_n = 0
+    döngü i = 0 .. k: çizik(Köşe_x[0] + i, Köşe_y[0], Köşe_x[1] + i, Köşe_y[1], -1)
+
+iş minare(h, şerefe)
+    z = h *. 14336
+    r = 117760
+    w = noktaya(r * 2)
+    külah = h *. 52480
+    eğer w < 3                                  # uzakta: iki yanı ak, bir iki nokta enli çizgi
+        w = seç(w < 2, 1, 2)
+        köşe2(0, h); köşe2(0, 0)
+        Köşe_x[2] = Köşe_x[1] + w; Köşe_y[2] = Köşe_y[1]
+        Köşe_x[3] = Köşe_x[0] + w; Köşe_y[3] = Köşe_y[0]
+        Köşe_x[0] -= 1; Köşe_x[1] -= 1
+        Köşe_n = 4
+        oy(0, 1)
+        çubuk(0, külah, w)
+        çubuk(külah, h, 1)
+        döngü şerefe ve noktaya(h) > 13
+            köşe2(0, h *. (54272 - şerefe * 8448))
+            Köşe_n = 0
+            koşu(Köşe_y[0], Köşe_x[0] - 1, Köşe_x[0] + w, -1)
+            şerefe -= 1
+        dön
+    dilim(180000, 0, 147000, z, 3)
+    döngü şerefe
+        s = h *. (54272 - şerefe * 8448)
+        g = r + (r >> 1) + (r >> 2)
+        d = h *. 1280
+        dilim(r, z, r, s, 3); dilim(r, s - d, g, s, 4); dilim(g, s, g, s + d, 1)
+        z = s + d
+        r = r *. 57856
+        şerefe -= 1
+    dilim(r, z, r, külah, 3); dilim(r + (r >> 2), külah, 0, h *. 63232, 5)
+    çubuk(h *. 62976, h, 1)
+
+# ---------------------------------------------------------------- duvarlar, evler
+
+iş duvar_tonu(yön)                              # duvar güneşten ne kadar dönükse o kadar koyu
+    yön = yön - Işık_yönü & 65535
+    eğer yön > 32768: yön = 65536 - yön
+    dön seç(yön < 13000, 0, seç(yön < 19000, 1, seç(yön < 25000, 3, 4)))
+
+iş kutu_köşesi(i, a, b, z): köşe3(seç(i + 1 & 2, -a, a), seç(i & 2, -b, b), z)
+
+iş gövde(a, b, z0, z1, yön, sıra)               # a, b yarı boylar; sıra: kaç sıra pencere?
+    eğer Yassılık > 0 ve sıra != 2
+        döngü i = 0 .. 4: kutu_köşesi(i, a, b, z1)
+        oy(0, Kenar_kipi)
+    döngü i = 0 .. 4
+        kutu_köşesi(i + 1, a, b, z1); kutu_köşesi(i, a, b, z1)
+        kutu_köşesi(i, a, b, z0); kutu_köşesi(i + 1, a, b, z0)
+        eğer değil önden(): Köşe_n = 0; geç
+        ton = duvar_tonu(yön + (i + 1 << 14))
+        xa = Köşe_x[3]; ya = Köşe_y[3]
+        xb = Köşe_x[2]; yb = Köşe_y[2]
+        h = ya - Köşe_y[0]
+        oy((Yatay_tarama + seç(ton > 2, 40, 64) & 127) + ton, Kenar_kipi)
+        eğer değil sıra veya h < 6: geç
+        g = mutlak(xb - xa) + (mutlak(yb - ya) >> 1)
+        n = küçüğü(seç(i & 1, b, a) / 180000, g / 5) * 2
+        w = seç(h > 40, 1, 0)
+        döngü k = 1 .. n adım 2
+            x = xa + (xb - xa) * k / n
+            döngü r = 1 .. sıra * 2 adım 2
+                y = ya + (yb - ya) * k / n - h * r / (sıra * 2)
+                döngü j = 0 .. (h >> 4) + 1: koşu(y - j, x - w, x + w, -1)
+
+iş ev(yön, b)                                   # yön göze göredir; b'nin bitleri evin boyunu seçer
+    w = 9 + (b & 3) << 15
+    d = 13 + (b >> 2 & 3) << 15
+    h = 9 + (b >> 4 & 3) * 3 << 15
+    c = h + 163840
+    r = d - (w >> 1) - (w >> 2)
+    k = noktaya(d * 2)
+    döndür(yön)
+    Kenar_kipi = seç(k > 9, 0, 1)
+    döngü i = 0 .. 4                            # yere düşen gölge: sola ve arkaya
+        eğer duvar_tonu(yön + (i + 1 << 14)) > 2
+            kutu_köşesi(i, d, w, 0); kutu_köşesi(i + 1, d, w, 0)
+            döngü j = 1 .. -1 adım -1
+                Köşe_x[Köşe_n] = Köşe_x[j] - noktaya(c)
+                Köşe_y[Köşe_n] = Köşe_y[j] - noktaya(c *. Yassılık >> 1)
+                Köşe_n += 1
+            oy(3, 2)
+    gövde(d, w, -131072, h, yön, 2)
+    döngü i = 0 .. 4                            # kırma çatı
+        g = duvar_tonu(yön + (i + 1 << 14)) > 2
+        kutu_köşesi(i + 1, r, 0, c); kutu_köşesi(i, r, 0, c)
+        kutu_köşesi(i, d + 65536, w + 65536, h); kutu_köşesi(i + 1, d + 65536, w + 65536, h)
+        eğer önden(): oy(seç(i & 1, 48, 0) + seç(k < 10, g * 7, seç(g, 5, 3)), 0)
+        Köşe_n = 0
+
+# ---------------------------------------------------------------- mühürler
+
+# Küçük evler, ağaçlar, bulutlar bir kez çizilip saklanır, uçarken basılır. Mühür 32 × 32 noktadır,
+# her satırı bir maske ile bir mürekkep sözcüğü. Maskeyi bulmak için resim iki kez, ak ve kara
+# zemine çizilir: ikisinde de aynı kalan nokta nesnenindir.
+sabit BULUT_MÜHRÜ = 752, MÜHÜR_SAYISI = 880
+Ev_boyları = [3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22]
+Ev_bakışları = [2600, 11000, 24000]
+
+iş kazı(no, e, g)                               # e: ekrandaki sol üst köşe; g: 0 ak zemin, 1 kara
+    n = Mühürler + no * 256
+    k = Mühür_ölçüsü + no * 12
+    m = 0
+    döngü y = 0 .. 32
+        eğer g: n[y * 2] = ~(n[y * 2 + 1] ^ e[y * 12]); m |= n[y * 2]
+        yoksa: n[y * 2 + 1] = e[y * 12]
+    eğer değil g: dön
+    sol = 0                                     # sola yasla, üstteki boş satırları at
+    döngü sol < 31 ve değil m >> sol & 1: sol += 1
+    h = 32
+    döngü h ve değil n[64 - h * 2]: h -= 1
+    döngü y = 0 .. 64: n[y] >>>= sol
+    m >>>= sol
+    sağ = 32
+    döngü m: m >>>= 1; sağ -= 1
+    k[0] = 16 - sol; k[1] = h; k[2] = sağ       # taban sütunu, boyu, sağındaki boşluk
+
+iş bitki(tür, b)                                # 1 servi, 2 çınar
+    uzak = noktaya(131072) < 2
+    eğer tür == 1: şekil(SERVİ, 24000 + (b & 7) * 1500, 19000 + (b & 15) * 1100, uzak)
+    yoksa: şekil(AĞAÇ, 28000 + (b & 3) * 5000, 23000 + (b & 3) * 4000, uzak)
+
+iş mühürle(tür, a, b, ölçek, eğim)
+    döngü g = 0 .. 2
+        doldur(EKRAN, -g, 32 * ENİNE)
+        çerçeve_kur(16, 28, ölçek, eğim)
+        eğer tür: bitki(tür, b) yoksa: ev(a, b)
+        kazı(Mühür_n, EKRAN, g)
+    Mühür_n += 1
+
+iş mühürleri_kaz()
+    Yatış_kos = 65536
+    Yatış_sin = 0
+    Yatay_tarama = 0
+    ışık_kur(25000)
+    döngü i = 0 .. 14                           # evler: 14 boy, 3 bakış, 16 yön
+        döngü y = 0 .. 3
+            döngü a = 0 .. 16
+                b = a * 37 + i * 5 & 63
+                mühürle(0, a << 12, b, (Ev_boyları[i] << 16) / 15, Ev_bakışları[y])
+    i = 0
+    döngü a = 0 .. 24
+        eğer i < 13 ve Ev_boyları[i + 1] <= a: i += 1
+        Boy_sırası[a] = i
+    döngü a = 1 .. 3
+        döngü i = 0 .. 20: döngü y = 0 .. 2: mühürle(a, 0, y * 3, (i + 3 << 16) / 27, 6000)
+
+iş mühür_bas(n, x, y)                           # tabanı (x, y)'ye gelecek biçimde
+    k = Mühür_ölçüsü + n * 12
+    say(5, 1)
+    h = k[1]
+    o = Mühürler + n * 256 + (32 - h) * 8
+    x -= k[0]
+    y -= h - 4
+    w = x >> 5
+    b = x & 31
+    t = 32 - b
+    eğer w < -1 veya w >= 12 veya y >= BOY: dön
+    eğer y < 0: o -= y * 8; h += y; y = 0
+    eğer y + h > BOY: h = BOY - y
+    e = EKRAN + y * ENİNE + w * 4
+    eğer b <= k[2]                              # tek sözcüğe sığıyor
+        eğer w < 0: dön
+        döngü h > 0
+            e[0] = e[0] & ~(o[0] << b) | o[1] << b
+            e += ENİNE
+            o += 8
+            h -= 1
+        dön
+    döngü h > 0
+        m = o[0]
+        p = o[1]
+        eğer w >= 0: e[0] = e[0] & ~(m << b) | p << b
+        eğer w < 11: e[1] = e[1] & ~(m >>> t) | p >>> t
+        e += ENİNE
+        o += 8
+        h -= 1
+
+# ---------------------------------------------------------------- dünya
+
+# Harita, aralıkları değişen bir ızgaradır; her düğümü bir harf. Karada harf yükseklik basamağı,
+# kıyı sularında karaya uzaklıktır (aralığın sekizde biri), açık denizde boşluk. Düğümün kaydı:
+# yükseklik, su payı, kıyı işlevi (karada > 0), dönüştürüldüğü kare, gözden ve ekrandaki yeri;
+# kuzeydoğusundaki hücrenin tonu, yokuşu, yüzü, ilk yapısı, beş sıra küçük nesnesi, tohumu.
+sabit HARİTA_ENİ = 46, HARİTA_BOYU = 39
+sabit SUYU = 1, KIYISI = 2, KARESİ = 3, SAĞI = 4, YUKARISI = 5, DERİNLİĞİ = 6, SÜTUNU = 7
+sabit SATIRI = 8, TONU = 9, YOKUŞ_X = 10, YOKUŞ_Y = 11, YÜZÜ = 12, YAPISI = 13, NESNESİ = 14
+sabit TOHUMU = 20, YANDA = 84, ÜSTTE = HARİTA_ENİ * YANDA, YOK = -9999
+sabit SEMTLER = 20, SICAKLAR = 5
+
+iş hangi_aralık(g, x, i)                        # x hangi aralıkta? aramaya i'den başlar
+    döngü g[i] > x: i -= 1
+    döngü g[i + 1] <= x: i += 1
+    dön i
+
+# Yerin (x, y)'deki yüksekliği (16.16). Kıyı_işlevi de bulunur: suda eksi, karada artı.
+iş zemin(x, y)
+    Sütun_no = hangi_aralık(Izgara_x, x, Sütun_no)
+    Dizek_no = hangi_aralık(Izgara_y, y, Dizek_no)
+    dön zeminde(x, y, Sütun_no, Dizek_no)
+
+iş zeminde(x, y, i, j)
+    u = (x - Izgara_x[i] << 16) / (Izgara_x[i + 1] - Izgara_x[i])
+    v = (y - Izgara_y[j] << 16) / (Izgara_y[j + 1] - Izgara_y[j])
+    a = Düğümler + (j * HARİTA_ENİ + i) * YANDA
+    c = a + ÜSTTE + YANDA
+    b = a + YANDA                               # hücre köşegeniyle iki üçgene bölünür
+    p = u - v
+    q = v
+    eğer u <= v: b = a + ÜSTTE; p = v - u; q = u
+    Kıyı_işlevi = a[KIYISI] + (b[KIYISI] - a[KIYISI]) *. p + (c[KIYISI] - a[KIYISI]) *. q
+    dön a[0] + (b[0] - a[0]) *. p + (c[0] - a[0]) *. q
+
+iş kara(): dön Kıyı_işlevi > 0                  # son bakılan yer karada mıydı?
+iş yakın(x, y, r): dön x < r ve x > -r ve y < r ve y > -r ve x * x + y * y < r * r
+
+# Yapının kaydı: tür, numara, x, y, z, yön, çevresindeki boşluk, hücresindeki sonraki, hücresi
+iş yapı_ekle(tür, no, x, y, yön, boşluk)
+    p = Yapılar + Yapı_n * 40
+    Yapı_n += 1
+    p[0] = tür; p[1] = no
+    p[2] = x << 16; p[3] = y << 16; p[4] = zemin(x, y)
+    p[5] = yön; p[6] = boşluk
+    p[8] = Sütun_no; p[9] = Dizek_no
+    eğer Kıyı_işlevi < 0: p[4] = 0
+
+iş haritayı_aç()
+    Izgara_x[0] = -15500
+    Izgara_y[0] = -15500
+    döngü i = 1 .. HARİTA_ENİ: Izgara_x[i] = Izgara_x[i - 1] + rakam(Sütunlar, i - 1) * 50
+    döngü j = 1 .. HARİTA_BOYU: Izgara_y[j] = Izgara_y[j - 1] + rakam(Dizekler, j - 1) * 50
+    döngü i = 0 .. HARİTA_ENİ * HARİTA_BOYU
+        a = Düğümler + i * YANDA
+        a[TOHUMU] = i * 7919
+        a[YAPISI] = -1
+        k = 0
+        döngü Alfabe{k} != Harita[HARİTA_BOYU - 1 - i / HARİTA_ENİ]{i % HARİTA_ENİ}: k += 1
+        eğer k > 7
+            k -= 7
+            a[0] = seç(k > 24, k * 16 - 288, k * 4) * TEPELER
+            a[KIYISI] = 65536
+            geç
+        eğer değil k: k = 8
+        a[SUYU] = k
+        a[KIYISI] = seç(k == 8, -1 << 19, -((k << 16) / (8 - k)))
+    döngü j = 0 .. HARİTA_BOYU - 1              # güneşe sırtını dönen yamaçlar koyudur
+        döngü i = 0 .. HARİTA_ENİ - 1
+            a = Düğümler + (j * HARİTA_ENİ + i) * YANDA
+            b = (a + YANDA)[0] - (a + ÜSTTE)[0]
+            c = (a + ÜSTTE + YANDA)[0] - a[0]
+            x = (b + c >> 1) / (Izgara_x[i + 1] - Izgara_x[i])
+            y = (c - b >> 1) / (Izgara_y[j + 1] - Izgara_y[j])
+            k = x *. sn(GÜNEŞ) + y *. ks(GÜNEŞ)
+            a[YOKUŞ_X] = x
+            a[YOKUŞ_Y] = y
+            a[TONU] = (k > 3000) + (k > 7000) + (k > 12000)
+
+iş yapıları_kur()
+    p = Yapı_verisi
+    döngü p{0}
+        k = rakam(p, 1)
+        r = seç(p{0} == 'C', seç(k < 6, 130, 60), seç(p{0} == 'D', 100, 40))
+        yapı_ekle(p{0}, k, metre(p, 2), metre(p, 4), (rakam(p, 6) << 16) / 90, r)
+        p += 7
+    p = Sıcak_verisi                            # yükselen havanın yeri, yarıçapı, gücü (1/4 m/s)
+    q = Sıcaklar
+    döngü p{0}
+        q[0] = metre(p, 0); q[1] = metre(p, 2)
+        q[2] = rakam(p, 4) * 10; q[3] = rakam(p, 5)
+        p += 6
+        q += 16
+    p = Sur_verisi                              # surların köşeleri; -8280 bir suru bitirir
+    döngü p{4}
+        x = metre(p, 0)
+        y = metre(p, 2)
+        dx = metre(p, 4) - x
+        dy = metre(p, 6) - y
+        p += 4
+        eğer x < -8000: geç
+        eğer dx + x < -8000: yapı_ekle(0, 0, x, y, 0, 0); geç
+        n = (mutlak(dx) + mutlak(dy)) / 110 + 1
+        döngü k = 0 .. n: yapı_ekle('S', 0, x + dx * k / n, y + dy * k / n, 0, 16)
+    döngü i = 0 .. SEMTLER
+        Semt_x[i] = metre(Semt_verisi, i * 7)
+        Semt_y[i] = metre(Semt_verisi, i * 7 + 2)
+
+# (x, y)'de ne var? 0 ev, 1 servi, 2 çınar, 3 kayık, -1 hiçbir şey. q o yerin rastgele sayısıdır;
+# evlerin, ağaçların sıklığı semtten semte değişir, büyük yapıların çevresi boş kalır.
+iş ne_var(x, y, q)
+    r = q >>> 16 & 15
+    eğer Kıyı_işlevi < -20000 ve değil r: dön 3
+    eğer Kıyı_işlevi <= 9000: dön -1
+    p = Semt_verisi
+    i = 0
+    döngü i < SEMTLER ve değil yakın(x - Semt_x[i], y - Semt_y[i], rakam(p, 4) * 20): i += 1; p += 7
+    ev = 0
+    ağaç = 4
+    eğer i < SEMTLER: ev = rakam(p, 5) * 2; ağaç = rakam(p, 6) * 2
+    t = -1
+    eğer r < ev: t = 0
+    yoksa eğer q >>> 20 & 15 < ağaç: t = seç(q >>> 24 & 3, 1, 2)
+    eğer t < 0: dön t
+    döngü p = Yapılar .. Yapılar + Yapı_n * 40 adım 40
+        eğer yakın(x - (p[2] >> 16), y - (p[3] >> 16), p[6]): dön -1
+    dön t
+
+iş nesneleri_serp()                             # her hücreye 5 × 5 yer
+    döngü j = 0 .. HARİTA_BOYU
+        döngü i = 0 .. HARİTA_ENİ
+            a = Düğümler + (j * HARİTA_ENİ + i) * YANDA
+            döngü k = 0 .. 25
+                eğer k % 5 == 0: a[NESNESİ + k / 5] = Nesne_n
+                eğer i < 3 veya j < 3 veya i > HARİTA_ENİ - 4 veya j > HARİTA_BOYU - 4: geç
+                q = karma(j * 104729 + i * 7919 + k * 31 + 7)
+                w = Izgara_x[i + 1] - Izgara_x[i]
+                v = Izgara_y[j + 1] - Izgara_y[j]
+                x = Izgara_x[i] + w * ((k % 5 << 8) + 38 + ((q & 255) * 180 >> 8)) / 1280
+                y = Izgara_y[j] + v * ((k / 5 << 8) + 38 + ((q >> 8 & 255) * 180 >> 8)) / 1280
+                z = zeminde(x, y, i, j)
+                t = ne_var(x, y, q)
+                eğer t == 3: z = 0; eğer w >= 400 veya v >= 400: geç
+                eğer t < 0: geç
+                n = Nesneler + Nesne_n * 16
+                Nesne_n += 1
+                n[0] = x << 16; n[1] = y << 16; n[2] = z
+                n[3] = t | q & 0xfffff0         # türün ardı evin, ağacın kendi rastgeleliği
+            a[NESNESİ + 5] = Nesne_n
+
+# Uygulama her açıldığında dünya yeniden kurulur; kapanınca aldığı bellek geri verilir.
+iş dünya_kur()
+    Taramalar = yer(32768); Tarama_x = yer(512); Tarama_y = yer(512)
+    Köşe_x = yer(256); Köşe_y = yer(256); Kenarlar = yer(8208)
+    Kırpık = yer(384); Kırpılan = yer(384); Kıyı_çizgisi = yer(24)
+    Tur_kos = yer(100); Tur_sin = yer(100)
+    Şekil_sayıları = yer(8000); Şekil_başları = yer(56)
+    Mühürler = yer(MÜHÜR_SAYISI * 256); Mühür_ölçüsü = yer(MÜHÜR_SAYISI * 12)
+    Boy_sırası = yer(96)
+    Izgara_x = yer(184); Izgara_y = yer(156)
+    Düğümler = yer(HARİTA_BOYU * ÜSTTE)
+    Dizek_ileri = yer(156); Dizek_yana = yer(156)
+    Yapılar = yer(8000); Nesneler = yer(192000)
+    Semt_x = yer(80); Semt_y = yer(80); Sıcaklar = yer(SICAKLAR * 16)
+    Dalga_x = yer(1936); Dalga_y = yer(1936); Dalga_gücü = yer(1936)
+    Parçalar = yer(1024); Sıradakiler = yer(512)
+    Köşe_n = 0; Kırpık_n = 0; Mühür_n = 0; Yapı_n = 0; Nesne_n = 0; Sütun_no = 0; Dizek_no = 0
+    döngü i = 0 .. 25: Tur_kos[i] = ks((i << 16) / 24); Tur_sin[i] = sn((i << 16) / 24)
+    p = Şekil_sayıları
+    döngü i = 0 .. ŞEKİL
+        Şekil_başları[i] = p
+        j = 0
+        döngü Şekiller[i]{j}: p[0] = rakam(Şekiller[i], j) - 30; p += 4; j += 1
+    Şekil_başları[ŞEKİL] = p
+    taramaları_kur()
+    haritayı_aç()
+    yapıları_kur()
+    nesneleri_serp()
+    dalgaları_kur()
+    mühürleri_kaz()                             # bu ikisi ekranda çalışır
+    bulutları_kaz()
+
+# ---------------------------------------------------------------- gök
+
+sabit BULUTLAR = 6
+Bulut_yönü = [62000, 5000, 17000, 29000, 38500, 51000]
+Bulut_boyu = [150, 95, 165, 110, 175, 90]       # ufuktan yükseklikleri
+
+# Bulut, üst üste binen dokuz yumaktır; 7 × 3 mühür olarak saklanır.
+iş bulutları_kaz()
+    döngü n = 0 .. BULUTLAR
+        döngü k = 0 .. 2
+            doldur(EKRAN, -k, 96 * ENİNE)
+            döngü g = 0 .. 3                    # önce dış çizgileri, sonra içleri, sonra gölgeleri
+                döngü i = 0 .. 9
+                    h = karma(n * 97 + i * 13 + 5)
+                    u = i * 2 - 8
+                    e = 64 - u * u
+                    x = 110 + u * (9 + (n & 1)) + (h & 3) - 1
+                    y = 53 - (e * (4 + (h >> 8 & 15)) >> 6)
+                    r = 12 + (e * (9 + (h >> 4 & 15)) >> 6)
+                    eğer g < 2: yuvarlak(x, y, r, 0, g * 4); geç
+                    çerçeve_kur(x, y, 1.0, 0)
+                    halka(r - 2 << 16, 0, r - 2 << 16, 13 + (i & 1), 23, 1)
+                    oy(3, 2)
+                    eğer i & 1: halka(r - 8 << 16, 0, r - 8 << 16, 4, 9, 1); kırık(-1)
+            doldur(EKRAN + 62 * ENİNE, -k, 34 * ENİNE)
+            döngü i = 0 .. 21: kazı(Mühür_n + i, EKRAN + i / 7 * 32 * ENİNE + i % 7 * 4, k)
+        Mühür_n += 21
+
+# Ufka koşut çizgi; y, ekranın ortasındaki satırıdır (16.16).
+iş ufki(y, a, b)
+    eğer a < 0: a = 0
+    eğer b >= EN: b = EN - 1
+    y += Ufuk_eğimi * (a - 180)
+    eğer a <= b: çizik(a, y >> 16, b, y + Ufuk_eğimi * (b - a) >> 16, -1)
+
+iş yönden(a): dön ((a << 16 >> 16) * Odak >> 8) * 402 >> 14     # yön farkı kaç nokta yana düşer?
+
+iş gök()
+    doldur(EKRAN, 0, EKRAN_BOYU)
+    kay = yönden(Kuş_yönü)
+    e = 66
+    k = 0
+    döngü e < 540                               # ufuktan yukarı çıktıkça sıklaşan çizgiler
+        h = karma(k * 71 + 3)
+        y = (Ufuk - e << 16) + 32768
+        g = büyüğü(seç(e < 260, 300 - e >> 1, 20 - (e >> 5)), 5)
+        a = seç(e < 260, 240, 190 + (h & 63))
+        x = -((kay + k * 31 + (h >> 8 & 31)) % a + a) % a
+        döngü x < EN: ufki(y, x, x + a - g); x += a
+        e += seç(e < 160, 11, seç(e < 300, 9, seç(e < 400, 7, 6)))
+        k += 1
+    a = GÜNEŞ - Kuş_yönü << 16 >> 16
+    Güneş_x = -9999
+    eğer mutlak(a) < 9000
+        Güneş_x = 180 + ((sn(a) << 8) / (ks(a) >> 8) * Odak >> 4) / 4096
+        y = Ufuk + (Ufuk_eğimi * (Güneş_x - 180) >> 16) - (Odak * 70 >> 8)
+        yuvarlak(Güneş_x, y, 62, 0, 1)
+        döngü k = 0 .. 48                       # ışınlar
+            h = karma(k) & 7
+            u = ks(k * 1365)
+            v = sn(k * 1365)
+            r = seç(k & 1, 36 + h, seç(k & 2, 50 + h, 74 + h * 2))
+            çizik(Güneş_x + (u * 29 >> 16), y - (v * 29 >> 16),
+                Güneş_x + (u * r >> 16), y - (v * r >> 16), Kesikler[k & 1])
+        yuvarlak(Güneş_x, y, 24, 0, 0)
+        yuvarlak(Güneş_x, y, 21, 0, 0)
+    döngü k = 0 .. BULUTLAR
+        a = Bulut_yönü[k] + (An >> 2) - Kuş_yönü << 16 >> 16
+        eğer mutlak(a) > 13000: geç
+        x = yönden(a)
+        y = Bulut_boyu[k]
+        u = 86 + (x * Yatış_kos + y * Yatış_sin >> 16)
+        v = Ufuk - 32 - (x * Yatış_sin + y * Yatış_kos >> 16)
+        döngü i = 0 .. 21: mühür_bas(BULUT_MÜHRÜ + k * 21 + i, u + i % 7 * 32, v + i / 7 * 32)
+    ufki((Ufuk << 16) + 32768, 0, EN)
+    g = 0
+    p = Ufuk_verisi                             # ufkun ardında Adalar ile Uludağ
+    döngü p{0}
+        h = rakam(p, 1)
+        x = 180 + yönden((rakam(p, 0) << 8) + 24000 - Kuş_yönü)
+        y = Ufuk + (Ufuk_eğimi * (x - 180) >> 16) - h
+        eğer g + h: çizik(a, e, x, y, Kesikler[p > Ufuk_verisi + 21])
+        a = x; e = y; g = h
+        p += 2
+
+# ---------------------------------------------------------------- su
+
+# Dalgacıklar denize bağlı noktalardır, uçarken altından akarlar. On iki kat dalga vardır; her
+# katın döşemesi öncekinden büyüktür, kendi uzaklık kuşağında görünür. Noktalar 22 × 22'lik titrek
+# bir ızgarada durur; üstüne yayılan ağır bir dalga suyu durgun ve çırpıntılı yamalara böler.
+sabit DALGA = 22, DALGALAR = DALGA * DALGA
+Dalga_katları = [6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 13]
+
+iş dalgaları_kur()
+    döngü k = 0 .. DALGALAR
+        h = karma(k * 40503 + 11)
+        u = k % DALGA
+        v = k / DALGA
+        Dalga_x[k] = ((u << 16) + (h & 65535)) / DALGA
+        Dalga_y[k] = ((v << 16) + (h >>> 16)) / DALGA
+        a = sn((u * 2 + v << 16) / DALGA) + sn((u - v * 3 << 16) / DALGA + 9000)
+        a += sn((u * 3 + v * 2 << 16) / DALGA + 30000) >> 1
+        Dalga_gücü[k] = (a >= -50000) + (a >= 0) + (a >= 60000)
+
+iş su()
+    döngü c = 0 .. 12
+        b = Dalga_katları[c]
+        m = (1 << b + 16) - 1
+        uzak = 1 << b + 15
+        dx = (c * 9973 << b) - Kuş_x
+        dy = (c * 7919 << b) - Kuş_y
+        q = Kuş_z / (uzak >> 16) * Odak
+        eğer q >> 16 > BOY - Ufuk veya q < 170000: geç      # kuşak ekranın altında ya da ufukta
+        döngü k = 0 .. DALGALAR
+            g = Dalga_gücü[k]
+            eğer değil g: geç
+            x = ((Dalga_x[k] << b) + dx & m) - uzak
+            y = ((Dalga_y[k] << b) + dy & m) - uzak
+            z = x *. Yön_sin + y *. Yön_kos
+            eğer z < uzak >> 2 veya z > uzak: geç
+            v = x *. Yön_kos - y *. Yön_sin
+            w = z *. Açıklık
+            eğer v > w veya v < -w: geç
+            dönüş(Kuş_x + x, Kuş_y + y, 0)
+            izdüş()
+            eğer Ekran_y >= BOY: geç
+            say(9, 1)
+            x = Ekran_x
+            y = (Ekran_y << 16) + 32768 - Ufuk_eğimi * (x - 180)
+            r = İrilik *. (2 + g * 2 + (k & 3) << b + 7)
+            r = r *. (44000 + (sn(An * 300 + k * 5309) >> 2)) >> 16
+            e = mutlak(x - Güneş_x)             # güneşin sudaki yolunda çizgiler seyrelir
+            eğer k & 7 ve e < 12 + (Ekran_y - Ufuk >> 2): r = seç(e & 1, 0, r >> 2)
+            eğer r > 30: r = 30
+            eğer r < 6
+                eğer r veya k & 1: ufki(y, x - r, x + r)
+                geç
+            ufki(y, x - r + 3, x + r - 3)       # yakındaki dalga: uçları kıvrık bir mercek
+            ufki(y - 65536, x - r, x - r + 2)
+            ufki(y - 65536, x + r - 2, x + r)
+            eğer g > 1: ufki(y + 65536, x - (r >> 1), x + (r >> 1) + g)
+            eğer g > 2 ve r > 14: ufki(y + 131072, x - (r >> 2), x + (r >> 2))
+
+# ---------------------------------------------------------------- arazi
+
+iş düğüm(a, i, j)                               # düğümü karede bir kez dönüştürür
+    eğer a[KARESİ] == Kare_no: dön
+    dönüş(Izgara_x[i] << 16, Izgara_y[j] << 16, a[0])
+    a[KARESİ] = Kare_no
+    a[SAĞI] = Sağa; a[YUKARISI] = Yukarı; a[DERİNLİĞİ] = Derinlik
+    a[SÜTUNU] = YOK
+    eğer görünür(): izdüş(); a[SÜTUNU] = Ekran_x; a[SATIRI] = Ekran_y
+
+iş düğümden(a): köşe_koy(a[SAĞI], a[YUKARISI], a[DERİNLİĞİ])
+
+iş düğüme(a)
+    Köşe_x[Köşe_n] = a[SÜTUNU]
+    Köşe_y[Köşe_n] = a[SATIRI]
+    Köşe_n += 1
+
+iş doğrultu(a, b)                               # a sağa, b yukarı giden çizgi 16 yönün hangisi?
+    eğer b < 0: a = -a; b = -b
+    c = mutlak(a)
+    t = seç(c > b, (b << 6) / ((c >> 2) + 1), (c << 6) / ((b >> 2) + 1))
+    k = (t > 25) + (t > 78) + (t > 137) + (t > 210)
+    eğer c <= b: k = 8 - k
+    dön seç(a < 0, 16 - k, k) & 15
+
+iş kıyı_köşesi(a, b)                            # a-b kenarının karada kalan başı ile kıyısı
+    eğer değil a[SUYU]: düğümden(a)
+    eğer (değil a[SUYU]) == (değil b[SUYU]): dön
+    w = seç(a[SUYU], a, b)
+    l = seç(a[SUYU], b, a)
+    t = w[SUYU] << 13
+    Sağa = w[SAĞI] + (l[SAĞI] + l[0] *. Yatış_sin - w[SAĞI]) *. t
+    Yukarı = w[YUKARISI] + (l[YUKARISI] - l[0] *. Yatış_kos - w[YUKARISI]) *. t
+    Derinlik = w[DERİNLİĞİ] + (l[DERİNLİĞİ] - w[DERİNLİĞİ]) *. t
+    köşe_koy(Sağa, Yukarı, Derinlik)
+    eğer değil görünür(): dön
+    izdüş()
+    Kıyı_çizgisi[Kıyı_n] = Ekran_x
+    Kıyı_çizgisi[Kıyı_n + 1] = Ekran_y
+    Kıyı_n += 2
+
+iş kıyı_üçgeni(a, b, c, tarama)
+    Kıyı_n = 0
+    kıyı_köşesi(a, b); kıyı_köşesi(b, c); kıyı_köşesi(c, a)
+    eğer Kırpık_n < 9: Kırpık_n = 0; dön
+    x = Kıyı_çizgisi[0]
+    y = Kıyı_çizgisi[1]
+    u = Kıyı_çizgisi[2] - x
+    v = Kıyı_çizgisi[3] - y
+    kıyılı = Kıyı_n == 4
+    eğer kıyılı                                 # kıyının suda dağılan yansısı
+        h = küçüğü(İrilik *. (34 << 16) >> 16, 22)
+        n = küçüğü(mutlak(u) >> 1, 40)
+        döngü n > 0
+            k = karma(a[TOHUMU] + n * 17)
+            t = k & 1023
+            q = k >> 16 & 255
+            r = 2 + (k >> 24 & 7)
+            s = x + (u * t >> 10)
+            koşu(y + (v * t >> 10) + 1 + ((q * q >> 8) * h >> 8), s - r, s + r, -1)
+            n -= 1
+    yüz(tarama, 1)
+    eğer kıyılı: çizik(x, y, x + u, y + v, -1)
+
+iş toprak(i, j, a)                              # göze yakın yerde ot, taş, sürülmüş toprak
+    w = Izgara_x[i + 1] - Izgara_x[i]
+    v = Izgara_y[j + 1] - Izgara_y[j]
+    z = a[0]
+    b = (a + YANDA)[0] - z
+    d = (a + ÜSTTE)[0] - z
+    c = (a + ÜSTTE + YANDA)[0] - z - b - d
+    h = a[TOHUMU]
+    döngü k = 0 .. 80
+        h = karma(h + k)
+        p = h & 65535
+        q = h >>> 16
+        dönüş((Izgara_x[i] << 16) + w * p, (Izgara_y[j] << 16) + v * q,
+            z + b *. p + d *. q + c *. p *. q)
+        eğer değil görünür() veya Derinlik > 420 << 16: geç
+        izdüş()
+        x = Ekran_x
+        y = Ekran_y
+        n = İrilik * 5 >> 17
+        r = 3 + (h >> 12 & 7) + n
+        eğer n > 5: n = 5
+        eğer h & 0x300
+            koşu(y, x - r, x + r, -1)
+            koşu(y + n, x - (r >> 1), x + r + n, -1)
+            eğer h & 0x400: koşu(y + n + n, x, x + r, -1)
+        yoksa
+            çizik(x - n, y, x - n - (n >> 1), y - n, -1)
+            çizik(x, y, x, y - n - 1, -1)
+            çizik(x + n, y, x + n + (n >> 1), y - n, -1)
+
+iş sırt(a, b, desen): çizik(a[SÜTUNU], a[SATIRI], b[SÜTUNU], b[SATIRI], desen)
+
+iş hücre(i, j, ci, cj, a)                       # ci, cj: kuşun altındaki hücre
+    say(6, 1)
+    b = a + YANDA
+    d = a + ÜSTTE
+    c = d + YANDA
+    s = a[SUYU] + b[SUYU] + c[SUYU] + d[SUYU]
+    y = Kare_no * 2
+    a[YÜZÜ] = y + 1
+    eğer s == 32: dön                           # açık deniz
+    düğüm(a, i, j); düğüm(b, i + 1, j); düğüm(c, i + 1, j + 1); düğüm(d, i, j + 1)
+    uzak = a[DERİNLİĞİ] >> 16
+    t = a[TONU]
+    tarama = 0
+    eğer uzak > 2600 ve t: t -= 1
+    eğer uzak > 5200: tarama = Yatay_tarama + seç(t, 2, 1)
+    yoksa eğer t                                # yakın yamaçta çizgiler iniş yönündedir
+        x = a[YOKUŞ_X]
+        v = a[YOKUŞ_Y]
+        dönüş(Kuş_x + x, Kuş_y + v, Kuş_z + x *. x + v *. v)
+        tarama = doğrultu(Sağa, Yukarı) * 8 + t
+    eğer s: kıyı_üçgeni(a, b, c, tarama); kıyı_üçgeni(a, c, d, tarama); dön
+    eğer a[SÜTUNU] == YOK veya b[SÜTUNU] == YOK veya c[SÜTUNU] == YOK veya d[SÜTUNU] == YOK
+        düğümden(a); düğümden(b); düğümden(c); yüz(tarama, 1)
+        düğümden(a); düğümden(c); düğümden(d); yüz(tarama, 1)
+        toprak(i, j, a)
+        dön
+    düğüme(a); düğüme(d); düğüme(c); düğüme(b)
+    eğer değil önden(): Köşe_n = 0; a[YÜZÜ] = y; dön
+    oy(tarama, 1)
+    eğer uzak < 420: toprak(i, j, a)
+    # Sırtlar: arkadaki komşu hücre öte yana bakıyorsa aradaki kenar bir ufuktur.
+    s = Kesikler[seç(uzak > 5200, 1, seç(uzak > 3000, 2, 0))]
+    eğer i < ci ve i > 0 ve (a - YANDA)[YÜZÜ] == y: sırt(a, d, s)
+    eğer i > ci ve b[YÜZÜ] == y: sırt(b, c, s)
+    eğer j < cj ve j > 0 ve (a - ÜSTTE)[YÜZÜ] == y: sırt(a, b, s)
+    eğer j > cj ve d[YÜZÜ] == y: sırt(d, c, s)
+
+# ---------------------------------------------------------------- yapılar
+
+# Cami, parçaları uzaktan yakına sıralanarak çizilir: tür ile kıble ekseninde yeri (u, v). öne: en
+# yakın köşesi ortasından ne kadar beride?
+iş parça(tür, u, v, öne)
+    d = u *. Duruş_kos - v *. Duruş_sin + öne
+    son = Parçalar + Parça_n * 16
+    Parça_n += 1
+    p = son
+    döngü p > Parçalar ve p[-4] < d: p -= 16
+    kopyala(p + 16, p, son - p)
+    p[0] = d; p[1] = tür; p[2] = u; p[3] = v
+
+iş cami(n, yön)
+    c = Cami_verisi + n * 12
+    r = rakam(c, 0) << 14                       # orta kubbenin yarıçapı
+    h = rakam(c, 1) << 16                       # aleme kadar yükseklik
+    a = rakam(c, 2) << 16                       # gövdenin yarı boyları
+    b = rakam(c, 3) << 16
+    m = rakam(c, 4) << 16                       # minarelerin eksene uzaklığı
+    yarımlar = rakam(c, 5)                      # yarım kubbeler, minareler: birer bit
+    avlu = rakam(c, 6) << 15                    # yarı boyu
+    minareler = rakam(c, 7)
+    k = noktaya(r)
+    eğer k < 1 veya Taban_x + k * 9 < 0 veya Taban_x - k * 9 > EN: dön
+    döndür(yön)
+    Parça_n = 0
+    parça(1, 0, 0, büyüğü(a, b))
+    parça(2, 0, 0, büyüğü(a, b) * 3 >> 2)
+    parça(6, 0, 0, 0)
+    o = -a - avlu
+    eğer avlu: parça(3, o, 0, büyüğü(avlu, b))
+    eğer avlu ve k > 5                          # revak kubbeleri
+        döngü i = -2 .. 3
+            u = o + avlu * 2 * i / 5
+            v = b - (b >> 4)
+            parça(4, u, v, 0)
+            parça(4, u, -v, 0)
+            parça(4, o - avlu + (avlu >> 3), b / 3 * i, 0)
+    döngü i = 0 .. 4
+        u = seç(i & 1, -1, 1)
+        v = seç(i & 2, -1, 1)
+        eğer yarımlar >> i & 1: parça(5, seç(i < 2, r * u, 0), seç(i < 2, 0, seç(i > 2, -r, r)), 0)
+        eğer k > 3: parça(7, a * u * 27 >> 5, b * v * 27 >> 5, 0)
+        eğer k > 6
+            parça(7, a * u * 27 >> 5, b * v * 9 >> 5, 0)
+            parça(7, a * u * 9 >> 5, b * v * 27 >> 5, 0)
+        eğer k > 7: parça(8, r * u * 35 >> 5, r * v * 35 >> 5, 0)
+    döngü i = 0 .. 6
+        eğer minareler >> i & 1
+            u = seç(i < 2, -a - 65536, seç(i < 4, a + 65536, o - avlu))
+            parça(seç(i < 4, 9, 10), u, seç(i & 1, -m, m), 0)
+    z1 = h * 5 >> 4                             # alt gövdenin, üst gövdenin üstü
+    z2 = (h >> 1) - (h >> 5)
+    z3 = h - r + (r >> 4)                       # orta kubbenin, yarım kubbelerin, avlunun
+    z4 = z3 - (r * 13 >> 4)
+    z5 = z1 * 21 >> 5
+    q = r - (r >> 4)
+    Kenar_kipi = 3
+    döngü p = Parçalar .. Parçalar + Parça_n * 16 adım 16
+        t = p[1]
+        eksen(p[2], p[3])
+        eğer t == 1: gövde(a, b, -400000, z1, yön, seç(k > 4, 3, 0))
+        yoksa eğer t == 2: gövde(a * 11 >> 4, b * 11 >> 4, z1, z2, yön, k > 7)
+        yoksa eğer t == 3: gövde(avlu, b, -400000, z5, yön, k > 7)
+        yoksa eğer t == 4: kubbe(r >> 2, z5, r * 3 >> 4, 3)
+        yoksa eğer t == 5: dilim(q, z2, q, z4, 2); kubbe(q, z4, r * 13 >> 4, 3)
+        yoksa eğer t == 6
+            gövde(r, r, z2, z3 - (r >> 3), yön, 0)
+            dilim(r + (r >> 5), z3 - (r >> 2), r + (r >> 5), z3, 2)
+            kubbe(r, z3, q, 3)
+            çubuk(h, h + (r >> 2) + (r >> 4), 1)
+        yoksa eğer t == 7: kubbe(r * 5 >> 4, z1, r * 5 >> 4, 3)
+        yoksa eğer t == 8
+            dilim(r * 3 >> 4, z2, r * 3 >> 4, z3, 3)
+            kubbe(r * 3 >> 4, z3, r >> 2, 3)
+        yoksa: t = c + seç(t == 9, 8, 10); minare(rakam(t, 0) << 16, rakam(t, 1))
+
+iş kule(n)                                      # yarıçap, yükseklik, ton + 8 * pencere sayısı
+    s = Kule_verisi[n]
+    r = rakam(s, 0) << 14
+    z = rakam(s, 1) - 10 << 16
+    Kenar_kipi = 3
+    s += 3
+    döngü s{0}
+        r1 = rakam(s, 0) << 14
+        z1 = rakam(s, 1) - 10 << 16
+        t = rakam(s, 2)
+        s += 3
+        w = noktaya(r) >> 5
+        eğer z1 != z ve t == 7: çubuk(z, z1, 1)
+        eğer z1 != z ve t != 7: dilim(r, z, r1, z1, t & 7)
+        t >>= 3
+        eğer noktaya(r) > 6
+            döngü k = 0 .. t
+                u = Tur_kos[12 - (12 * k + 6) / t]
+                b = z + (z1 - z >> 2) - (65536 - mutlak(u)) *. Yassılık *. r
+                köşe2(u *. r, b)
+                köşe2(u *. r, b + (z1 - z >> 1))
+                Köşe_n = 0
+                döngü q = -w .. w + 1
+                    çizik(Köşe_x[0] + q, Köşe_y[0], Köşe_x[1] + q, Köşe_y[1] + mutlak(q), -1)
+        r = r1
+        z = z1
+
+iş sur(p)                                       # sonraki noktaya mazgallı duvar, başında burç
+    h = 20 << 16
+    x = p[2]; y = p[3]; z = p[4]
+    köşe(x, y, z + h); köşe(p[12], p[13], p[14] + h)
+    köşe(p[12], p[13], p[14]); köşe(x, y, z)
+    yüz(Yatay_tarama + 65 & 127, 0)
+    xa = Köşe_x[0]; ya = Köşe_y[0]
+    xb = Köşe_x[1]; yb = Köşe_y[1]
+    eğer değil yerleş(x, y, z, 1.0): dön
+    k = noktaya(h)
+    döngü i = 1 .. 3: eğer k > i * 5 - 1: çizik(xa, ya - i, xb, yb - i, 0x33333333)
+    Kenar_kipi = 0
+    eğer k > 3: dilim(400000, 0, 400000, h + (h >> 2), 3)
+    eğer k > 9: koşu(Köşe_y[0] - 1, Köşe_x[0], Köşe_x[1], 0x33333333)
+
+iş gemi(n, yön)                                 # yandan çizilidir; önden bakınca daralır
+    c = sn(yön - Kuş_yönü)
+    k = noktaya(80 << 16)
+    a = seç(c < 0, -30000, 30000) + c *. 101072
+    eğer Taban_x > -k * 6 ve Taban_x < EN + k * 6 ve k > 1
+        şekil(n, seç(n > 1, a << 3, a), 131072, k < 18)
+
+iş insan(b): şekil(İNSAN + (b & 1), 7000 + (b & 3) * 500, 7000 + (b & 7) * 200, noktaya(65536) < 3)
+
+iş meydan(x, y)                                 # inilecek yer: iç içe halkalar, çevresinde halk
+    döngü r = 74 .. 0 adım -24
+        döngü k = 0 .. 24
+            u = x - Tur_kos[k] * r
+            v = y + Tur_sin[k] * r
+            köşe(u, v, zemin(u >> 16, v >> 16))
+        yüz(seç(r == 50, Yatay_tarama + 1, 0), 0)
+    döngü k = 0 .. 64
+        h = karma(k * 31 + 9)
+        a = Kuş_yönü + (k >> 1) * seç(k & 1, 1024, -1024)
+        r = 78 + (h >> 4 & 15)
+        u = x + sn(a) * r
+        v = y + ks(a) * r
+        eğer değil yerleş(u, v, zemin(u >> 16, v >> 16), EVLER): geç
+        t = sn(An * 300 + k * 9000) >> 4        # sancaklar rüzgârda sallanır
+        eğer k % 9 == 4: şekil(SANCAK, 24000 + t, 34000, noktaya(65536) < 3)
+        yoksa eğer noktaya(65536) > 0: insan(h >> 8)
+
+iş yapı(p)
+    t = p[0]
+    eğer değil t: dön
+    eğer t == 'S': sur(p); dön
+    eğer t == 'D': meydan(p[2], p[3]); dön
+    eğer değil yerleş(p[2], p[3], p[4], seç(t == 'G', 1.0, ANIT)): dön
+    eğer t == 'G': gemi(p[1], p[5]); dön
+    ışık_kur(GÜNEŞ - Kuş_yönü)
+    eğer t == 'C': cami(p[1], p[5] - Kuş_yönü) yoksa: kule(p[1])
+
+# ---------------------------------------------------------------- küçük nesneler
+
+iş duman(x, y, q, b)                            # bacanın dumanı lodosla kuzeydoğuya yatar
+    w = sn(6000 - Kuş_yönü)
+    döngü g = 0 .. 8 adım 4
+        döngü i = 0 .. 6
+            t = (An >> 2) + b + i * 43 & 255
+            r = q *. (22000 + t * 900) >> 16
+            eğer r > 0
+                yuvarlak(x + (q *. w *. (t * 9000) >> 16),
+                    y - (q *. (t * 5200 - t * t * 8) >> 16), r, 0, g)
+
+# Ev, servi, çınar, kayık. Binlercesi olduğundan dönüş ile izdüş burada kısa yoldan yapılır.
+iş küçük(p)
+    say(7, 1)
+    x = p[0] - Kuş_x
+    y = p[1] - Kuş_y
+    z = x *. Yön_sin + y *. Yön_kos
+    b = p[3]
+    t = b & 15
+    eğer z < 10 << 16 veya z > 2400 << 16 ve b & 64: dön
+    x = x *. Yön_kos - y *. Yön_sin
+    y = z *. Açıklık + (24 << 16)
+    eğer x > y veya x < -y: dön
+    İrilik = (Odak << 22) / (z >> 10)
+    u = x *. İrilik
+    v = (p[2] - Kuş_z - Kuş_eğimi *. z) *. İrilik
+    x = 180 + (u *. Yatış_kos - v *. Yatış_sin + 32768 >> 16)
+    y = Orta - (u *. Yatış_sin + v *. Yatış_kos + 32768 >> 16)
+    eğer y < 0 veya y > BOY + 80: dön
+    q = İrilik *. EVLER
+    k = q * (15 + (t > 0) * 12) >> 16           # eni ya da boyu kaç nokta?
+    e = (Kuş_z - p[2]) / (z >> 16)
+    eğer e > 46000: e = 46000
+    yön = (b >> 4 << 12) - Kuş_yönü
+    say(50 + küçüğü(k, 60) + (t > 0) * 100, 1)
+    eğer t == 3
+        çerçeve_kur(x, y, q, e)
+        z = sn(yön)
+        şekil(KAYIK, seç(z < 0, -9000, 9000) + (z >> 2), 20000, k < 9)
+        dön
+    eğer k > 22
+        çerçeve_kur(x, y, q, e)
+        ışık_kur(25000)
+        eğer t: bitki(t, b >> 8) yoksa: ev(yön, b >> 8)
+    yoksa eğer k > 2
+        eğer t: mühür_bas(632 + t * 40 + (k - 3) * 2 + (b >> 5 & 1), x, y)
+        yoksa
+            i = Boy_sırası[k] * 48 + ((e > 6999) + (e > 16999)) * 16
+            mühür_bas(i + (yön + 2048 >> 12 & 15), x, y)
+    yoksa eğer değil t: koşu(y - 1, x - 1, x + (b >> 7 & 1), -1)
+    eğer değil t ve b >> 12 & 31 == 5 ve q > 24000: duman(x, y - (q * 9 >> 16), q, b)
+
+# Martılar yükselen havanın üstünde kanat çırpmadan döner: yükselecek yeri onlar gösterir.
+iş martılar()
+    döngü p = Sıcaklar .. Sıcaklar + SICAKLAR * 16 adım 16
+        döngü k = 0 .. 4
+            h = karma((p - Sıcaklar >> 2) + k * 7)
+            t = An * (90 + (h & 31)) + (h >> 8)
+            r = p[2] * (4 + k) >> 3
+            z = 90 + k * 28 + (h >> 4 & 15) << 16
+            eğer değil yerleş((p[0] << 16) + sn(t) * r, (p[1] << 16) + ks(t) * r, z, 1.0): geç
+            çerçeve_kur(Taban_x, Taban_y, büyüğü(Taban_ölçeği, 80000), 0)  # uzakta da seçilsinler
+            şekil(MARTI, 9000, 7000 + (sn(An * 1500 + h) >> 3), 0)
+
+# ---------------------------------------------------------------- sahne
+
+# Bir yapıyla aynı hücreye düşenler uzaktan yakına sıralanır; yapılar ~adresleriyle durur.
+iş sırala(d, p)
+    son = Sıradakiler + Sıra_n * 8
+    q = son
+    eğer Sıra_n < 63: Sıra_n += 1
+    döngü q > Sıradakiler ve q[-2] < d: q -= 8
+    kopyala(q + 8, q, son - q)
+    q[0] = d; q[1] = p
+
+# Hücrenin küçük nesnelerini uzaktan yakına dolaşır; çiz 1 ise çizer, 0 ise sıraya katar.
+iş hepsi(a, çiz)
+    eğer a[NESNESİ] == a[NESNESİ + 5]: dön
+    döngü s = 0 .. 5
+        n = a + NESNESİ * 4 + seç(Yön_kos > 0, 4 - s, s) * 4
+        p = Nesneler + n[0] * 16
+        t = 16
+        eğer Yön_sin > 0: p = Nesneler + n[1] * 16 - 16; t = -16
+        döngü i = n[0] .. n[1]
+            eğer çiz: küçük(p)
+            yoksa: sırala((p[0] - Kuş_x) *. Yön_sin + (p[1] - Kuş_y) *. Yön_kos, p)
+            p += t
+
+iş sahne()
+    Kare_no += 1
+    kamera_kur()
+    gök()
+    su()
+    # Büyük yapı komşu hücrelere taşar. Bu yüzden her karede, göze en yakın kenarının düştüğü
+    # hücreye asılır: o hücre çizilirken arkasındakilerin hepsi çizilmiş olur.
+    sonu = Yapılar + Yapı_n * 40
+    döngü p = Yapılar .. sonu adım 40: (Düğümler + (p[9] * HARİTA_ENİ + p[8]) * YANDA)[YAPISI] = -1
+    x = Kuş_x >> 16
+    y = Kuş_y >> 16
+    döngü p = Yapılar .. sonu adım 40
+        u = p[2] >> 16
+        v = p[3] >> 16
+        dx = x - u
+        dy = y - v
+        k = mutlak(dx) + mutlak(dy) + 1
+        m = küçüğü(p[6], k)
+        p[8] = hangi_aralık(Izgara_x, u + dx * m / k, p[8])
+        p[9] = hangi_aralık(Izgara_y, v + dy * m / k, p[9])
+        a = Düğümler + (p[9] * HARİTA_ENİ + p[8]) * YANDA
+        p[7] = a[YAPISI]
+        a[YAPISI] = p
+    zemin(x, y)
+    ci = Sütun_no
+    cj = Dizek_no
+    döngü j = 0 .. HARİTA_BOYU - 1
+        a = (Izgara_y[j] + Izgara_y[j + 1] << 15) - Kuş_y
+        Dizek_ileri[j] = a *. Yön_kos
+        Dizek_yana[j] = a *. Yön_sin
+    döngü m = 0 .. HARİTA_ENİ - 1               # kuşa doğru: önce sütunlar, sonra dizekler
+        i = seç(m < ci, m, HARİTA_ENİ - 2 - m + ci)
+        k = (Izgara_x[i] + Izgara_x[i + 1] << 15) - Kuş_x
+        za = k *. Yön_sin
+        xa = k *. Yön_kos
+        ra = (Izgara_x[i + 1] - Izgara_x[i] << 15) + (60 << 16)
+        döngü n = 0 .. HARİTA_BOYU - 1
+            j = n
+            eğer n >= cj: j = HARİTA_BOYU - 2 - n + cj
+            z = za + Dizek_ileri[j]
+            r = ra + (Izgara_y[j + 1] - Izgara_y[j] << 15)
+            eğer z < -r: geç
+            u = xa - Dizek_yana[j]
+            eğer u < 0: u = -u
+            eğer z > 0: r += z *. Açıklık
+            eğer u > r: geç
+            a = Düğümler + (j * HARİTA_ENİ + i) * YANDA
+            hücre(i, j, ci, cj, a)
+            eğer z > 5600 << 16: geç
+            p = a[YAPISI]
+            eğer p < 0: hepsi(a, 1); geç
+            Sıra_n = 0
+            döngü p >= 0
+                sırala((p[2] - Kuş_x) *. Yön_sin + (p[3] - Kuş_y) *. Yön_kos, ~p)
+                p = p[7]
+            hepsi(a, 0)
+            döngü q = Sıradakiler .. Sıradakiler + Sıra_n * 8 adım 8
+                p = q[1]
+                eğer p < 0: yapı(~p) yoksa: küçük(p)
+    martılar()

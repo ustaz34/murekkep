@@ -1,0 +1,312 @@
+# Hezarfen: Galata Kulesi'nden Doğancılar Meydanı'na uçuş. Şehri istanbul.kalem çizer.
+
+# ---------------------------------------------------------------- kanatlar
+
+# Kanat, gövdeye göre metreyle kurulur (sağa x, ileri y, yukarı z); sol kanat aynasıdır. Aynı kanat
+# hem arkadan (Dışarıdan) hem Hezarfen'in kendi gözünden çizilir, yalnız bakılan yer değişir.
+İskelet = [12, 6, 4, 62, 34, 14, 112, 46, 24, 196, 22, 32]      # omuz, dirsek, bilek, uç (1/64 m)
+Tüy_boyu = [0, 38000, 59000, 66000]             # tüyün yarı biçimi
+Tüy_eni = [33000, 65536, 45000, 10000]
+
+iş kanatta(x, y, z)                             # kanattaki noktayı köşelere katar
+    z += y *. Gövde_eğimi
+    a = x *. Gövde_kos + z *. Gövde_sin
+    b = z *. Gövde_kos - x *. Gövde_sin + Gövde_z
+    d = Gövde_y + y
+    eğer d < 16000: d = 16000
+    d = (Gövde_odağı << 20) / (d >> 4) << 8
+    Köşe_x[Köşe_n] = 180 + (a *. d >> 16)
+    Köşe_y[Köşe_n] = Gövde_satırı - (b *. d >> 16)
+    Köşe_n += 1
+
+iş tüy(s, x, y, z, yön, boy, en, ton, kip)      # s: 1 sağ, -1 sol kanat; yön: 0 dışa, 16384 geriye
+    c = ks(yön)
+    d = -sn(yön)
+    döngü i = 0 .. 8
+        k = seç(i < 4, i, 7 - i)
+        u = boy *. Tüy_boyu[k]
+        v = en *. seç(i < 4, Tüy_eni[k], -Tüy_eni[k])
+        kanatta(s * (x + u *. c - v *. d), y + u *. d + v *. c, z + u *. u *. Esneme - u *. 5000)
+    a = Köşe_x[0] + Köşe_x[7] >> 1
+    b = Köşe_y[0] + Köşe_y[7] >> 1
+    e = Köşe_x[3] + Köşe_x[4] >> 1
+    f = Köşe_y[3] + Köşe_y[4] >> 1
+    oy(doğrultu(e - a << 6, b - f << 6) * 8 + ton, kip)
+    eğer ton ve mutlak(e - a) + mutlak(f - b) > 24: çizik(a, b, e, f, -1)
+
+iş kemik(u, k)                                  # iskeletin 0 .. 767 arası yerinin k. koordinatı
+    p = İskelet + (u >> 8) * 12 + k * 4
+    dön (p[0] << 10) + (p[3] - p[0]) * (u & 255) * 4
+
+# Bir sıra tüy: iskeletin u .. v arasında, dıştan içe; yönü a'dan b'ye, boyu c'den d'ye değişir.
+iş tüy_sırası(s, n, u, v, a, b, c, d, en, ton, kip)
+    döngü i = n .. -1 adım -1
+        k = u + (v - u) * i / n
+        tüy(s, kemik(k, 0), kemik(k, 1) - 3000, kemik(k, 2) + Esneme * (k >> 7),
+            a + (b - a) * i / n, c + (d - c) * i / n, en, ton, kip)
+
+iş kiriş(s, u, e): kanatta(s * kemik(u, 0), kemik(u, 1) + e, kemik(u, 2) + Esneme * (u >> 7))
+iş kiriş_yüzü(s, u, v, a, b, c, d, ton, kip)
+    kiriş(s, u, a); kiriş(s, v, b); kiriş(s, v, c); kiriş(s, u, d)
+    oy(ton, kip)
+
+iş uçanı_çiz()
+    Gövde_sin = sn(Kanat_yatışı)
+    Gövde_kos = ks(Kanat_yatışı)
+    Gövde_eğimi = Kanat_burnu - Kuş_eğimi
+    eğer Dışarıdan
+        Gövde_y = 13 << 16; Gövde_z = -340000; Gövde_odağı = Odak; Gövde_satırı = Orta
+        Gövde_eğimi += 24000
+    yoksa: Gövde_y = 105000; Gövde_z = -60000; Gövde_odağı = 170; Gövde_satırı = Orta + 150
+    döngü s = -1 .. 2 adım 2
+        tüy_sırası(s, 8, 470, 767, 14500, -1500, 100000, 128000, 9500, 4, 3)    # uç telekleri
+        tüy_sırası(s, 9, 20, 480, 17200, 15000, 84000, 104000, 10500, 3, 3)     # kol telekleri
+        tüy_sırası(s, 9, 30, 740, 17400, 5200, 52000, 62000, 12500, 1, 0)       # örtü tüyleri
+        tüy_sırası(s, 8, 10, 700, 17000, 8000, 25000, 30000, 12500, 0, 0)
+        döngü u = 0 .. 768 adım 256: kiriş_yüzü(s, u, u + 255, 8000, 8000, 0, 0, 0, 1)
+        döngü u = 0 .. 768 adım 256
+            kiriş_yüzü(s, u, u + 255, 3500, 3500, seç(u > 256, 1000, -5000), -5000, 7, 1)
+        kiriş_yüzü(s, 0, 240, 6000, -1500, -9000, -8000, 0, 0)  # kolluk, el
+        kiriş_yüzü(s, 235, 275, 1500, 1500, -10000, -10000, 7, 1)
+    eğer değil Dışarıdan: dön
+    kanatta(0, 0, 0)
+    kanatta(0, 34000, 3000)
+    Köşe_n = 0
+    a = Köşe_x[0]; b = Köşe_y[0]                # bel ile boyun
+    x = Köşe_x[1]; y = Köşe_y[1]
+    k = (Gövde_odağı << 16) / 13                # bir metre kaç nokta?
+    yuvarlak(x, y - 1, k * 5 >> 20, 0, 1)
+    Birim_x = k *. Gövde_kos
+    Birim_y = k *. Gövde_sin
+    Taban_x = a; Taban_y = b
+    şekil(BEDEN, 2048, -26000 - Gövde_eğimi >> 5, 0)
+    Taban_x = x; Taban_y = y
+    şekil(BAŞ, 2048, -2400, 0)
+
+iş korkuluk(y)                                  # kulenin tepesindeki; y üst kenarının satırı
+    Taban_x = 180; Taban_y = y
+    Birim_x = 1.0; Birim_y = 0
+    şekil(KORKULUK, 6 << 16, -1.0, 0)
+
+# ---------------------------------------------------------------- uçuş
+
+# Küçük bir planör. Dümen burnun açısını buyurur; hücum açısı burun ile uçuş yolunun arasıdır,
+# taşıma ile sürükleme ondan ve hızdan doğar. Dalarken hızlanmak, dalıştan çıkarken yükselmek,
+# burnu fazla kaldırınca düşmek ayrıca yazılmadı: denklemlerin sonucudur. Kanat 14'e 1 süzülür;
+# kulenin tepesinden 3,3 km ötedeki meydana dümdüz giden yetişemez.
+sabit KORKULUKTA = 0, UÇUYOR = 1, SUDA = 2, KARADA = 3, MEYDANDA = 4
+sabit MEYDAN_X = 3234, MEYDAN_Y = -749, MEYDAN_YARIÇAPI = 78
+sabit LODOS = 275000, YERÇEKİMİ = 642908        # lodosun doğuya ve kuzeye hızı: 4,2 m/s
+
+iş korkuluğa_çık()
+    Hâl = KORKULUKTA
+    Uçan_x = 0; Uçan_y = -20 << 16; Uçan_z = 212 << 16
+    Uçan_yönü = 13600 << 8                      # 24.8: küçük dönüşler kaybolmasın
+    Uçuş_hızı = 5 << 16; Dikey_hız = 0; Yükselen_hava = 0; Yükseklik = 100 << 16
+    Yatış = 0; Burun = -9000; Dümen_sağa = 0; Dümen_öne = 0
+    Kanat_burnu = 46000; Esneme = 2600; Kuş_eğimi = 0
+
+# (x, y) metrede, z yüksekliğinde havanın yukarı hızı
+iş yükselen(x, y, z)
+    a = zemin(x + 42, y + 42) - zemin(x - 42, y - 42)
+    b = küçüğü(1.0 - (z - zemin(x, y)) / 200, 1.0)
+    w = seç(kara(), 0, -10000)
+    eğer b > 0: w += (a *. b) * seç(a > 0, 5, 2) >> 6       # lodosa bakan yamaç kaldırır
+    döngü p = Sıcaklar .. Sıcaklar + SICAKLAR * 16 adım 16
+        dx = x - p[0]
+        dy = y - p[1]
+        r = p[2]
+        eğer yakın(dx, dy, r)                   # sıcak hava 300 metreden yukarıda zayıflar
+            a = r * r - dx * dx - dy * dy
+            w += (a << 10) / (r * r) * p[3] * seç(z < 300 << 16, 16, seç(z < 380 << 16, 7, 0))
+    dön w
+
+iş kalan_yol()                                  # Doğancılar'a kuş uçuşu (m)
+    x = MEYDAN_X - (Uçan_x >> 16)
+    y = MEYDAN_Y - (Uçan_y >> 16)
+    dön karekök(x * x + y * y)
+
+# d saniye ilerletir (en çok 1/32).
+iş uçuş_adımı(d)
+    Burun += (-4680 - Dümen_öne *. seç(Dümen_öne > 0, 26000, 7500) - Burun) *. (d * 4)
+    taşıma = arada(62000 + (Burun - (Dikey_hız << 8) / (Uçuş_hızı >> 8)) * 5, -16000, 150000)
+    sürükleme = 2228 + taşıma *. taşıma *. 2458
+    eğer taşıma > 88000                         # hava kanattan kopar, burun düşer
+        a = taşıma - 88000
+        sürükleme += a >> 1
+        taşıma -= a + (a >> 1)
+        Burun -= a *. (d * 8)
+    # Kuvvetler hızın karesiyle büyür; 13 m/s'de 1.0 taşıma ağırlığı tam karşılar.
+    k = (Uçuş_hızı + (Dikey_hız *. Dikey_hız << 7) / (Uçuş_hızı >> 8)) *. 388
+    a = k *. Uçuş_hızı
+    b = k *. Dikey_hız
+    Kanat_yükü = taşıma *. k
+    Uçan_yönü += Kanat_yükü *. sn(Yatış) *. (d * 399)
+    taşıma = taşıma *. ks(Yatış)
+    k = YERÇEKİMİ *. d
+    Uçuş_hızı = büyüğü(Uçuş_hızı - k *. (sürükleme *. a + taşıma *. b), 4.0)
+    Dikey_hız = büyüğü(Dikey_hız + k *. (taşıma *. a - sürükleme *. b - 1.0), -15.0)
+    Yatış += (Dümen_sağa *. 8000 - Yatış) *. (d * 2) + 1
+    Yükselen_hava += (yükselen(Uçan_x >> 16, Uçan_y >> 16, Uçan_z) - Yükselen_hava) *. (d * 2)
+    Uçan_x += (Uçuş_hızı *. sn(Uçan_yönü >> 8) + LODOS) *. d
+    Uçan_y += (Uçuş_hızı *. ks(Uçan_yönü >> 8) + LODOS) *. d
+    Uçan_z += (Dikey_hız + Yükselen_hava) *. d
+    yer_z = zemin(Uçan_x >> 16, Uçan_y >> 16)
+    karada = kara()
+    eğer değil karada: yer_z = 0
+    Yükseklik = Uçan_z - yer_z
+    eğer Yükseklik > 2.0: dön
+    Uçan_z = yer_z + 2.0
+    Hâl = seç(karada, seç(kalan_yol() < MEYDAN_YARIÇAPI, MEYDANDA, KARADA), SUDA)
+
+# Meydanda 1000'den ortaya uzaklık ile inişin sertliği düşülür; karada en çok 400, suda 0.
+iş iniş_puanı()
+    d = kalan_yol()
+    eğer Hâl == SUDA: dön 0
+    eğer Hâl == KARADA: dön büyüğü(400 - (d >> 2), 0)
+    dön 1000 - d * 4 - küçüğü(mutlak(Dikey_hız + Yükselen_hava) >> 12, 80)
+
+# ---------------------------------------------------------------- oyun
+
+Gürültü = 1; Hışırtı = 0; Ses_evresi = 0
+En_iyi_puan = 0
+
+# Rüzgâr hızlandıkça gürleşir. Hava kaldırırken üstüne, yükseldikçe tizleşen bir ney biner: dönen
+# martıları göremeyen de yükselen havayı duyar.
+iş rüzgâr(t, n)
+    g = Uçuş_hızı >> 12
+    g = g * g >> 9
+    c = arada(Dikey_hız + Yükselen_hava, 0, 4.0)
+    eğer Hâl != UÇUYOR: g = 12; c = 0
+    k = küçüğü(c >> 9, 150)
+    döngü q = t .. t + n * 4 adım 4
+        Gürültü = Gürültü * 69069 + 1
+        Hışırtı += (Gürültü >> 17) - Hışırtı >> 4
+        Ses_evresi += 70000000 + c * 300
+        ney = Sinüs[Ses_evresi >>> 20] + (Sinüs[Ses_evresi >>> 19 & 4095] >> 2) >> 4
+        q[0] = Hışırtı * g + ney * k >> 8
+
+# Parmak değdiği yerden ne kadar uzaklaşırsa kanat o kadar yatar. Aygıt, atlarkenki duruşuna göre
+# eğilir; parmak değince eğim bırakılır.
+iş dümen()
+    eğer Dokundu: Dümen_x = Px; Dümen_y = Py; Dokunuş = Zaman; Eğimle = 0
+    a = Basılı{2} - Basılı{1} << 16
+    b = Basılı{3} - Basılı{4} << 16
+    eğer Tutuyor: a += Px - Dümen_x << 10; b += Dümen_y - Py << 10
+    eğer Eğimle: a += (Eğim_x - Düz_x) * 260; b += (Eğim_y - Düz_y) * 260
+    Dümen_sağa = arada(a, -1.0, 1.0)
+    Dümen_öne = arada(b, -1.0, 1.0)
+
+# Göz ile kanatlar uçuşu biraz geriden izler.
+iş kamerayı_tak(d)
+    Kuş_x = Uçan_x; Kuş_y = Uçan_y; Kuş_z = Uçan_z + 340000
+    Kuş_yönü = (Uçan_yönü >> 8) + Bakış & 65535
+    Kuş_yatışı = Yatış * 3 >> 3
+    Kanat_yatışı = Yatış - Kuş_yatışı
+    Kuş_eğimi += ((Dikey_hız << 7) / (Uçuş_hızı >> 8) - Kuş_eğimi) *. (d * 2)
+    eğer Hâl == KORKULUKTA: dön
+    Kanat_burnu += (Burun - Kanat_burnu) *. (d * 2)
+    Esneme += (700 + Kanat_yükü *. 1900 - Esneme) *. (d * 8)
+
+iş arşın(m): dön m * 1351 >> 10                 # 1 arşın 75,8 santimdir
+
+# Sayfanın başlığı: solda dönüş, sağda yükseklik ile kalan yol. Altındaki uç Doğancılar'ı gösterir.
+iş üstlük()
+    kopyala(EKRAN, ARKA, 22 * ENİNE)
+    eğer Hâl > UÇUYOR: dön
+    yazı(Defter, EĞİK)
+    tampona(TAMPONLAR)
+    eğer Hâl == KORKULUKTA: yaz "Galata Kulesi, 1632",
+    yoksa
+        eğer Dikey_hız + Yükselen_hava > 0: yaz "\C ",
+        yaz "{arşın(Yükseklik >> 16)} arşın yukarıda, {arşın(kalan_yol())} arşın kaldı",
+    tampondan()
+    sağa_yasla(TAMPONLAR, EN - 9, 3)
+    a = açı(MEYDAN_X - (Uçan_x >> 16), MEYDAN_Y - (Uçan_y >> 16))
+    x = arada(180 + yönden((1024 - a << 4) - Kuş_yönü), 8, EN - 9)
+    döngü i = 0 .. 8: yatay(x - 7 + i, x + 8 - i, 22 + i)
+
+iş kâğıt(x, y, g, b)                            # resmin üstüne konmuş çerçeveli bir kâğıt
+    ton(0); kutu(x, y, g, b)
+    ton(64); çerçeve(x, y, g, b)
+    çerçeve(x + 3, y + 3, g - 6, b - 6)
+
+iş sonuç()
+    tampona(TAMPONLAR)
+    k = arşın(kalan_yol())
+    eğer Hâl == SUDA
+        yaz "Denize düştün. Bir kayıkçı seni sudan çekip aldı;",
+        yaz " Doğancılar'a {k} arşın kalmıştı."
+    eğer Hâl == KARADA: yaz "Sağ salim karaya indin, ama Doğancılar Meydanı {k} arşın ötede."
+    eğer Hâl == MEYDANDA
+        yaz "Doğancılar Meydanı'ndasın! Seni Sarayburnu'ndan seyreden Murad Han bir kese altın",
+        yaz " verdi; sonra *bu adamdan korkulur, her ne murat etse elinden gelir* deyip",
+        yaz " Cezayir'e sürdü."
+    yaz "\n_{Puan}_ puan, en iyisi {En_iyi_puan}",
+    tampondan()
+    y = 0
+    döngü i = 0 .. 2                            # ilk yazış kâğıdın boyunu ölçer
+        yazı(Defter, 0)
+        y = paragraf(TAMPONLAR, 54, 74, 252)
+        eğer değil i: kâğıt(36, 60, 288, y - 26)
+    yazı(Defter, EĞİK)
+    ortala("yeniden: dokun", y + 4)
+
+iş hezarfen()
+    sayfa("Hezarfen")
+    yazı(Defter, 0)
+    paragraf("Evliya Çelebi anlatır: Hezarfen Ahmed Çelebi, Okmeydanı'nda sekiz dokuz kere kanat denedi; sonra lodoslu bir gün Galata Kulesi'nin tepesinden kendini boşluğa bıraktı, Boğaz'ı geçti, Üsküdar'da Doğancılar Meydanı'na indi. Bunu ondan başka yazan yoktur. Olur mu, olmaz mı, kendin dene.\n\nDümdüz süzülen kanat karşıya varamaz. Martılar nerede dönüyorsa hava orada yükselir; en yakını solda, Tophane ocaklarının üstünde. Orada halka çiz, 300 arşını bulunca karşıya dön.\n\n*Yana sürükle:* kanat yatar, dönersin. *Aşağı çek:* burnun kalkar, yavaşlarsın. *Yukarı it:* dalar, hızlanırsın. Ok tuşlarıyla ya da aygıtı eğerek de uçulur. *Kısa dokun:* Hezarfen'in gözünden bakarsın.", 28, 166, 304)
+    kopyala(ARKA, EKRAN, EKRAN_BOYU)
+    kare()
+    dünya_kur()                                 # okur sayfayı okurken; mühürler ekranda kazılır
+    kopyala(EKRAN, ARKA, EKRAN_BOYU)
+    ton(64)
+    hat_yaz("Hezarfen", 0, 0, 40, 0, 0)         # enini ölçer
+    t = 0
+    döngü değil Kalktı ve değil Tuş
+        eğer değil kare(): dön
+        eğer t < 4000: hat_yaz("Hezarfen", EN - Hat_eni >> 1, 112, 40, t, t + Geçen)
+        t += Geçen
+    ton(0); kutu(120, 0, 240, 21); ton(64)      # başlıkta yalnız dönüş yolu kalsın
+    kopyala(ARKA, EKRAN, 22 * ENİNE)
+    korkuluğa_çık()
+    Dışarıdan = 1; An = 0; Odak = 420; Orta = 232
+    Dümen_x = 0; Dümen_y = 0; Dokunuş = 0; Eğimle = 0
+    Çalan = rüzgâr
+    t = 0                                       # bu hâle geçeli kaç ms oldu?
+    döngü kare()
+        An += Geçen
+        t += Geçen
+        d = Geçen * 12583 >> 7                  # zaman bir buçuk kat hızlı akar: deniz geniştir
+        pay = küçüğü(d, 8000)
+        kısa = Zaman - Dokunuş < 250 ve mutlak(Px - Dümen_x) + mutlak(Py - Dümen_y) < 9
+        kısa = t > 400 ve (Kalktı ve kısa veya Tuş == ' ' veya Tuş == 10)
+        dümen()
+        eğer Hâl == UÇUYOR
+            Bakış -= Bakış *. (pay * 3)
+            eğer kısa: Dışarıdan = 1 - Dışarıdan
+            döngü d > 0 ve Hâl == UÇUYOR: uçuş_adımı(küçüğü(d, 2048)); d -= 2048
+            eğer Hâl != UÇUYOR
+                t = 0
+                Dışarıdan = 1
+                Puan = iniş_puanı()
+                En_iyi_puan = büyüğü(En_iyi_puan, Puan)
+        yoksa eğer kısa
+            eğer Hâl == KORKULUKTA
+                Hâl = UÇUYOR
+                Eğimle = 1; Düz_x = Eğim_x; Düz_y = Eğim_y
+            yoksa: korkuluğa_çık()
+            t = 0
+        eğer Hâl == KORKULUKTA: Bakış = 6500 + sn(An * 2 + 16384) *. 11200      # bakınır
+        kamerayı_tak(pay)
+        sahne()
+        uçanı_çiz()
+        eğer Hâl == UÇUYOR ve t < 1500: korkuluk(466 + (t * t >> 11))
+        eğer Hâl == KORKULUKTA
+            korkuluk(466)
+            kâğıt(88, 478, 184, 26)
+            yazı(Defter, EĞİK)
+            ortala("atlamak için dokun", 483)
+        üstlük()
+        eğer Hâl > UÇUYOR: sonuç()
+    sus()

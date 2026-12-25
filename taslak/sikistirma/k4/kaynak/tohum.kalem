@@ -1,0 +1,41 @@
+# Tohum: kâğıttan ilk uyanan program.
+#
+# Kâğıttaki baytlar belleğin başına konur: on sözcük, bu program, sonra upuzun bir sayı. Program
+# sayıyı açar; içinden derleyici ile bu bilgisayarın bütün kaynağı çıkar. Sonra yerini derleyiciye
+# bırakır.
+#
+# Açılan her şey tek bir sayıdır: 0 ile 1 arasında, on binlerce basamaklı bir kesir. Sorulan her
+# kararda eldeki dilim, modelin tahmini kadar yerinden ikiye ayrılır; sayı hangi parçadaysa karar
+# odur, o parça yeni dilim olur. Beklenen karar dilimi az daraltır, basamak harcamaz.
+#
+# Baştaki sözcükler: 0 bu programa atlama; 1 kesme adresi (yok); 2 kaynağın yeri, hazır olunca;
+# 3 bütün boy; 4 ve 5 yazının başı ile sonu; 6 derleyici kodunun sonu; 7, 8, 9 aşağıdaki üç
+# değişkenin ilk değerleri.
+
+# Dolan bellek ekrandan akar.
+iş harf_başı(p): eğer değil (p % 3072): aygıt(1, p - 24576)
+
+iş karar(olasılık)
+    a = Dilim
+    k = Sayı                                     # sayının dilimin başına uzaklığı
+    döngü değil (a >> 16)
+        a <<= 8
+        x = Akış
+        k = k << 8 | x{0}
+        Akış = x + 1
+    olasılık = a *. olasılık
+    b = k < olasılık
+    eğer b: a = olasılık yoksa: k -= olasılık; a -= olasılık
+    Dilim = a
+    Sayı = k
+    dön b
+
+b = 12
+t = 0x80000
+kopyala(0x7E0000, 0, b[0])                       # kâğıttan okunan, matbaa için saklanır
+model(t, b[1], b[2], 0)                          # derleyicinin verisi, 2 MB'den başlayarak kaynak
+model(t, 0x38000, b[3], 7)                       # derleyicinin kodu
+kopyala(0x78000, b[1], 0x2000)
+kopyala(t * 8, t * 5, t)
+b[-1] = t * 8
+(0x38000 / 4 - 0x10000)()

@@ -1,0 +1,145 @@
+# Hattat: kamış kalem, fırça, silgi ve yazı. Kâğıdın tamamı tuvaldir.
+#
+# "Kat" birden büyükse her iz ortanın çevresinde o kadar kez, aynadaki eşiyle birlikte çizilir:
+# Selçuklu yıldızları, kilim göbekleri böyle doğar.
+
+sabit KAMIŞ = 0, FIRÇA = 1, SİLGİ = 2, YAZI = 3
+
+Alet = KAMIŞ
+Uç_boyu = 3
+Kat = 1
+Hattat_tonu = 64
+
+# İzin k numaralı eşine geçer; tekler aynadadır.
+iş dönüş_kur(k)
+    a = (k >> 1) * 4096 / Kat
+    Dönüş_kos = kos(a); Dönüş_sin = sin(a); Ayna = 1 - (k & 1) * 2
+iş dönük_x(x, y): dön x * Ayna *. Dönüş_kos - y *. Dönüş_sin
+iş dönük_y(x, y): dön x * Ayna *. Dönüş_sin + y *. Dönüş_kos
+
+# Kamışı (x0, y0)'dan (x2, y2)'ye, (x1, y1)'e doğru bükülerek sürer; uç da izle döner.
+iş kamış_izi(x0, y0, x1, y1, x2, y2)
+    uç_seç(Uç_boyu * Uç_boyu * 2 + 6)
+    ex = Uç_x; ey = Uç_y
+    ix = Uç_ix * 4 / 3; iy = Uç_iy * 4 / 3                 # dönünce kopmasın
+    Hat_süresi = 0; Hat_başı = -1; Hat_sonu = 0x7fffffff
+    döngü k = 0 .. Kat * 2 - (Kat == 1)
+        dönüş_kur(k)
+        Uç_x = dönük_x(ex, ey); Uç_y = dönük_y(ex, ey)
+        Uç_ix = dönük_x(ix, iy); Uç_iy = dönük_y(ix, iy)
+        Kalem_x = (EN << 7) + dönük_x(x0, y0); Kalem_y = (BOY << 7) + dönük_y(x0, y0)
+        yay((EN << 7) + dönük_x(x1, y1), (BOY << 7) + dönük_y(x1, y1),
+            (EN << 7) + dönük_x(x2, y2), (BOY << 7) + dönük_y(x2, y2))
+
+# Ölçüleri 1/256 nokta olan daire: noktadan ince kaymalar da görünür.
+iş damlacık(x, y, r)
+    döngü j = y - r + 127 >> 8 .. y + r + 127 >> 8
+        d = (j << 8) + 128 - y
+        g = karekök(büyüğü(r * r - d * d, 0))
+        yatay(x - g + 127 >> 8, x + g + 127 >> 8, j)
+
+# Fırça hızlandıkça incelir: r0 ve r1 izin iki ucundaki yarıçaplardır.
+iş fırça_izi(x0, y0, x1, y1, x2, y2, r0, r1)
+    n = (boyu(x1 - x0, y1 - y0) + boyu(x2 - x1, y2 - y1) >> 8) + 1
+    döngü k = 0 .. Kat * 2 - (Kat == 1)
+        dönüş_kur(k)
+        döngü i = 1 .. n + 1
+            t = (i << 16) / n
+            u = 1.0 - t
+            x = (x0 *. u + x1 *. t) *. u + (x1 *. u + x2 *. t) *. t
+            y = (y0 *. u + y1 *. t) *. u + (y1 *. u + y2 *. t) *. t
+            damlacık((EN << 7) + dönük_x(x, y), (BOY << 7) + dönük_y(x, y), r0 *. u + r1 *. t)
+
+# Her iz tuvalin yeni bir kopyasına çizilir; geri alınca bir öncekine dönülür.
+iş tuval(): dön Tuvaller + Geri_n % 49 * EKRAN_BOYU
+iş yeni_kopya()
+    t = tuval()
+    Geri_n += 1
+    kopyala(tuval(), t, EKRAN_BOYU)
+
+# Başlık 22 satırdır.
+iş göster(): kopyala(EKRAN + 22 * ENİNE, tuval() + 22 * ENİNE, EKRAN_BOYU - 22 * ENİNE)
+
+iş seçenek(m, x, g, seçili)
+    konum(x + (g - en(m) >> 1), 466)
+    yaz_metin(m)
+    eğer seçili: ters_çevir(x + 2, 464, g - 4, 19)
+    dön Dokundu ve üstünde(x, 458, g, 28)
+
+iş kutucuk(x, seçili)
+    eğer seçili: ton(64); kutu(x + 3, 508, 18, 2)
+    dön Dokundu ve üstünde(x, 486, 24, 26)
+
+iş araçlar(söz)
+    ton(0); kutu(0, 456, EN, 56)
+    ton(64); kutu(0, 456, EN, 1)
+    yazı(Defter, 0)
+    tampona(TAMPONLAR); yaz "×{Kat}",; tampondan()
+    eğer seçenek(TAMPONLAR, 236, 40, Kat > 1)
+        Kat = Kat % 12 + 1 + (Kat == 6) + (Kat == 8) * 3
+    eğer seçenek("˜", 280, 36, 0) ve Geri_n: Geri_n -= 1
+    eğer seçenek("\H", 318, 36, 0): yeni_kopya(); doldur(tuval(), 0, EKRAN_BOYU)
+    döngü i = 1 .. 6
+        x = i * 26 - 18
+        ton(64); daire(x + 12, 496, i * 2 - 1)
+        eğer kutucuk(x, Uç_boyu == i): Uç_boyu = i
+    döngü i = 8 .. 72 adım 8
+        x = 128 + i * 3
+        ton(i); kutu(x + 2, 489, 20, 15)
+        eğer kutucuk(x, Hattat_tonu == i): Hattat_tonu = i
+    döngü i = 0 .. 4
+        eğer seçenek(["Kamış", "Fırça", "Silgi", "Yazı"][i], 8 + i * 56, 56, Alet == i)
+            Alet = i
+            eğer i == YAZI ve değil sor("Hattat ne yazsın?", söz, 40): Alet = KAMIŞ
+
+iş hattat()
+    Tuvaller = yer(EKRAN_BOYU * 49)
+    Geri_n = 0
+    söz = yer(64)
+    d = dosya("resim")
+    eğer d: kopyala(Tuvaller, d[D_METİN], küçüğü(d[D_BOY], EKRAN_BOYU))
+    sayfa("Hattat")
+    çiziyor = 0
+    yazılan = -1             # yazının süresi, yazmıyorsa eksi
+    x0 = 0; y0 = 0; x1 = 0; y1 = 0; r = 0; boy = 0; yazı_x = 0; yazı_y = 0
+    göster()
+    araçlar(söz)
+    döngü kare()
+        x = Px - EN / 2 << 8; y = Py - BOY / 2 << 8
+        eğer Dokundu ve Py < 456 ve yazılan < 0
+            yeni_kopya()
+            eğer Alet == YAZI
+                boy = Uç_boyu * Uç_boyu * 2 + 10
+                hat_yaz(söz, 0, 0, boy, 0, 0)              # enini ölçer
+                yazı_x = Px - Hat_eni / 2; yazı_y = Py + boy / 2
+                yazılan = 0
+            yoksa: çiziyor = 1; x0 = x; y0 = y; x1 = x; y1 = y; r = Uç_boyu * 128
+        Hedef = tuval()
+        ton(Hattat_tonu)
+        eğer Alet == SİLGİ: ton(0)
+        eğer yazılan >= 0
+            yazılan += Geçen
+            eğer hat_yaz(söz, yazı_x, yazı_y, boy, yazılan - Geçen, yazılan): yazılan = -1
+        eğer çiziyor
+            mx = x + x1 >> 1; my = y + y1 >> 1
+            eğer Alet == KAMIŞ: kamış_izi(x0, y0, x1, y1, mx, my)
+            yoksa
+                q = Uç_boyu * 640
+                eğer Alet == FIRÇA: q = büyüğü(q - boyu(x - x1, y - y1) / 5, q / 5)
+                q = r + (q - r) / 3
+                fırça_izi(x0, y0, x1, y1, mx, my, r, q)
+                r = q
+            eğer değil Tutuyor                              # fırçanın ucu sürüklenir
+                çiziyor = 0
+                eğer Alet == FIRÇA: fırça_izi(mx, my, x, y, x * 2 - x1, y * 2 - y1, r, 0)
+            x0 = mx; y0 = my; x1 = x; y1 = y
+        Hedef = EKRAN
+        göster()
+        eğer çiziyor veya yazılan >= 0: geç
+        ton(64)
+        döngü k = 0 .. Kat * 2 * (Kat > 1)                 # simetri eksenleri
+            a = k * 2048 / Kat
+            döngü r = 6 .. 234 adım 6
+                nokta(EN / 2 + (kos(a) * r >> 16), BOY / 2 + (sin(a) * r >> 16))
+        araçlar(söz)
+    eğer Geri_n: dosya_yaz("resim", tuval(), EKRAN_BOYU)

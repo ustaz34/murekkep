@@ -1,0 +1,86 @@
+# Ebru: suyun üstünde mürekkep. Dokun, damla düşsün;
+# basılı tut, büyüsün; çek, su karışsın. Dokunmazsan kendi
+# ebrusunu yapar.
+#
+# Her damla NOKTA noktalı bir halkadır. Büyüyen damla
+# ötekileri iter, tarak hepsini sürükler, ama halkalar
+# birbirini hiç kesmez: iç içe kalır, bir siyah bir beyaz.
+
+sabit NOKTA = 256, DAMLA = 36
+Su = yer(DAMLA * NOKTA * 8)     # x, y; birimi 1/16 nokta
+Son = Su
+
+# İçeride kalan noktalar damlanın kıyısına çıkar, ötekiler
+# itilir.
+iş büyüt(x, y, r)
+    döngü p = Su .. Son adım 8
+        u = p[0] - x; v = p[1] - y
+        d = u * u + v * v + 1
+        k = r * 32
+        eğer d < r * r: d = karekök(d); k = r - d
+        p[0] += u * k / d; p[1] += v * k / d
+
+# Yakındaki noktalar parmakla gider, uzaktakiler kımıldar.
+iş çek(x, y, dx, dy)
+    döngü p = Su .. Son adım 8
+        u = p[0] - x; v = p[1] - y
+        k = 0x6000000 / (0x18000 + u * u + v * v)
+        p[0] += dx * k >> 10; p[1] += dy * k >> 10
+
+iş çiz()
+    doldur(ARKA, 0, EKRAN_BOYU)
+    # kıyı, geçtiği her satırda bir noktayı çevirir
+    döngü i = 0 .. Son - Su >> 3
+        a = Su + i * 8
+        b = Su + (i & -NOKTA | i + 1 & NOKTA - 1) * 8
+        eğer a[1] > b[1]: c = a; a = b; b = c
+        eğim = (b[0] - a[0] << 8) / (b[1] - a[1])
+        y = büyüğü(a[1] + 15 >> 4, 22)
+        x = (a[0] << 8) + ((y << 4) - a[1]) * eğim
+        döngü y < küçüğü(b[1] + 15 >> 4, BOY)
+            k = arada(x >> 12, 0, EN)
+            (ARKA + y * ENİNE)[k >> 5] ^= 1 << k
+            x += eğim << 4
+            y += 1
+    # solunda tek sayıda kıyı olan nokta siyahtır
+    döngü p = ARKA + 22 * ENİNE .. ARKA + EKRAN_BOYU adım ENİNE
+        w = 0
+        döngü q = p .. p + ENİNE adım 4
+            w = q[0] ^ w >>> 31
+            w ^= w << 1; w ^= w << 2; w ^= w << 4; w ^= w << 8
+            w ^= w << 16
+            q[0] = w
+    kopyala(EKRAN + 22 * ENİNE, ARKA + 22 * ENİNE, EKRAN_BOYU - 22 * ENİNE)
+
+sayfa("ebru")
+x = 0; y = 0; r = 0; t = 0
+döngü kare()
+    damla = Dokundu
+    el = Tutuyor
+    eğer el: t = 9999
+    yoksa eğer t < 1000
+        t += 1
+        eğer t < 600
+            el = 1
+            damla = t % 16 == 1 ve Son < Su + DAMLA * NOKTA * 8
+            eğer damla
+                Px = 180
+                Py = 100 + rastgele(3) * 170
+        yoksa eğer t < 660
+            döngü p = Su .. Son adım 8
+                p[0] += 24 *. sin(p[1] * 2)
+        yoksa eğer t < 700
+            döngü p = Su .. Son adım 8
+                p[1] += mutlak(20 *. sin(p[0] * 2)) - 12
+    eğer damla ve Son < Su + DAMLA * NOKTA * 8
+        x = Px << 4; y = Py << 4; r = 0
+        döngü a = 0 .. 4096 adım 16
+            Son[0] = x + 16 *. kos(a); Son[1] = y + 16 *. sin(a)
+            Son += 8
+    eğer el
+        u = (Px << 4) - x; v = (Py << 4) - y
+        eğer mutlak(u) + mutlak(v) > 32
+            çek(x, y, u, v)
+            x += u; y += v; r = -1
+        yoksa eğer r >= 0: r += 32; büyüt(x, y, r)
+    çiz()

@@ -1,0 +1,6 @@
+# Yağmur
+döngü kare()
+    eğer değil rastgele(12)
+        y = 40 + rastgele(460)
+        çember(rastgele(EN), y, 4 + rastgele(14))
+        nota(9600 - y * 6, 300, 30)

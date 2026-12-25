@@ -1,0 +1,227 @@
+# Okuma: dolaptaki bir metni küçük bir kitap gibi dizer.
+#
+# Metin düz yazıdır: "= Ad" bölüm açar, boş satır paragrafları ayırır, *eğik*, _kalın_. Dört
+# boşlukla başlayan satırlar programdır; ilki "# Ad" ise dokununca çalışır, kalemine dokununca
+# Kâtip'te açılır.
+#
+# Kitap upuzun tek bir şerit gibi dizilir; sayfa, şeritten 27 satırlık bir parçadır. Şeritteki
+# her şeyin boyu 16'nın katıdır, böylece sayfa sonu hiçbir satırı ortadan bölmez.
+
+sabit KİTAP_ÜSTÜ = 34, KİTAP_BOYU = 432
+Bölünmez = KİTAP_BOYU        # tablolar şeridin hangi boyda parçalarında bölünmeden durur
+
+hurufat_aç(Defter, 160, "<00000")                         # boş harf: paragraf başı
+
+# h ile başlayan satırın türü: '=' bölüm adı, ' ' program, 'a' düz yazı; 10 boş satır
+iş türü(h): eğer h > ' ' ve h != '=': dön 'a' yoksa: dön h
+
+# Metnin m'deki parçasını Dizgi'ye alır, ardını döndürür. Tür parçanın türüdür, kitap bitince 0;
+# Satırı kaç satır olduğudur.
+iş parçayı_al(m)
+    döngü m{0} == 10: m += 1
+    önceki = Tür
+    Tür = türü(m{0})
+    Satırı = 0
+    k = Tür == 'a' ve önceki == 'a'                       # ikinci paragraf içeriden başlar
+    Dizgi{0} = 160
+    döngü Tür ve türü(m{0}) == Tür
+        eğer Satırı: Dizgi{k} = [' ', 10][Tür == ' ']; k += 1
+        m += m{0} == '='
+        m += girinti(m, m + 4)
+        döngü m{0} ve m{0} != 10: Dizgi{k} = m{0}; k += 1; m += 1
+        m += m{0} == 10
+        Satırı += 1
+    Dizgi{k} = 0
+    dön m
+
+# Dizgi'deki programı (32, y)'den başlayarak dizer: adı eğik, anahtar sözcükleri kalın. "#" ile
+# başlamayan bir tablodur, düz dizilir.
+iş programı_diz(y)
+    p = Dizgi
+    eğer p{0} == '#'
+        yazı(Defter, EĞİK)
+        konum(32, y - 3)
+        döngü p{0} > 10: yaz_harf(p{0}); p += 1
+    yazı(Daktilo, 0)
+    x = 32
+    döngü p{0}
+        q = sözcük_sonu(p)
+        eğer Dizgi{0} == '#': Stil = Biçimi & KALIN
+        döngü p < q
+            eğer p{0} == 10: x = 26; y += 12 yoksa: harf_bas(p{0}, x, y)
+            x += 6
+            p += 1
+    yazı(Defter, 0)
+
+# Dizgi'deki programı çalıştırır. Okur kalemine dokunduysa, ya da programın yanlışı varsa, onu
+# kendi adıyla dolaba koyup Kâtip'te açar.
+iş programı_aç(düzenleyerek)
+    Hedef = EKRAN
+    eğer değil düzenleyerek ve çalıştır(Dizgi, uzunluk(Dizgi)) < 0: dön
+    ad = yer(24)
+    kopyala(ad, Dizgi + 2, küçüğü(satır_sonu(Dizgi) - Dizgi - 2, 23))
+    eğer değil dosya(ad): dosya_yaz(ad, Dizgi, uzunluk(Dizgi))
+    düzenle(ad)
+
+# Okurun seçebileceği bir yer. Ok tuşlarıyla gezen el üstündeyse onu çizer; "seç" ise okurun
+# burayı seçip seçmediğini söyler.
+iş durak(y, boy, seç)
+    Durak_sayısı += 1
+    elde = Durak_sayısı == Durak
+    eğer elde: harf_bas(11, 5, y + 2)
+    dön seç ve (Tuş ve elde veya değil Tuş ve üstünde(24, y, 312, boy))
+
+# Kitabın s. sayfasını dizer, son sayfanın numarasını döndürür. "seç" ise dizmez, okurun seçtiği
+# yere bakar: bölüm adıysa o bölümün sayfasını döndürür; programsa onu açar, s'yi döndürür;
+# hiçbiri değilse -1.
+iş kitabı_diz(s, seç)
+    m = dosya(Kitap)[D_METİN]
+    ü = KİTAP_ÜSTÜ - s * KİTAP_BOYU                       # şeridin başı ekranda nerede
+    g = 0                                                 # şeritte gelinen yer
+    bölüm = 0; dizin = 0
+    Başlık_x = 0; Yazılan = 0
+    Durak_sayısı = 0
+    Hedef = ARKA
+    sil()
+    yazı(Defter, 0)
+    döngü
+        m = parçayı_al(m)
+        y = ü + g
+        dolu = g % KİTAP_BOYU
+        sonraki = (g + KİTAP_BOYU - 1) / KİTAP_BOYU       # bundan sonraki boş sayfa
+        eğer Tür == 'a': g = paragraf(Dizgi, 24, y, 312) - ü
+        yoksa eğer Tür == ' '
+            boy = Satırı * 12 + 35 & -16
+            eğer g % Bölünmez + boy > Bölünmez: g = sonraki * KİTAP_BOYU; y = ü + g
+            g += boy
+            eğer y + boy > KİTAP_ÜSTÜ ve y < KİTAP_ÜSTÜ + KİTAP_BOYU
+                eğer Dizgi{0} == '#'
+                    eğer durak(y + 6, boy - 12, seç)
+                        programı_aç(değil Tuş ve Px > 310 ve Py < y + 32)
+                        sayfayı_tazele(s)
+                        dön s
+                    çerçeve(24, y + 6, 312, boy - 12)
+                    harf_bas(5, 298, y + 9)
+                    harf_bas(12, 319, y + 9)
+                programı_diz(y + (boy - Satırı * 12 >> 1))
+        yoksa
+            eğer (bölüm > 1 veya değil Tür) ve dolu ve dolu < 405
+                harf_bas(9, 172, y + 12)                  # bölüm bitti, altına bir süs
+            eğer değil Tür: çık
+            eğer sonraki == s                             # adını oku() kalemle yazar
+                metin_kopyala(Bölüm_adı, Dizgi)
+                hat_yaz(Dizgi, 0, 0, 20, 0, 0)
+                Başlık_x = EN - Hat_eni >> 1
+            eğer bölüm == 1: dizin = y - 16
+            eğer bölüm ve değil s                         # ilk sayfada bölümlerin listesi
+                y = dizin + bölüm * 24
+                eğer durak(y, 24, seç): dön sonraki
+                konum(40, y); yaz_roma(bölüm)
+                X = 72; yaz_metin(Dizgi)
+                ince_nokta(X + 4, 300, y + 11)
+                tampona(TAMPONLAR); yaz sonraki + 1,; tampondan()
+                sağa_yasla(TAMPONLAR, 320, y)
+            bölüm += 1
+            g = sonraki * KİTAP_BOYU + 80
+    Hedef = EKRAN
+    eğer seç: dön -1
+    sayfa(Kitap)
+    kopyala(EKRAN + KİTAP_ÜSTÜ * ENİNE, ARKA + KİTAP_ÜSTÜ * ENİNE, KİTAP_BOYU * ENİNE)
+    son = (g - 1) / KİTAP_BOYU
+    tampona(TAMPONLAR); yaz "— {s + 1} —",; tampondan()
+    ortala(TAMPONLAR, 484)
+    eğer s: harf_bas(1, 24, 484)
+    eğer s < son: harf_bas(2, 324, 484)
+    dön son
+
+# Yaprak çevrilmediyse sayfanın başlığı baştan yazılmaz, hazır durur.
+iş sayfayı_tazele(s)
+    kitabı_diz(s, 0)
+    eğer Başlık_x: hat(Bölüm_adı, Başlık_x, 86, 20); Başlık_x = 0
+
+# Üst_yaprak'ı sağ alt köşesinden tutup sola çevirir, altından Alt_yaprak çıkar. f kıvrımın alt
+# kenardaki yeridir: EN iken yaprak kapalıdır, 0'a varınca bütünüyle çevrilmiş olur.
+iş kıvır(f)
+    e = büyüğü(f, 0) / 5 + 1                              # kıvrımın eğikliği, 1/256
+    önceki = EN
+    döngü y = 0 .. BOY
+        h = BOY - y
+        k = f + (h * e >> 8)                              # kıvrım bu satırda nerede
+        u = büyüğü(2 * f - EN + (h * e >> 7), f - h * 128 / e)       # çevrilen yaprağın kenarı
+        p = EKRAN + y * ENİNE
+        q = Alt_yaprak + y * ENİNE
+        kopyala(p, Üst_yaprak + y * ENİNE, ENİNE)
+        eğer u < k
+            w = arada(k, 0, EN) >> 5
+            p[w] ^= (p[w] ^ q[w]) & -1 << (büyüğü(k, 0) & 31)
+            w = w * 4 + 4
+            kopyala(p + w, q + w, ENİNE - w)
+            Kip = EKLER                                   # gölgesi
+            ton(32); yatay(k, k + 6, y); ton(12); yatay(k + 6, k + 16, y); yatay(u - 6, u, y)
+            Kip = ÖRTER
+            ton(0); yatay(u, k, y)
+            ton(12); yatay(büyüğü(u, k - 10), k, y)
+            ton(64); yatay(küçüğü(u, önceki), u + 1, y); yatay(k - 1, k, y)
+            önceki = u
+
+# Kitabı kaldığı yerden açar. Sayfayı dokunmak, ok tuşları ya da yaprağı parmakla çekmek çevirir;
+# yaprak dönerken yenisi istenirse beklenmez.
+iş oku(ad)
+    Kitap = ad
+    Dizgi = yer(dosya(ad)[D_BOY] + 4)
+    Bölüm_adı = yer(256)
+    Üst_yaprak = yer(EKRAN_BOYU)
+    Alt_yaprak = yer(EKRAN_BOYU)
+    Durak = 0
+    s = 0
+    son = kitabı_diz(0, 0)
+    d = dosya("ayraç")                                    # kaldığı yer: "4 kılavuz"
+    eğer d ve aynı(d[D_METİN] + d[D_BOY] - uzunluk(ad), ad)
+        s = arada(sayıya(d[D_METİN]), 0, son)
+        kitabı_diz(s, 0)
+    yön = 0; f = 0; f0 = 0; hız = 0                       # dönen yaprak: -1 ileri, 1 geri
+    el = 0; x0 = 0                                        # 1: parmak değdi, 2: yaprağı tutuyor
+    döngü kare()
+        yeni = s
+        x = Px + Py                                       # yaprak sola da yukarı da çekilir
+        eğer Dokundu: el = 1; x0 = x
+        eğer el == 1 ve mutlak(x - x0) > 8: el = 2; yeni += (x < x0) * 2 - 1
+        eğer Tuş == 1: yeni -= 1
+        eğer Tuş == 2 veya Tuş == ' ': yeni += 1
+        eğer Tuş == 3 veya Tuş == 4                       # el duraktan durağa, sonra sayfaya geçer
+            d = Tuş * 2 - 7
+            eğer Durak + d > 0 ve Durak + d <= Durak_sayısı: Durak += d; sayfayı_tazele(s)
+            yoksa: yeni += d
+        eğer Kalktı ve el == 1 veya Tuş == 10
+            el = 0
+            yeni = -1
+            eğer değil yön: yeni = kitabı_diz(s, 1)
+            eğer yeni < 0: yeni = s + 1 - (değil Tuş ve Px < 180) * 2
+        eğer yeni != s ve yeni >= 0 ve yeni <= son
+            eğer yön: kitabı_diz(s, 0)
+            yön = 1; f0 = -28; q = Alt_yaprak
+            eğer yeni > s: yön = -1; f0 = EN; q = Üst_yaprak
+            kopyala(q, EKRAN, EKRAN_BOYU)
+            s = yeni; f = f0; hız = 0; Durak = 0
+            kitabı_diz(s, 0)
+            kopyala(Üst_yaprak + Alt_yaprak - q, EKRAN, EKRAN_BOYU)
+        eğer yön
+            eğer el == 2 ve Tutuyor: f = arada(f0 + (x - x0) * 5 / 4, -28, EN)
+            yoksa
+                eğer el == 2
+                    el = 0
+                    eğer mutlak(f - f0) < 40: yön = -yön; s -= yön       # az çekti, vazgeçti
+                hız += Geçen * yön
+                f += hız * Geçen >> 7
+            kıvır(f)
+            eğer f < -28 veya f > EN
+                yön = 0
+                kitabı_diz(s, 0)
+                tampona(TAMPONLAR); yaz "{s} {ad:metin}",; tampondan()
+                dosya_yaz("ayraç", TAMPONLAR, uzunluk(TAMPONLAR))
+        yoksa eğer Başlık_x
+            eğer hat_yaz(Bölüm_adı, Başlık_x, 86, 20, Yazılan, Yazılan + Geçen): Başlık_x = 0
+            Yazılan += Geçen
+
+iş kılavuz(): oku("kılavuz")
+iş önsöz(): oku("önsöz")

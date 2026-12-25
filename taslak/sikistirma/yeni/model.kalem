@@ -1,0 +1,141 @@
+# Model: sıradaki harfi, öncekilere bakarak tahmin eder.
+sabit UZMAN = 12, KAYIT = 4096, KOVA = 0x60000, TABLO = 0x4F0000
+sabit SONRAKİ = -1, ÖZET = -2, KOVASI = -3, SÖZÜ = -4
+sabit YAZIDA = "KJU T abcJ bK1J S VaI KIB K6 KB aKJPB c aIWS"
+sabit KODDA = "^ h` ` c`_ abd `^dhbagl ^` `dc_^ _ d` ^d c_g"
+sabit HARFLER = "        =<),.\n;:\"#*>-+[(öüieıuoarnpşğtmkçdsglzyb32106584"
+
+iş model(t, p, son, ham)
+    tablo = TABLO
+    kova = KOVA
+    n = 0x40000
+    doldur(tablo, 0, kova * 8)
+    doldur(t, 0, n * 3)
+    eğri = t + n
+    ters = eğri + n
+    n += ters
+    karma = 0x2F0B4C47
+    sınır = 1023
+    bayt = 255
+    uç = UZMAN * KAYIT
+    x = 0; y = 0; ilk = 0
+    döngü x < uç
+        a = y >> 8
+        eğri[x] = a
+        eğri[-x] = -a
+        a >>= 4
+        eğer değil ters[a]: z = x * 150; ters[a] = z; ters[~a] = -z
+        y += 0x400000 - (y *. y >> 8) >> 10
+        a = x & 15
+        z = ters + uç + x
+        z{0} = x + (x < 240) * 16 - (a >> 1)
+        z{uç} = x + (a < 15) - (x >> 5) * 16
+        z = n + x * 4
+        z[0] = 0x1C0002
+        eğer değil (x % KAYIT): z[SONRAKİ] = ilk; ilk = z
+        x += 1
+    t['K'] = 256
+    satır = p
+    önceki = p - 1
+    iz = t
+    döngü p < son
+        harf_başı(p)
+        b = YAZIDA
+        x = t
+        eğer ham
+            b = KODDA
+            a = p & 3
+            x += a * 4
+            t['D'] = a + x['`'] * 8
+        uzman = ilk
+        döngü uzman
+            h = uzman - x
+            döngü b{0} > ' '
+                h = (h + x[b{0}]) * karma
+                b += 1
+            b += 1
+            uzman[ÖZET] = h ^ h >>> 15
+            uzman = uzman[SONRAKİ]
+        d = ham
+        tur = (d & 2) + 1
+        döngü tur
+            dizi = (t['D'] << 23 >>> 22 | (d == 0)) + sınır
+            doluluk = t['K']
+            x = d * karma
+            uzman = ilk
+            döngü uzman
+                h = uzman[ÖZET] + x
+                a = tablo + (h >>> 8) % kova * 8
+                doluluk += 4
+                eğer (a[0] ^ h) & bayt
+                    z = a ^ 8
+                    eğer (z[0] ^ h) & bayt
+                        eğer (z{1} & 15) + (z{1} >> 4) < (a{1} & 15) + (a{1} >> 4): a = z
+                        a[0] = h & bayt
+                        a[1] = 0
+                        doluluk -= 4
+                    yoksa: a = z
+                uzman[KOVASI] = a
+                uzman = uzman[SONRAKİ]
+            g = 1
+            döngü g < 8
+                soru = ((d & 15 | 32) * 8 + (t['D'] & 7)) * 8 + g
+                x = 0
+                uzman = ilk
+                döngü uzman
+                    a = ters[uzman[uzman[KOVASI]{g}] >> 20]
+                    uzman[SÖZÜ] = a
+                    x += a *. (uzman[soru] + uzman[doluluk] + uzman[dizi])
+                    uzman = uzman[SONRAKİ]
+                a = eğri[x >> 16]
+                h = -0x8000
+                bit = karar(a - h)
+                h += bit << 16
+                a = h - a
+                eğer a *. a
+                    h <<= 6
+                    sonra = ters + (bit + 1) * uç
+                    uzman = ilk
+                    döngü uzman
+                        x = uzman[SÖZÜ] *. a
+                        uzman[soru] += x
+                        uzman[doluluk] += x
+                        uzman[dizi] += x
+                        z = uzman[KOVASI]
+                        j = z{g}
+                        z{g} = sonra{j}
+                        x = uzman[j]
+                        z = x & sınır
+                        uzman[j] = x + ((h - (x >> 10)) / z << 10) + (z < sınır)
+                        uzman = uzman[SONRAKİ]
+                g = g * 2 + bit
+            d = d * 8 + g - 8
+            tur -= 1
+            eğer d < 8: tur = -10924 >> d * 2 & 3
+        s = 7
+        eğer d < 56: s = d >> 3; d = HARFLER{d}
+        p{0} = d
+        d = p{0}
+        p += 1
+        kopyala(t + 392, t + 388, 80)
+        t['a'] = d
+        t['D'] = t['D'] << 3 | s
+        eğer ham: geç
+        t['B'] = (t['B'] + 1) * (s < 1)
+        eğer s < 3
+            t['S'] = 0
+            eğer s: t['I'] = t['I'] << 8 | d
+        yoksa
+            eğer değil t['S']: t['V'] = t['U']; t['U'] = 0; t['I'] <<= 8
+            t['S'] = (t['S'] + (d | 32)) * karma
+        t['U'] = (t['U'] + d) * karma
+        t['1'] = s
+        t['6'] = t['D'] << 14
+        t['J'] = t['I'] << 24
+        t['K'] = (t['K'] ^ (d == '"') * 2) | (d == '#')
+        t['P'] += (d == '(') + (d == '[') - (d == ')') - (d == ']')
+        iz{0} = d
+        iz = ters + uç * 3 + (d << 8 | t['b'])
+        t['T'] = iz{0}
+        eğer d == 10: önceki = satır; satır = p; t['K'] = 256; t['P'] = 0
+        t['W'] = önceki{p - satır}

@@ -1,0 +1,233 @@
+# Sazende: kâğıt telin önünden akar, tel kâğıda yazar.
+#
+# Makine taksim eder. Okur tele dokununca susar; okur duralayınca onun son sesleriyle karşılık
+# verir. Sazendeler buna karabatak der.
+
+sabit EN_PES = 416, BASAMAK = 24           # en pes derecenin satırı, iki derecenin arası
+sabit KÂĞIT = 268, SAP = 282               # kâğıdın telden önceki ucu, telin sütunu
+sabit ŞERİT_BOYU = 1600000
+
+Sazende_makamı = 3
+Sazende_çalgısı = 0
+Saz_adları = ["Tanbur", "Ud"]
+
+# Perdenin yüksekliği (1/256 derece): dereceler eşit aralıklıdır, araları orantılı.
+iş yüksekliği(ince)
+    d = -3
+    döngü d < 10 ve İnen[d] < ince: d += 1
+    a = İnen[d - 1]
+    dön (d + 3 << 8) + (ince - a << 8) / (İnen[d] - a)
+
+# Kayan parmağın perdesi: çizginin yöresinde tam perde, iki çizginin arasında kayan ses
+iş satırın_perdesi(y)
+    y = arada(EN_PES - y, 0, 343)
+    d = y / BASAMAK - 4
+    dön İnen[d] + (İnen[d + 1] - İnen[d]) * arada(y % BASAMAK - 7, 0, 10) / 10
+
+# ---------------------------------------------------------------- şerit
+
+iş şeridi_aç()
+    Süre = 0                                   # kâğıt yalnız ses varken akar
+    Şerit_başı = Şerit + 64
+    Şerit_ucu = Şerit_başı
+    Şerit_ucu[-5] = 11
+
+# Ucu w (1/256 nokta) eninde kesilmiş kalemi bir yerden bir yere çeker.
+iş kalemi_çek(w, xa, ya, xb, yb)
+    Uç_x = w * UÇ_KOS >> 15; Uç_y = -(w * UÇ_SİN >> 15)
+    Uç_ix = w * UÇ_SİN >> 17; Uç_iy = w * UÇ_KOS >> 17
+    süpür(xa, ya, xb, yb)
+
+# Telin yazdığı her şey Şerit'te durur. Bir kayıt: kâğıttaki yeri, yüksekliği, kalemin eni, bölümü,
+# dört telin son vuruşunun yaşı. Kaydı (x, y)'ye yazar; y en pes derecenin satırıdır, kx ile ky
+# ölçektir, kw kalemi inceltir. Okurun sözü çift çizgidir.
+iş kaydı_yaz(p, x, y, kx, ky, kw)
+    xa = x - (p[0] - p[-8]) * kx
+    ya = y - p[-7] * ky
+    yb = y - p[1] * ky
+    w = p[2] * kw >> 8
+    eğer p[4] < p[-4]                          # mızrap: kalem kalkar, yeni sese ince çizgiyle geçer
+        ton(0); kalemi_çek(w + ky * 20, xa, ya, xa, ya)
+        ton(64); kalemi_çek(200, xa, ya, x, yb); kalemi_çek(w, x, yb, x, yb)
+    yoksa eğer w > 160
+        j = w / 3
+        eğer p[3] == 11: kalemi_çek(250, xa, ya - j, x, yb - j); kalemi_çek(250, xa, ya + j, x, yb + j)
+        yoksa: kalemi_çek(w, xa, ya, x, yb)
+    y >>= 8
+    eğer ky > 9: döngü t = 1 .. 4: eğer p[4 + t] < p[t - 4]: daire(x >> 8, y + 3 + t * 3, 1)
+    m = Bölüm_adları[p[3]]
+    eğer değil aynı(m, Bölüm_adları[p[-5]])
+        yazı(Defter, EĞİK)
+        x = küçüğü(x >> 8, 346 - en(m))
+        y -= ky * 14 + 18
+        eğer Y == y: x = büyüğü(x, X + 8)
+        konum(x, y); yaz_metin(m)
+
+# Derecelerin çizgileri: durak düz, güçlü kesik, ötekiler nokta nokta
+iş çizgileri_çek(x0, y, ky)
+    döngü d = 0 .. 15
+        g = 1
+        eğer d == 4: g = 8 yoksa eğer d == 4 + Güçlü: g = 4
+        eğer g + ky > 9: döngü x = x0 .. 340 adım 8: kutu(x, y - d * ky, g, 1)
+
+# Akan kâğıdı çizer: kalemden uzaklaşan mürekkep incelir.
+iş şeridi_çiz()
+    ton(0); kutu(0, 60, EN, 370); ton(64)
+    çizgileri_çek(-(Akan & 7), EN_PES, BASAMAK)
+    döngü Akan - Şerit_başı[0] > KÂĞIT + 90: Şerit_başı += 32
+    döngü p = Şerit_başı .. Şerit_ucu adım 32
+        x = KÂĞIT - Akan + p[0]
+        kaydı_yaz(p, x << 8, EN_PES << 8, 256, BASAMAK, 120 + x / 2)
+
+# Sapı, perde bağlarını, titreşen teli çizer: basılan yerin altı mekik gibi bulanır.
+iş sapı_çiz(y, g)
+    ton(0); kutu(KÂĞIT + 6, 60, 100, 370); ton(64)
+    çerçeve(SAP - 7, 68, 15, 360)
+    döngü d = 0 .. 15
+        j = EN_PES - d * BASAMAK
+        kutu(SAP - 7, j - 1, 15, 2)
+        yazı(Defter, (d == 4 veya d == 4 + Güçlü) * KALIN)
+        m = perde_adı(İnen[d - 4])
+        konum(SAP + 13, j - 8); yaz_metin(m)
+        eğer g ve mutlak(j - y) < 12: ters_çevir(SAP + 11, j - 9, en(m) + 4, 19)
+    kutu(SAP, 68, 1, y - 68)
+    boy = 428 - y
+    döngü j = 0 .. boy
+        k = g * (sin(j * 2048 / boy) >> 8) >> 17
+        ton(16)
+        yatay(SAP - k, SAP + k + 1, y + j)
+        ton(64)
+        nokta(SAP - k, y + j); nokta(SAP + k, y + j)
+
+# ---------------------------------------------------------------- söyleşi
+
+# Okur d derecesinde tele vurur; son dört sesi Ezgi'de durur. Dem sustukça yeniden vurulur.
+iş okur_çalar(d, şiddet)
+    eğer Taksim: Taksim = 0; Ezgi_ucu = Ezgi
+    Bölüm = 11
+    Geçkide = 0
+    yön = 0
+    n = Ezgi_ucu - 16
+    eğer Ezgi_ucu > Ezgi: n[1] = arada(Zaman - Vuruş >> 3, 16, 64); yön = d - n[0]
+    eğer Ezgi_ucu == Ezgi + 64: kopyala(Ezgi, Ezgi + 16, 48); Ezgi_ucu -= 16
+    Vuruş = Zaman
+    nota_ekle(d, 32, 0)
+    ezgi_çek(perdesi(Ezgi, d, yön), şiddet)
+    eğer (Teller + TEL_BOYU)[T_CAN] < 60000: tel_çek(1, 90)
+
+# Okurun sözü pesteyse güçlüye, tizdeyse durağa dek yürür.
+iş karşılık_ver()
+    Olay_yeri = Olaylar; Olay_ucu = Olaylar
+    Plan = ""
+    Taksim = 1; Bölüm = 10; Bekleme = 0
+    m = ")0.z0:"
+    eğer (Ezgi_ucu - 16)[0] * 2 <= Güçlü: m = ")G0.1.0:"
+    nağme_oku(m)
+    icra_et(Ezgi_ucu, 262, 150)
+
+# ---------------------------------------------------------------- sayfa
+
+# Bütün taksimi altı satırda tek sayfaya yazar; okur beğenirse sayfa dolaba girer. Okur
+# Sazende'den çıkarsa 0 döndürür.
+iş bütün_taksim()
+    Taksim = 0
+    ton(0); kutu(0, 22, EN, BOY - 22); ton(64)
+    döngü i = 1 .. 7: çizgileri_çek(16, 80 + i * 62, 4)
+    tampona(TAMPONLAR); yaz "\A  {Makam[0]:metin} taksim  \A",; tampondan()
+    hat_yaz(TAMPONLAR, 0, 0, 19, 0x7fffff, 0x7fffff)
+    sol = EN - Hat_eni >> 1
+    kx = (328 * 6 << 8) / büyüğü(Akan, 3000)
+    n = 0
+    döngü değil hat_yaz(TAMPONLAR, sol, 62, 19, n, n + 60)
+        n += 60
+        eğer değil kare(): dön 0
+    döngü p = Şerit + 64 .. Şerit_ucu adım 32
+        x = p[0] * kx
+        kaydı_yaz(p, (16 << 8) + x % (328 << 8), 142 + x / (328 << 8) * 62 << 8, kx, 4, 140)
+        eğer (p - Şerit) % 1024 == 0: eğer değil kare(): dön 0
+    yazı(Defter, EĞİK)
+    tampona(TAMPONLAR); yaz "{Saz_adları[Sazende_çalgısı]:metin} bu sayfayı {Akan / 60} saniyede yazdı.",; tampondan()
+    ortala(TAMPONLAR, 456)
+    yazı(Defter, 0)
+    kopyala(ARKA, EKRAN, EKRAN_BOYU)
+    doldur(ARKA, 0, 22 * ENİNE)
+    saklı = 0
+    döngü kare()
+        eğer düğme(["Dolaba koy", "Dolapta"][saklı], 72, 482, 98)
+            tampona(TAMPONLAR); yaz "{Makam[0]:metin} taksim {Taksim_no}",; tampondan()
+            saklı = dosya_yaz(TAMPONLAR, ARKA, EKRAN_BOYU)
+        eğer düğme("Yeni taksim", 190, 482, 98) veya Tuş == ' ': dön 1
+    dön 0
+
+iş taksime_başla()
+    Taksim_no += 1
+    saz_kur(Sazende_makamı, Taksim_no, Sazende_çalgısı)
+    şeridi_aç()
+    ton(0); kutu(0, 22, EN, BOY - 22); ton(64)
+    yazı(Defter, EĞİK)
+    sağa_yasla("Tele dokun, söze sen gir;", 352, 24)
+    sağa_yasla("duralarsan karşılık verir.", 352, 40)
+    yazı(Defter, 0)
+    döngü i = 0 .. 12
+        m = Makamlar[i % 10 * ALAN]
+        eğer i > 9: m = Saz_adları[i - 10]
+        x = i % 5 * 72
+        y = 434 + i / 5 * 25
+        konum(x + (72 - en(m) >> 1), y)
+        yaz_metin(m)
+        eğer i == Sazende_makamı veya i == 10 + Sazende_çalgısı: ters_çevir(x + 2, y - 2, 68, 20)
+
+iş sazende()
+    sayfa("Sazende")
+    Şerit = yer(ŞERİT_BOYU + 64)
+    Taksim_no = aygıt(2, 2) / 1000 % 1000
+    taksime_başla()
+    Çalan = saz_doldur
+    basılan = 0; fark = 0                      # parmağın tele değdiği satır, oradan çizgiye
+    döngü kare()
+        seçilen = 99
+        eğer Dokundu
+            basılan = 0
+            eğer Py > 67 ve Py < 430
+                basılan = Py
+                d = (EN_PES + 12 - Py) / BASAMAK
+                fark = EN_PES - d * BASAMAK - Py
+                okur_çalar(d - 4, 120 + Px / 3)
+            yoksa eğer Py > 431 ve Py < 507: seçilen = Px / 72 + (Py - 432) / 25 * 5
+        yoksa eğer Tutuyor ve basılan
+            Vuruş = büyüğü(Vuruş, Zaman - 900)
+            eğer mutlak(Py - basılan) > 6: ezgi_kaydır(satırın_perdesi(Py + fark), 150)
+        yoksa eğer değil Taksim ve Ezgi_ucu > Ezgi ve Zaman - Vuruş > 1600: karşılık_ver()
+        döngü d = 0 .. 15: eğer Tuş ve Tuş == "vcxzasdfghjklşi"{d}: okur_çalar(d - 4, 190)
+        eğer Tuş == 1 veya Tuş == 2: seçilen = (Sazende_makamı + Tuş * 2 + 7) % 10
+        eğer Tuş == 3 veya Tuş == 4: seçilen = 11 - Sazende_çalgısı
+
+        g = küçüğü(karekök(Teller[T_CAN]) * 7 / 4, 3000)
+        y = yüksekliği(Duyulan)
+        eğer g veya Taksim
+            Süre += Geçen
+            Akan = Süre * 3 / 50
+            p = Şerit_ucu
+            p[0] = Akan
+            p[1] = y
+            p[2] = g * 1024 / (1024 + mutlak(y - p[-7]) * 24)        # hızlanan kalem incelir
+            p[3] = Bölüm
+            döngü t = 0 .. 4: p[4 + t] = (Teller + t * TEL_BOYU)[T_VUR]
+            Şerit_ucu += 32
+            eğer p == Şerit + ŞERİT_BOYU: şeridi_aç()
+        şeridi_çiz()
+        sapı_çiz(EN_PES - (y * BASAMAK >> 8), g)
+        eğer Süre < 3000: hat_yaz(Makam[0], 12, 51, 15, Süre - Geçen, Süre)
+        yazı(Defter, 0)
+        eğer düğme(["Taksim et", "Sus"][Taksim], 150, 482, 98) veya Tuş == ' '
+            eğer Taksim: Taksim = 0; Ezgi_ucu = Ezgi yoksa: seçilen = Sazende_makamı
+        eğer düğme("Bütün taksim", 254, 482, 98) veya Bölüm == 3 ve değil Taksim
+            eğer değil bütün_taksim(): çık
+            seçilen = Sazende_makamı
+        eğer seçilen < 12
+            eğer seçilen < 10: Sazende_makamı = seçilen yoksa: Sazende_çalgısı = seçilen - 10
+            taksime_başla()
+    saz_doldur(TAMPONLAR, 2048)                # tel birden kesilmesin
+    döngü i = 0 .. 2048: TAMPONLAR[i] = TAMPONLAR[i] * (2048 - i) >> 11
+    aygıt(4, TAMPONLAR, 2048)
+    sus()

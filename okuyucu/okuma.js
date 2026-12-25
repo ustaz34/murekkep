@@ -9,7 +9,7 @@ import { Kamera, resimAl, dosyadanAl } from './kamera.js';
 import { izdüşüm, uygula, dikdörtgen, matris } from './izdusum.js';
 import { sözcük, sayı } from './diller.js';
 import { hareketAz, renkler } from './olcu.js';
-import { KÂĞIT_ENİ, KÂĞIT_BOYU, yaprakYeri } from './kagit.js';
+import { KÂĞIT_ENİ, KÂĞIT_BOYU, yaprakYeri, yaprakKöşeleri } from './kagit.js';
 
 const YETER_GÖZE = 1.9;        // göze başına bundan az piksel varsa okumaya değmez
 const RAHAT_GÖZE = 2.15;       // bundan çoksa hızlı okuyuş yeter
@@ -550,10 +550,17 @@ export class Okuma {
       this.kamera.kapat();
       this.video.hidden = true;
     }
-    for (const ç of this.çerçeveler) if (!ç.örtü) ç.solsun = true;
-    this.çerçeveler = this.çerçeveler.filter((ç) => !ç.solsun);
+    this.çerçeveler = this.çerçeveler.filter((ç) => ç.örtü);
     this.#tazele();
-    if (!hareketAz()) await bekle(750);
+    if (!hareketAz()) {
+      const dolsun = async () => {
+        const { yapraklar = [] } = await this.çözücü.sor({ iş: 'kalanlar', biçim: this.biçim });
+        for (const y of yapraklar) this.#kendiDolar(y);
+        while (this.çerçeveler.some(({ örtü }) => örtü.görünen < örtü.hedef)) await bekle(30);
+      };
+      await Promise.race([Promise.all([bekle(750), dolsun()]), bekle(2500)]);
+    }
+    for (const { örtü } of this.çerçeveler) örtü.canlandır(1e6);
     // Geçişe verilecek levhalar: görünen yapraklar fotoğraftaki yerlerinden, ötekiler
     // tezgâhtaki küçük kâğıttan havalanır.
     const v = this.vizör.getBoundingClientRect(), ö = this.özet.getBoundingClientRect(), levhalar = [];
@@ -570,6 +577,23 @@ export class Okuma {
       levhalar.push({ no, m: y.m, n: y.n, S, T, tuval, nereden, gözeler: y.gözeler, küçük: y.küçük });
     }
     this.#bitir({ veri, levhalar });
+  }
+
+  // Okunmayan yaprak ötekilerden çıkarıldı: fotoğraftaki yerinde kendi kendine mürekkeplenir. Yeri
+  // görülmemişse onu, yanındaki yaprakla altındaki (ya da üstündeki) yaprağın dış kenarları söyler.
+  #kendiDolar(y) {
+    const bul = (no) => this.çerçeveler.find((ç) => ç.no === no), komşular = [bul(y.no ^ 1), bul(y.no ^ 2)];
+    this.okunan.set(y.no, y);
+    this.ilerleme.yapraklar[y.no].oran = 1;
+    if (!bul(y.no) && komşular.every(Boolean)) {
+      const kâğıtta = (no) => yaprakKöşeleri(this.biçim, no).map((k) => [k.x, k.y]);
+      const çiftler = komşular.flatMap(({ no, köşeler }) => (no & 1 ? [1, 2] : [0, 3]).map((i) => [kâğıtta(no)[i], köşeler[i]]));
+      const H = izdüşüm(çiftler.map((ç) => ç[0]), çiftler.map((ç) => ç[1])), köşeler = kâğıtta(y.no).map((k) => uygula(H, ...k));
+      this.çerçeveler.push({ no: y.no, m: y.m, n: y.n, köşeler, an: Infinity, kaçan: 0, örtü: new Örtü(this.yaprakKabı, y.m, y.n) });
+      this.#tazele();
+    }
+    bul(y.no)?.örtü.doldur(y);
+    this.#özetiÇiz();
   }
 
   vazgeç() { if (this.açık && !this.bitiyor) this.#bitir(null); }

@@ -1,0 +1,9 @@
+// Göz taramasının aşama sayımları ve gerçek gözlerin puanları (dt/parti1)
+import { readFileSync, existsSync } from 'node:fs'; import { _ic } from '/home/user/murekkep/js/yaprak-oku.js';
+const diz = process.argv[2]; const d = JSON.parse(readFileSync(`${diz}/dokum.json`)); const say = globalThis.__say = { yatay: 0, dusey: 0, halka: 0, piksel: 0 };
+const hepsi = []; let bulunan = 0, toplam = 0, yanlis = 0;
+for (const f of d.fotograflar) { const ad = f.dosya.replace(/\..*/, ''); if (!existsSync(`${diz}/gri/${ad}.y.bin`)) continue; const gri = new Uint8Array(readFileSync(`${diz}/gri/${ad}.y.bin`)); const kat0 = 1; const P = _ic.piramitKur(gri, f.en, f.boy); const aday = _ic.gozAdaylari(P, kat0); const g = _ic.gozleriBul(P);
+  const gercek = f.yapraklar.flatMap((y) => y.gozler.map((q, i) => ({ x: q[0] - 0.5, y: q[1] - 0.5, gor: y.goz_gorunur[i], no: y.no, k: (f.kahin.find((r) => r.no === y.no)?.denk.bit_hatasi ?? 1) })).filter((q) => q.gor));
+  const satir = []; for (const q of gercek) { toplam++; const r = aday.findIndex((a) => Math.hypot(a.x - q.x, a.y - q.y) < 1.5 * a.u); const s = g.find((a) => Math.hypot(a.x - q.x, a.y - q.y) < a.u); if (s) bulunan++; satir.push(`${q.no}${s ? '+' : '-'}${r < 0 ? 'x' : r + '/' + aday[r].puan.toFixed(1)}${s ? '' : '(k' + (100 * q.k).toFixed(0) + '%)'}`); if (r >= 0) hepsi.push(aday[r].puan); }
+  const y = g.filter((a) => !gercek.some((q) => Math.hypot(a.x - q.x, a.y - q.y) < a.u)); yanlis += y.length; console.log(ad.padEnd(14), 'aday', aday.length, 'goz', g.length, 'yanlis', y.length, y.slice(0, 5).map((q) => q.kenar).join(','), '|', satir.join(' ')); }
+console.log('bulunan', bulunan, '/', toplam, 'yanlis', yanlis, 'sayim', say); hepsi.sort((a, b) => a - b); console.log('gercek puan yuzdelikleri', [0, 0.05, 0.1, 0.25, 0.5].map((q) => hepsi[Math.floor(q * hepsi.length)].toFixed(2)));

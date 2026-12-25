@@ -6,8 +6,9 @@
 //
 // biçim, matbaanın kâğıdı nasıl dizdiğidir (kaynak/matbaa.kalem): { m, n, p, göze, ara, sol, üst };
 // sol ve üst, ilk gözenin ortasının kâğıttaki yeridir. Birim hep 1/100 mm.
-import { kapasite, yaprakla, damlala } from '../js/yaprak-yaz.js';
+import { kapasite, izgara, kunyeSozcugu, yaprakla, damlala } from '../js/yaprak-yaz.js';
 import { gravür, EN as GRAVÜR_ENİ } from '../veri/gravur/gravur.mjs';
+import { dikdörtgen } from './izdusum.js';
 
 export const KÂĞIT_ENİ = 21000, KÂĞIT_BOYU = 29700;
 
@@ -16,21 +17,46 @@ export const haritaBoyu = ({ m, n, ara }) => ({ en: 2 * (28 * m + 5) + ara, boy:
 // Yaprağın haritadaki yeri (göze)
 export const yaprakYeri = ({ m, n, ara }, no) => [(no & 1) * (28 * m + 5 + ara), (no >> 1) * (28 * n + 5 + ara)];
 
-// veri → { çap: harita, adet: damla sayısı }. Yavaştır; işçide çağrılır.
-export function kâğıdıDiz(veri, biçim) {
-  const { m, n, p, göze } = biçim, { en, boy } = haritaBoyu(biçim), yük = 3 * kapasite(m, n, p).yuk;
+// Bir yaprağın kâğıttaki dört köşesi, kâğıdın enine ve boyuna oranla
+export function yaprakKöşeleri(biçim, no) {
+  const { m, n, göze, sol, üst } = biçim, [x, y] = yaprakYeri(biçim, no), S = 28 * m + 5, T = 28 * n + 5;
+  return dikdörtgen(S, T).map(([a, b]) => ({ x: (sol + (x + a - 0.5) * göze) / KÂĞIT_ENİ, y: (üst + (y + b - 0.5) * göze) / KÂĞIT_BOYU }));
+}
+
+// Matbaa bilgisayarı hep üç veri yaprağıyla bir eşliğe böler; yaprakla() ise ancak gerektiği
+// kadarına. Boş yer 0 ile doldurulur, künyelere verinin kendi boyu ile özeti konur.
+function kâğıdaBöl(veri, { m, n, p }) {
+  const dolu = new Uint8Array(3 * kapasite(m, n, p).yuk);
   // Geliştirirken gömülen ham görüntü kâğıda sığmaz; bir parçası onun yerini tutar.
-  if (veri.length > yük) veri = veri.slice(veri.length - yük);
-  const koyuluk = new Uint8Array(en * boy), çap = new Uint8Array(en * boy);
+  if (veri.length > dolu.length) veri = veri.slice(veri.length - dolu.length);
+  dolu.set(veri);
+  const [{ kunye: { uzunluk, crc } }] = yaprakla(veri, { m, n, p, eslik: 0 }), { kunyeYeri } = izgara(m, n);
+  return yaprakla(dolu, { m, n, p }).map((yaprak) => {
+    const künye = kunyeSozcugu(Object.assign(yaprak.kunye, { uzunluk, crc }));
+    kunyeYeri.forEach((göze, i) => { yaprak.gozeler[göze] = künye[i >> 3] >> (i & 7) & 1; });
+    return yaprak;
+  });
+}
+
+// Dört yaprağın kâğıttaki damlaları: yaprak başına bir [x, y, çap, …] dizisi. Bunlar matbaanın
+// bastığı damlaların ta kendisidir. Yavaştır.
+export function yapraklarıDiz(veri, biçim) {
+  const { göze, sol, üst } = biçim, { en, boy } = haritaBoyu(biçim), koyuluk = new Uint8Array(en * boy);
   gravür(koyuluk, en, boy, Math.floor(en * 256 / GRAVÜR_ENİ));
+  return kâğıdaBöl(veri, biçim).map((yaprak) => {
+    const [x0, y0] = yaprakYeri(biçim, yaprak.no), kenar = (baş, g) => baş + g * göze - (göze >> 1);
+    return damlala(yaprak, { adim: göze, ox: kenar(sol, x0), oy: kenar(üst, y0), koyuluk: (x, y) => koyuluk[(y0 + y) * en + x0 + x] });
+  });
+}
+
+// veri → { çap: harita, adet: damla sayısı }. İşçide çağrılır.
+export function kâğıdıDiz(veri, biçim) {
+  const { göze, sol, üst } = biçim, { en, boy } = haritaBoyu(biçim), çap = new Uint8Array(en * boy);
   let adet = 0;
-  for (const yaprak of yaprakla(veri, { m, n, p })) {
-    const [x0, y0] = yaprakYeri(biçim, yaprak.no);
-    const d = damlala(yaprak, { adim: göze, koyuluk: (x, y) => koyuluk[(y0 + y) * en + x0 + x] });
+  for (const d of yapraklarıDiz(veri, biçim)) {
     adet += d.length / 3;
-    for (let i = 36; i < d.length; i += 3) {                 // ilk 12 damla köşelerdeki gözlerdir
-      çap[(y0 + Math.floor(d[i + 1] / göze)) * en + x0 + Math.floor(d[i] / göze)] = d[i + 2];
-    }
+    // İlk 12 damla köşelerdeki gözlerdir; onlar ayrıca çizilir.
+    for (let i = 36; i < d.length; i += 3) çap[(d[i + 1] - üst) / göze * en + (d[i] - sol) / göze] = d[i + 2];
   }
   return { çap, adet };
 }

@@ -1,0 +1,128 @@
+# Hat: harfleri kesik uçlu bir kalemle yazar.
+#
+# Harfler resim değil, kalemin izleyeceği yollardır; "hat" dosyasında dururlar. Ucun açısı hiç
+# değişmez: kalem aşağı inerken kalın, ucun yönünde çıkarken kıl gibi yazar. Kalınlık harfte yazılı
+# değildir, kalemden doğar. Uzunluklar 1/256 noktadır; süre, kalemin bir nokta gitme süresidir.
+
+sabit UÇ_SİN = 10515, UÇ_KOS = 12528        # ucun açısı 40 derece (× 16384)
+
+Harf_yolları = yer(1024)     # her harfin "hat" metnindeki yeri
+Satır_ucu = yer(2048)
+
+iş hat_kur(m)
+    döngü m{0}
+        k = m{0}
+        eğer k == '^': m += 1; k = m{0} - '0'             # ^1 .. ^8: süsler
+        eğer k != '#': Harf_yolları[k] = m + 1
+        döngü m{0} != 10: m += 1
+        m += 1
+
+iş boyu(x, y)                # yaklaşık uzunluk
+    x = mutlak(x)
+    y = mutlak(y)
+    dön büyüğü(x, y) + (küçüğü(x, y) * 3 >> 3)
+
+# Çokgenin bir kenarı. Her satırdan iki kenar geçer: ilki yerini yazar, ikincisi arayı boyar.
+iş kenar(xa, ya, xb, yb)
+    eğer ya > yb: kenar(xb, yb, xa, ya); dön
+    döngü j = büyüğü(ya + 127 >> 8, 0) .. küçüğü(yb + 127 >> 8, BOY)
+        x = xa + ((j << 8) + 128 - ya) * (xb - xa) / (yb - ya) + 127 | 1       # hiç 0 olmasın
+        önceki = Satır_ucu[j]
+        Satır_ucu[j] = x
+        eğer önceki: yatay(küçüğü(x, önceki) >> 8, büyüğü(x, önceki) >> 8, j)
+
+# Ucun a'dan b'ye giderken süpürdüğü altıgeni boyar: p gidişe en dik köşesidir, q arkadaki.
+iş süpür(xa, ya, xb, yb)
+    dx = xb - xa; dy = yb - ya
+    eğer (dx * Uç_y - dy * Uç_x ^ dx * Uç_iy - dy * Uç_ix) < 0: Uç_x = -Uç_x; Uç_y = -Uç_y
+    px = Uç_x + Uç_ix; py = Uç_y + Uç_iy
+    qx = Uç_ix - Uç_x; qy = Uç_iy - Uç_y
+    eğer dx * qx + dy * qy > 0: qx = -qx; qy = -qy
+    doldur(Satır_ucu, 0, 2048)
+    kenar(xa + px, ya + py, xa + qx, ya + qy)
+    kenar(xa + qx, ya + qy, xa - px, ya - py)
+    kenar(xa - px, ya - py, xb - px, yb - py)
+    kenar(xb - px, yb - py, xb - qx, yb - qy)
+    kenar(xb - qx, yb - qy, xb + px, yb + py)
+    kenar(xb + px, yb + py, xa + px, ya + py)
+
+# Kalemi (x2, y2)'ye, (x1, y1)'e doğru bükülerek sürer; dönüşlerde hattatın eli gibi ağırlaşır.
+iş yay(x1, y1, x2, y2)
+    x0 = Kalem_x; y0 = Kalem_y
+    x1 -= x0; y1 -= y0; x2 -= x0; y2 -= y0
+    d = mutlak(x1 + x1 - x2) + mutlak(y1 + y1 - y2)
+    s = 0                    # 2 üzeri s parça: en çok 1/16 nokta sapar, çarpımlar sığar
+    döngü d >> s * 2 > 64 veya boyu(x2, y2) > 16384 << s: s += 1
+    t = 0
+    döngü t < 1.0 ve Hat_süresi < Hat_sonu
+        t += 1.0 >> s
+        p = 2 * t *. (1.0 - t)
+        q = t *. t
+        x = x0 + x1 *. p + x2 *. q
+        y = y0 + y1 *. p + y2 *. q
+        dx = x - Kalem_x; dy = y - Kalem_y
+        u = boyu(dx, dy) + (d >> s + 1)
+        k = Hat_sonu - Hat_süresi
+        eğer u > k: x = Kalem_x + dx * k / u; y = Kalem_y + dy * k / u
+        eğer Hat_süresi + u > Hat_başı: süpür(Kalem_x, Kalem_y, x, y)
+        Kalem_x = x; Kalem_y = y
+        Hat_süresi += u
+
+iş yol_sayısı(h): dön h - 40 - (h > '\\')
+
+# Harfi (sağa, yukarı) kaydırarak yazar, enini döndürür.
+iş harfi_yaz(h, x, y, sağa, yukarı)
+    m = Harf_yolları[h]
+    eğer değil m: dön 0
+    g = yol_sayısı(m{0})
+    m += 1
+    x1 = 0; y1 = 0
+    döngü m{0} == ' ' ve Hat_süresi < Hat_sonu
+        m += 1
+        eğer m{0} == '&'
+            harfi_yaz(m{1}, x, y, sağa + yol_sayısı(m{2}) - 16, yukarı + yol_sayısı(m{3}) - 30)
+            m += 4
+        n = 0
+        döngü m{0} > ' '                         # eğri komşu noktaların ortasından geçer
+            x0 = x1; y0 = y1
+            gy = yol_sayısı(m{1}) + yukarı
+            x1 = x + ((yol_sayısı(m{0}) + sağa << 8) + gy * 36) *. Hat_ölçeği      # 9/64 sağa yatık
+            y1 = y - (gy << 8) *. Hat_ölçeği
+            m += 2
+            n += 1
+            eğer n == 1                          # havada iki kat hızlı
+                Hat_süresi += boyu(x1 - Kalem_x, y1 - Kalem_y) >> 1
+                Kalem_x = x1; Kalem_y = y1
+            yoksa eğer m{0} <= ' ' ve n == 2: yay(x0 + x1 >> 1, y0 + y1 >> 1, x1, y1)
+            yoksa eğer m{0} <= ' ': yay(x0, y0, x1, y1)
+            yoksa eğer n > 2: yay(x0, y0, x0 + x1 >> 1, y0 + y1 >> 1)
+    dön g
+
+# Yazıya yaraşan uç: yatık harflerin düz inişleri boyun yedide biri kalınlıkta olur.
+iş uç_seç(boy)
+    iz = büyüğü((boy * 2 + 7) / 14, 2)
+    k = büyüğü((iz + 2) / 5, 1) * UÇ_KOS >> 6
+    w = ((iz << 14) - (k * 12276 >> 8) << 8) / 11050
+    Uç_x = w * UÇ_KOS >> 15; Uç_y = -(w * UÇ_SİN >> 15)   # ucun yarım eni
+    Uç_ix = k * UÇ_SİN >> 15; Uç_iy = k * UÇ_KOS >> 15    # yarım kalınlığı
+
+# Küçük harfleri "boy" nokta olan yazıyı y taban çizgisine yazar. Yalnızca "önce" ile "süre"
+# arasını boyar: süre her karede büyütülünce yazı canlanır. Yazı bitmişse 1 döndürür; Hat_eni
+# yazının enidir.
+iş hat_yaz(m, x, y, boy, önce, süre)
+    uç_seç(boy)
+    Hat_ölçeği = ((boy << 7) - Uç_iy + Uç_y << 9) / 24
+    Hat_eni = -x
+    x = (x << 8) + Uç_x + Uç_ix
+    y = (y << 8) + Uç_y - Uç_iy
+    Kalem_x = x; Kalem_y = y
+    Hat_süresi = 0
+    Hat_başı = önce << 8
+    Hat_sonu = süre << 8
+    döngü m{0}
+        x += harfi_yaz(m{0}, x + 128 & -256, y, -16, -30) * Hat_ölçeği >> 8
+        m += 1
+    Hat_eni += x >> 8
+    dön Hat_süresi < Hat_sonu
+
+iş hat(m, x, y, boy): hat_yaz(m, x, y, boy, 0, 0x7fffff)

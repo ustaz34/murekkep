@@ -1,0 +1,103 @@
+# Model denemesi 1
+sabit BOY = 8192, N = 12, KOVA = 393216, KARMA = 0x2F0B4C47
+iş model(t, p, son, kod)
+    y = t + 0x1C0000
+    doldur(t, 0, 0x4C0000)
+    # lojistik eğri ile tersi
+    n = 0x40000
+    k = t + n
+    l = k + n
+    u = 0; j = 0
+    döngü x = 0 .. 32000
+        a = u >> 7
+        k[x] = a; k[-x] = -a
+        z = x * 277
+        döngü j <= a: l[j] = z; l[-j] = -z; j += 1
+        u += 0x200000 - (u *. u >> 7) >> 8
+    ilk = l + n
+    bitiş = ilk + N * BOY
+    # durumlar ve ağırlıklar
+    döngü j = 0 .. BOY / 4
+        a = 940000
+        eğer j < 256
+            m = j & 15; n = j >> 4
+            t{j + 512} = (n + (n < 15)) * 16 + (m + 1 >> 1)
+            t{j + 768} = (n + 1 >> 1) * 16 + m + (m < 15)
+            a = (m - n << 21) / (m + n + 1) << 10
+        döngü c = ilk .. bitiş adım BOY: c[j] = a
+    satır = p; önceki = p
+    kip = 0; dizi = 0; im = 0; eş = 0; uz = 0; h5 = 0
+    döngü p < son
+        # bağlamların özeti
+        b = "ab abc abcd abcdef w vw kw sk dx skx gkl bcm "
+        eğer kod: b = "ab abc abcd abcdef w vw kw sk dx skx gkl bcm "
+        ö = t + (p & kod & 3) * 4
+        c = ilk
+        döngü c < bitiş
+            h = c - ilk
+            döngü b{0} > ' '
+                h = (h + ö[b{0}]) * KARMA
+                b += 1
+            b += 1
+            c[-1] = h ^ h >>> 15
+            c += BOY
+        d = kod
+        döngü
+            # üç kararlık kova
+            z = d * 0x3D4D51CB
+            dolu = 0
+            döngü c = ilk .. bitiş adım BOY
+                x = c[-1] + z
+                a = y + (x >>> 8) % KOVA * 8
+                eğer (a[0] ^ x) & 255
+                    o = a ^ 8
+                    eğer (o[0] ^ x) & 255
+                        x &= 255
+                        s = a{1}; m = o{1}
+                        eğer (m & 15) + (m >> 4) < (s & 15) + (s >> 4): a = o
+                        a[0] = x; a[1] = 0
+                        dolu -= 1
+                    yoksa: a = o
+                dolu += 1
+                c[-2] = a
+            w2 = dolu * 4 + kip + 256
+            w3 = (dizi & 511) + 512
+            w1 = (d & 15) * 64 + (dizi & 7) * 8 + 1024
+            g = 1
+            döngü g < 8
+                x = 0
+                döngü c = ilk .. bitiş adım BOY
+                    a = c[-2]
+                    a = l[c[a{g}] >> 16]
+                    c[-3] = a
+                    x += a *. (c[w1 + g] + c[w2] + c[w3])
+                a = k[x >> 16]
+                bit = bit_al(a + 32768)
+                h = (bit << 16) - 32768
+                a = h - a
+                eğer a *. a > 4
+                    h <<= 7
+                    m = t + 512 + bit * 256
+                    döngü c = ilk .. bitiş adım BOY
+                        x = c[-3] *. a
+                        c[w1 + g] += x
+                        c[w2] += x
+                        c[w3] += x
+                        z = c[-2]
+                        s = z{g}
+                        z{g} = m{s}
+                        x = c[s]
+                        n = x & 1023
+                        c[s] = x + ((h - (x >> 9)) / (n * 2 + 3) << 10) + (n < 255)
+                g = g * 2 + bit
+            d = d * 8 + g - 8
+            eğer değil d veya d > 7 ve d < 56: çık
+            eğer d > 3583: çık
+        s = 7
+        eğer d < 56: s = d >> 3; d = "abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh"{d}
+        p{0} = d
+        p += 1
+        # özellikler
+        kopyala(t + 4, t, 80)
+        t[0] = d
+iş bit_al(p): dön 0

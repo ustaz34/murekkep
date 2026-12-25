@@ -1,0 +1,20 @@
+# par
+sayfa("par")
+a = "Satırlar yukarıdan aşağıya, sırayla yapılır. "
+yaz en(a), " ", en(" mü-"), " ", en("ton")
+yazı(Defter, KALIN)
+yaz en("ton")
+yazı(Defter, 0)
+yaz "0123456789 oılO 10 100 1970 oı"
+y = paragraf("Satırlar yukarıdan aşağıya, sırayla yapılır. _ton_ mürekkebin koyuluğudur: 64 simsiyah, 0 kâğıdın kendi beyazı.", 24, 120, 312)
+y = paragraf("Kalem'de 0 *hayır* demektir. Kalem'de o *hayır* demektir. 0'ı 40 yap. 1 ı I l", 24, 220, 312)
+yazı(Daktilo, 0)
+konum(24, 300)
+yaz "0 o O 1 l I ı i # Kedi Hilal Kuyu Kanun"
+yazı(Daktilo, EĞİK)
+yaz "0 o O 1 l I ı i # Kedi Hilal Kuyu Kanun"
+yazı(Defter, EĞİK)
+yaz "0 o O 1 l I ı i # Kedi Hilal Kuyu Kanun Güneş Yağmur"
+yazı(Defter, KALIN)
+yaz "0 o O 1 l I ı i # Kedi Hilal Kuyu Kanun Güneş Yağmur"
+döngü kare(): geç

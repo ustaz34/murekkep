@@ -1,0 +1,82 @@
+# İçindekiler: Defter'in ilk sayfası. Bölümleri gösterir, seçileni açar.
+
+# "gün" 1 Ocak 1970'ten beri geçen gün sayısıdır.
+iş tarih_yaz(gün)
+    g = gün + 306 + 719162           # 1 Mart 0'dan beri; yıl marttan başlarsa artık gün sona düşer
+    y = (g * 4 + 3) / 146097
+    g -= y * 146097 / 4
+    b = (g * 4 + 3) / 1461
+    g -= b * 1461 / 4
+    a = (g * 5 + 2) / 153
+    aylar = ["Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım",
+        "Aralık", "Ocak", "Şubat"]
+    günler = ["Perşembe", "Cuma", "Cumartesi", "Pazar", "Pazartesi", "Salı", "Çarşamba"]
+    yaz "{g - (a * 153 + 2) / 5 + 1} {aylar[a]:metin} {y * 100 + b + (a > 9)}, {günler[gün % 7]:metin}",
+
+iş boş_sayfa()
+    sayfa("Boş")
+    döngü kare(): geç
+
+# Bölümler: adı, ne olduğu, işi
+Bölümler = [
+    "Kâtip", "yazı, program ve sistemin kendisi", kâtip,
+    "Hattat", "kamış kalem, is mürekkebi", hattat,
+    "Sazende", "makamlardan taksim", sazende,
+    "Hezarfen", "Galata'dan Üsküdar'a uçuş", boş_sayfa,
+    "Mangala", "kırk sekiz taş, on iki kuyu", mangala,
+    "Meddah", "kâğıttan bir şair", boş_sayfa,
+    "Matbaa", "bu bilgisayarı yeniden bas", matbaa,
+    "Örnekler", "kısa programlar", örnekler,
+    "Kılavuz", "Kalem dilini öğren", kılavuz,
+    "Önsöz", "kâğıdın kendi sözü", önsöz]
+Bölüm_no = 0
+sabit BÖLÜM = 10, BÖLÜM_BAŞI = 104, BÖLÜM_BOYU = 34
+
+iş içindekiler(neden)
+    döngü
+        Boş = Taban
+        sil()
+        ton(64)
+        Başlıklı = 0
+        Sağ = EN; Üst = 0; Alt = BOY
+        kutu(28, 92, 304, 2); kutu(28, 96, 304, 1)
+        döngü i = 0 .. BÖLÜM
+            b = Bölümler + i * 12
+            y = BÖLÜM_BAŞI + i * BÖLÜM_BOYU
+            yazı(Defter, KALIN)
+            konum(28, y + 4); yaz_metin(b[0])
+            yazı(Defter, EĞİK)
+            konum(108, y + 4); yaz_metin(b[1])
+            ince_nokta(X + 6, 312, y + 15)
+            yazı(Defter, 0)
+            tampona(TAMPONLAR); yaz i + 1,; tampondan()
+            sağa_yasla(TAMPONLAR, 332, y + 4)
+        kutu(28, 460, 304, 1)
+        yazı(Defter, EĞİK)
+        tampona(TAMPONLAR); tarih_yaz(aygıt(2, 1)); tampondan()
+        ortala(TAMPONLAR, 472)
+        önce = 0
+        hat_yaz("İçindekiler", 0, 0, 26, 0, 0)               # enini ölçer
+        seçilen = -1
+        döngü seçilen < 0
+            kare()
+            eğer önce < 2000
+                hat_yaz("İçindekiler", EN - Hat_eni >> 1, 72, 26, önce, önce + Geçen)
+                önce += Geçen
+            eğer Tuş == 3: Bölüm_no = (Bölüm_no + BÖLÜM - 1) % BÖLÜM
+            eğer Tuş == 4: Bölüm_no = (Bölüm_no + 1) % BÖLÜM
+            eğer Tuş == 10 veya Tuş == ' ': seçilen = Bölüm_no
+            i = (Py - BÖLÜM_BAŞI) / BÖLÜM_BOYU
+            eğer Kalktı ve Py >= BÖLÜM_BAŞI ve i < BÖLÜM: seçilen = i
+            ton(0); kutu(4, BÖLÜM_BAŞI, 22, BÖLÜM * BÖLÜM_BOYU); ton(64)
+            harf_bas(11, 6, BÖLÜM_BAŞI + Bölüm_no * BÖLÜM_BOYU + 4)
+        Bölüm_no = seçilen
+        f = Bölümler[seçilen * 3 + 2]
+        çevir(-1)
+        f()
+        çevir(1)
+
+defteri_aç()
+kapak()
+çevir(-1)
+içindekiler(0)

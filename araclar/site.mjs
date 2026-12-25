@@ -17,7 +17,7 @@ import { metne } from '../js/harfler.js';
 import { TR } from '../okuyucu/sozler.js';
 import { pdfYap } from '../okuyucu/pdf.js';
 import { bağla } from '../okuyucu/araclar/bagla.mjs';
-import { bastır, bölümler, kâğıtBiçimi, damlalarıSıkıştır } from '../okuyucu/araclar/bas.mjs';
+import { bastır, bölümler, kâğıtBiçimi, önYüz, damlalarıSıkıştır } from '../okuyucu/araclar/bas.mjs';
 import { hurufatOku, yazıTipi, SİMGE } from '../okuyucu/araclar/hurufat.mjs';
 import { sekmeSimgesi, uygulamaSimgesi } from '../okuyucu/araclar/resim.mjs';
 
@@ -41,16 +41,20 @@ const yazılan = new Map(), yaz = (ad, içerik) => { writeFileSync(join(çıktı
 
 // Kâğıdı makinenin kendisi basar. Üstündeki yazılar, kapaktaki kâğıda da konmak üzere saklanır.
 const biçim = kâğıtBiçimi(), ÜSTLÜK = join(KÖK, 'okuyucu/ustluk.txt');
-let üstlük = existsSync(ÜSTLÜK) ? readFileSync(ÜSTLÜK, 'utf8') : '', yüzler = null;
-if (!seçenek.pdf || !üstlük) {
-  try {
-    yüzler = bastır(görüntü);
-    üstlük = damlalarıSıkıştır(yüzler[0].damlalar.filter(([, y]) => y < biçim.üst - biçim.göze));
-    writeFileSync(ÜSTLÜK, üstlük);
-  } catch (e) { console.error(`uyarı: matbaa çalışmadı, saklanan üst yazı kullanılıyor: ${e.message}`); }
+let üstlük = existsSync(ÜSTLÜK) ? readFileSync(ÜSTLÜK, 'utf8') : '';
+if (seçenek.pdf && üstlük) yaz('murekkep.pdf', readFileSync(seçenek.pdf));
+else {
+  let ön, arka;
+  try { [ön, arka] = bastır(görüntü); } catch (e) {
+    console.error(`Kâğıt basılamadı: ${e.message}\nYazdırılacak kâğıt hazırsa --pdf ile verilebilir.`);
+    process.exit(1);
+  }
+  const yüz = önYüz(ön, görüntü, biçim);
+  üstlük = damlalarıSıkıştır(yüz.üstlük);
+  writeFileSync(ÜSTLÜK, üstlük);
+  yaz('murekkep.pdf', seçenek.pdf ? readFileSync(seçenek.pdf)
+    : await pdfYap([{ ...ön, damlalar: yüz.damlalar }, arka].map((y) => ({ ...y, damlalar: Int32Array.from(y.damlalar.flat()) }))));
 }
-if (seçenek.pdf) yaz('murekkep.pdf', readFileSync(seçenek.pdf));
-else if (yüzler) yaz('murekkep.pdf', await pdfYap(yüzler.map((y) => ({ en: y.en, boy: y.boy, damlalar: Int32Array.from(y.damlalar.flat()) }))));
 
 // ---------------------------------------------------------------- sayfa
 
@@ -125,10 +129,11 @@ yaz('manifest.webmanifest', JSON.stringify({
   icons: [192, 512].flatMap((n) => ['any', 'maskable'].map((purpose) => ({ src: `ikon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose }))),
 }, null, 1));
 // Çevrimdışı saklananlar: paylaşım resmi dışında hepsi. Sürüm, içeriklerinin özetidir.
-const saklanan = [...yazılan].filter(([ad]) => ad !== 'paylasim.png'), sürüm = createHash('sha256');
+const saklanan = [...yazılan].filter(([ad]) => ad !== 'paylasim.png'), sürüm = createHash('sha256'), İSTENİNCE = ['murekkep.pdf'];
 for (const [ad, içerik] of saklanan) sürüm.update(ad).update(içerik);
+const liste = (l) => l.map((ad) => `'${ad === 'index.html' ? './' : ad}'`).join(', ');
 yaz('cevrimdisi.js', oku('cevrimdisi.js').replace('{sürüm}', sürüm.digest('hex').slice(0, 12))
-  .replace("'{dosyalar}'", saklanan.map(([ad]) => `'${ad === 'index.html' ? './' : ad}'`).join(', ')));
+  .replace("'{dosyalar}'", liste(saklanan.map(([ad]) => ad).filter((ad) => !İSTENİNCE.includes(ad)))).replace("'{istenince}'", liste(İSTENİNCE)));
 yaz('.nojekyll', '');
 
 console.log(`${çıktı}  (görüntü: ${görüntüYolu}, ${görüntü.length} bayt)`);

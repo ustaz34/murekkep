@@ -1,10 +1,10 @@
 = Kılavuz
 
-Bu kitap, içinde durduğu bilgisayara program yazmayı
-öğretir. Çerçeveli programlara dokun, çalışırlar; sol
-üstteki ok seni buraya geri getirir. Köşelerindeki kaleme
-dokun, Kâtip'te açılırlar. Değiştir, boz, bir daha dene:
-aslı kâğıtta duruyor.
+Bu kitap sana program yazmayı öğretir, hem de içinde
+durduğu bilgisayara. Çerçeveli bir programa dokun,
+çalışır; sol üstteki ok seni geri getirir. Köşesindeki
+kaleme dokun, Kâtip'te açılır. Değiştir, boz, bir daha
+dene: aslı kâğıtta duruyor.
 
 = İlk Damla
 
@@ -14,17 +14,18 @@ aslı kâğıtta duruyor.
 Çerçeveye dokun: ilk programın bu. _daire_ bir *iştir*,
 ayraç içinde ona verdiğin değerler durur: soldan 180,
 yukarıdan 256 nokta, yarıçapı 90. Sayfanın eni 360, boyu
-512 noktadır; saymaya sol üst köşeden başlanır.
+512 noktadır; saymaya sol üst köşeden başlanır. _#_ ile
+başlayan satırı makine okumaz, o insanlar içindir.
 
     # Hilal
     daire(180, 256, 90)
     ton(0)
     daire(197, 241, 72)
 
-Satırlar yukarıdan aşağıya, sırayla yapılır. _ton_
-mürekkebin koyuluğudur: 64 simsiyah, 0 kâğıdın kendi
+Satırlar yukarıdan aşağıya, sırayla işlenir. _ton_
+mürekkebin koyuluğudur: 64 simsiyah, sıfır kâğıdın kendi
 beyazı. Beyaz daire siyahın üstüne düştü, geriye ay kaldı.
-0'ı 40 yap, ayın karanlık yüzü görünsün.
+Kaleme dokun, sıfırı 40 yap: ayın karanlık yüzü görünsün.
 
 = Bıkmadan
 
@@ -53,10 +54,15 @@ yaz, hile ortaya çıksın.
         döngü x = 0 .. 8
             eğer (x + y) % 2
                 kutu(x * 45, 80 + y * 45, 45, 45)
+            yoksa eğer y < 3
+                daire(x * 45 + 22, 102 + y * 45, 15)
+            yoksa eğer y > 4
+                çember(x * 45 + 22, 102 + y * 45, 15)
 
-_%_ bölmenin kalanını verir: ikiye bölünce çift sayıda 0
-kalır, tek sayıda 1. Kalem'de 0 *hayır* demektir, bütün
-öteki sayılar *evet*; kutu evetse boyanır.
+_%_ bölmenin kalanını verir: ikiye bölünce çift sayıdan
+sıfır kalır, tekten bir. Kalem'de sıfır *hayır* demektir,
+bütün öteki sayılar *evet*. Evetse kare boyanır; *yoksa*
+üst üç sıraya siyah, alt üç sıraya beyaz taş konur.
 
     # Üçgen
     döngü y = 0 .. 256
@@ -64,7 +70,7 @@ kalır, tek sayıda 1. Kalem'de 0 *hayır* demektir, bütün
             eğer değil x & y
                 nokta(52 + x, 128 + y)
 
-_&_ iki sayıyı ikilik yazar, ikisinde de 1 olan
+_&_ iki sayıyı ikilik yazar, ikisinde de bir duran
 basamakları ayırır. Ortak basamağı olmayan noktaları boya
 dedik; üçgenler çıktı, içlerinde yine üçgenler. Şekli biz
 vermedik, sayıların huyu böyle.
@@ -88,8 +94,8 @@ etmişti.
 
     # Tanışma
     ad = yer(24)
-    eğer sor("Senin adın ne?", ad, 14)
-        hat(ad, 40, 260, 34)
+    eğer sor("Senin adın ne?", ad, 12)
+        hat(ad, 24, 260, 28)
 
 _yer_ boş yer ayırır, burada 24 harflik; _sor_ yanıtı
 oraya koyar. Gerisini kalem halleder.
@@ -119,9 +125,9 @@ _döngü Can_ da can bitince durur.
         dal(u, v, boy * 3 / 4, a + 220)
     dal(180, 480, 96, 1024)
 
-_dal_ bir çizgi çeker, sonra ucundan kendisi gibi iki kısa
-_dal_ çıkarır. Dörtten kısa kalan _dön_ der, bırakır. Tam
-dönüş 4096 birimdir, yukarısı 1024.
+_dal_, _a_ yönünde bir çizgi çeker, ucundan kendisi gibi
+iki kısa _dal_ çıkarır. Dörtten kısa kalan _dön_ der,
+bırakır. Tam dönüş 4096 birimdir, yukarısı 1024.
 
 = Dizi Dizi
 
@@ -132,7 +138,7 @@ dönüş 4096 birimdir, yukarısı 1024.
     hat(günler[n % 7], 40, 270, 44)
 
 Köşeli ayraç bir *dizi* kurar. Saymaya sıfırdan başlanır:
-_günler[0]_ pazartesidir. _aygıt(2, 1)_ makinenin saatine
+_günler[2]_ çarşambadır. _aygıt(2, 1)_ makinenin saatine
 1 Ocak 1970'ten beri kaç gün geçtiğini sorar. O gün
 perşembeydi; 3 onun payı.
 
@@ -152,10 +158,10 @@ yazdık: büyük A sona kaçmasa kimsenin haberi olmayacaktı.
     döngü kare()
         eğer Tutuyor: daire(Px, Py, 6)
 
-Resim bir kez çizilir, oyun saniyede altmış kez. _kare()_
-sayfayı gösterir, sonraki anı bekler; sen çıkınca 0 döner,
-döngü biter. Parmağın sayfadayken _Tutuyor_ evettir, yeri
-_Px_ ile _Py_.
+Resim bir kez çizilir, oyun saniyede altmış kez. Her turda
+_kare()_ sayfayı gösterir, sonraki anı bekler; sen çıkınca
+sıfır döner, döngü biter. Parmağın sayfadayken _Tutuyor_
+evettir, yeri _Px_ ile _Py_.
 
     # Meraklı
     iş göz(x, y)
@@ -170,7 +176,7 @@ _Px_ ile _Py_.
 
 _açı_ bir noktanın öbürüne göre yönüdür. _Zaman_ binde bir
 saniyeyle sayar; % 3000 onu üç saniyede bir başa sarar,
-göz de o sırada kırpılır.
+gözler de o sırada kırpılır.
 
 = Ses
 
@@ -186,10 +192,9 @@ göz de o sırada kırpılır.
         Son = i
 
 Parmağını tellerin üstünden geçir. _nota_ üç değer ister:
-perde, süre, şiddet. Bir oktav 1200 eder, diyapazonun
-verdiği la 6900'dür. Piyano oktavı on ikiye böler, Türk
-müziği elli üç komaya; bu dizi rast makamıdır, piyanoda
-bulamazsın.
+perde, süre, şiddet. Oktav 1200 eder, diyapazonun la'sı
+6900'dür. Piyano oktavı on ikiye böler, Türk müziği elli
+üç komaya; bu dizi rast makamıdır, piyanoda bulamazsın.
 
     # Yağmur
     döngü kare()
@@ -198,22 +203,22 @@ bulamazsın.
             çember(rastgele(EN), y, 4 + rastgele(14))
             nota(9600 - y * 6, 300, 30)
 
-_rastgele(12)_ on iki sayıdan birini çeker; 0 gelince
-damla düşer. Yüksektekiler tizdir, alçaktakiler pes.
+_rastgele(12)_ on iki sayıdan birini çeker, sıfırsa damla
+düşer. Yüksekteki tiz, alçaktaki pestir.
 
 = Dolap
 
     # Sayaç
-    d = dosya("sayaç")
-    n = 1
+    d = dosya("çentik"); n = 1
     eğer d: n = sayıya(d[D_METİN]) + 1
     t = yer(16)
     tampona(t); yaz n,; tampondan()
-    dosya_yaz("sayaç", t, uzunluk(t))
+    dosya_yaz("çentik", t, uzunluk(t))
     yaz "Bu programı {n} kez çalıştırdın."
 
-Çık, gir, istersen yarın gel: hatırlar. Çünkü sayıyı
-dolaba, _sayaç_ adlı bir dosyaya yazdı.
+Çık, gir, istersen yarın gel: hatırlar. Tampon açıkken
+_yaz_ sayfaya değil, belleğe yazar; sayı oradan dolaba,
+_çentik_ adlı dosyaya geçer.
 
     # Kaç satır
     n = 0
@@ -251,8 +256,7 @@ saz da, bu kitap da. Sihir yok, sır yok, kapalı kapı yok.
 = Cep Sözlüğü
 
 Kendi programın için Kâtip'te *yeni bir yazı* aç.
-Yanılırsan makine kızmaz, yanlışın yerini gösterir. Elinin
-altında dursun:
+Yanılırsan makine kızmaz, yanlışın yerini gösterir.
 
     nokta(x, y)               bir damla
     çizgi(x0, y0, x1, y1)     iki nokta arası
@@ -261,17 +265,20 @@ altında dursun:
     ton(64)                   mürekkep; 0 kâğıt
     sil()                     tertemiz sayfa
     konum(x, y)               yazı nereden başlasın
-    yaz "{n} elma"            süslü ayraçta sayı
-    hat(söz, x, y, boy)       kamış kalemle
-    rastgele(n)               0 ile n-1 arası
-    sin(a), kos(a)            kesirli; tam dönüş 4096
-    100 *. 0.5                kesirli çarpma: 50
+    yaz "{n} {ad:metin}"      süslü ayraçta değerler
+    hat(ad, x, y, boy)        kamış kalemle
+    nota(6900, 500, 70)       perde, süre, şiddet
     kare()                    göster, bekle
     Px, Py, Tutuyor           parmak
     Dokundu, Kalktı           değdiği, kalktığı an
-    Tuş                       basılan tuş
-    Zaman                     binde bir saniye
-    nota(6900, 500, 70)       perde, süre, şiddet
+    Tuş, Zaman                basılan tuş, milisaniye
+    rastgele(n)               0 ile n-1 arası
+    sin(a), kos(a)            kesirli; tam dönüş 4096
+    100 *. 0.5                kesirli çarpma: 50
+    a == b, a != b, a <= b    eşit, farklı, en çok
+    a ve b, a veya b          ikisi birden, en az biri
+    döngü n > 0: n -= 1       koşul tuttukça
+    çık, geç, dön n           döngüden, turdan, işten
 
 Gerisi kaynakta, ne yaptığını söyleyen satırların altında.
 Oku, çal, daha iyisini yaz.

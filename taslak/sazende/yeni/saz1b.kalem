@@ -1,0 +1,590 @@
+# Saz: makine kendi kendine taksim eder.
+#
+#   saz_aç()                         yer ayırır; uygulama açılırken bir kez
+#   saz_kur(makam, tohum, çalgı)     akort eder, taksimi başlatır (çalgı 0 tanbur, 1 ud)
+#   Çalan = saz_doldur               sesi verir; taksim bitince Taksim 0 olur
+#   ezgi_çek  tel_çek  tel_kaydır    elle çalmak için
+#
+# Perdeler koma ile sayılır, bir sekizli 53 komadır; "ince" 1/256 komadır. Bir makam on metindir:
+# adı; durağı, güçlüsü, tiz durağı, dem teli, planı, asma kararları; aralıkları; çıkarken, inerken,
+# geçkide değişen perdeleri; açılış, özgü, meyan, karar nağmeleri. Harf eksi '0' koma ya da derece.
+#
+# Nağmede 0-9 A B durağın üstü, z y x w altıdır. D G T Q rakamların sayılacağı yeri seçer: durak,
+# güçlü, tiz durak, asma karar.  . uzatır  ' kısaltır  : kalıştır  > geçitle gider  (…) motifi
+# hedefe dek kaydırır  & süsler  ! geçkiyi açıp kapar.
+
+Makamlar = [
+    "Rast", "047O021", "998598599859859", "2-1", "2-26-8", "5-86+8",
+    "0..z'0'12.1.0: x.yz0.1.2321.0: 0.1'2'1.0.z0.12.10:",
+    "2.3'4'3.212.1.2: 4.(4543)1.2.1: 0.234.5'4'3.4: 4.54(3432)0.z.0: 2.1.0.zy.x.yz0:",
+    "4.567.6'7'8.7: 7.8.9.8(8987)5.7: 7.A98.7.65.4:",
+    "4.(4543)0.z.0: 7.65.43.2.1.21.0z0: 2.32.1.0.zyz.0:",
+    "Uşşak", "936F0112z", "985985994998599", "1-2", "1-4", "4-85+8",
+    "0.z'0'1.21.0: z0.1.0.1'2'1.0z.0: w.xyz0.1.210:",
+    "0.12.3'2'1.21: 3.2123.21.0z: 2.3.45.4323: 3.(3432)0.z0:",
+    "3.456.5'6'5.43: 6.7.6545.4.3: 3.45(5654)2.3:",
+    "3.21.0.z.0: 5.4.(4321)0.z0: 1.2.1.0.yz0:",
+    "Hüseynî", "947O1223", "985985998599499", "1-1", "1-25-8", "4-85+8",
+    "4.3'4'5.654: 0.4.5.6'5'4.34: 4.5.6.7.65.4:",
+    "4.32.3'4'3.2: 4.5(5654)2.3: 5.43.21.2: 4.(4543)0.z0:",
+    "4.5.67.6'7'8.7: 7.9.8.7(7876)4: 7.8.765.4.5.4:",
+    "5.43.2.1.0z0: 7.(7654)2.1.0.z0: 4.32.1.21.0z.0:",
+    "Hicaz", "937F121", "98595<598599499", "", "1+12-15-8", "5+26+8",
+    "3.2'3'4.323: 0.1.23.4'3'2.3: 3.4.5.43.2.3:",
+    "3.(3432)0.1.2: 2.3.2.1.21.0: 3.4.5'4'3.212: 3.21.0.z.y.z0:",
+    "4.56.7.6'7'8.7: 7.6.54.3(4543)2.3: 7.9.8.7.6.5.43:",
+    "3.2.1.0z0: 5.43.2.1.21.0z.0: 4.(4321)0.z.0:",
+    "Nihavend", "047O1235", "95<594994999499", "6+8", "", "5+26+8",
+    "4.5'4'3.234: 0.z'0'1.2.10: 0.123.4.5'4'3.4:",
+    "4.32.1.2: 3.4.5.4323: 4.(4543)0.z0: 2.1.0.z.yx.z0:",
+    "4.56.7.6'7'8.7: 7.9.8.7(7876)4: 7.8.9.8.7.65.4:",
+    "4.32.1.0z0: 5.4.(4321)0.z.0: 3.2.1.2.1.0z0:",
+    "Kürdî", "937F022", "949949994994999", "1+1", "1+1", "4-85+8",
+    "0.z'0'1.21.0: z0.12.1.0z0: 0.23.2'1'2.10:",
+    "2.3'4'3.21.2: 3.(3432)0.1.0: 3.45.4323: 2.1.0.z.yz0:",
+    "3.456.5'6'7.6: 7.8.7.6(6765)3: 6.7.65.43.:",
+    "3.2.1.0z0: 5.43.2.1.21.0z.0: 4.(4321)0.z0:",
+    "Segâh", "A27O022y", "859859895<55989", "z+7", "4-86-6", "3-34+8",
+    "0.z'0'1.21.0: 2.1.0z0.1210: yz0.12.1.0z0:",
+    "2.3'4'3.212: 0.12.34.3.2: 4.32.1.2.1.0z0: 1.0.zy.z0:",
+    "2.345.4'5'6.5: 7.67.8.7.654: 5.7.6.5.(5432)2:",
+    "2.1.0z0: 5.4.32.1.0z0: 2.32.1.21.0z.0:",
+    "Saba", "926r0211", "9859855<595<55<", "1-23+44+2", "1-43+44+2", "3+4",
+    "0.z'0'1.2.32: 2.3'2'1.012: z0.12.3.2.12:",
+    "2.3.2.101: 2.(3432)0.1.2: 4.3.2.12: 5.4.3.2.32:",
+    "2.345.4'5'6.5.6: 6.7.6.5.(5654)2: 6.5.43.2.32:",
+    "2.1.0z0: 4.3.2.1.0z.0: 3.2.1.21.0z0:",
+    "Hüzzam", "A25O122y", "8598595<5985985", "z+73+34+1", "3+27-8", "3+44-8",
+    "0.1.2.3'2'1.2: 2.3'4'3.2.12.32: 0.z'0'1.2.32.1.0:",
+    "2.(3432)0.1.0: 2.34.5.4.3.2: 3.2.1.2.1.0z0: 2.1.0.z.y.z0:",
+    "2.8.7.65.6'5'4.5: 5.6.7.6.(6765)2: 5.4'5'6.54.3.2:",
+    "2.!3.2!1.0z0: 5.4.3.2.1.0z0: 5.!4.3.2!1.21.0z0:",
+    "Hicazkâr", "047O2434", "95<55<595<55<59", "5+16-1", "1+12-15+16-2", "5-36-68+89-8",
+    "7.8'7'6.78.7: 7.9.8.7.6'7'8.7: 7.6.5.4.56.7:",
+    "7.6.54.3.4: 4.(4543)0.z0: 4.5.4.32.3: 4.32.1.0.z0:",
+    "7.89.A'9'8.7: 9.8.7.6'7'8.7: 7.A98.7.65.4:",
+    "4.32.1.0z0: 7.(7654)2.1.0.z0: 5.4.3.2.1.21.0z0:"
+]
+# zemin, asma karar, güçlü, meyan, geçkili meyan, dönüş: planlardaki Z Q G M N Y
+Nağmeler = [
+    "D0.>2.1.0: D0&.>3.1.0: D2.>z.0:",
+    "G0.>Q1.0: Q0.&2.1.0: D0>Q2.1.0:",
+    "D0>G0.1'0'z.0: G0.&.1.0: D0.>G1.0:",
+    "G0.>T0.1'2'1.0: T0.&z.0: T0.2.1>z.0: T0.1.2.1>G0:",
+    "!T0.>G1.2.1.0: !G0.12.1>3.2.1.0: !T0.1.0>G0.1.0:",
+    "T0.>G1.0: T2.1.0>G0.z.0: T0.1.0>G0>Q0:"
+]
+# çıkıcı, inici-çıkıcı, inici seyirler. a açılış, c özgü, m meyan, r karar; boşlukta soluk alınır
+Planlar = [
+    "a Zc Q cG Gc Q cM mm N YQ c Zc r",
+    "a cZ c Qc G cG Mm M NY Gc Q cZ r",
+    "a Gc c QZ cG Gm m Mm N Yc Q cQ r",
+    "a cG Q cZ c GM m Mm NY cG cQ Z r",
+    "a mc Gm m Mm N Y Gc cQ Zc c r",
+    "am c Gc M mM mN Yc Q cG Zc r"
+]
+Hücreler = "0 0 00 0z0 012 02 021 0121 10"
+Süsler = "10z0 z010 1210 z01210 210z0 0z0"
+# 48 titreşim kipinin genliği: A 0 dB, sonraki her harf 1,5 dB aşağısı
+Gövdeler = [
+    "WWXXSHHQTNOJJEJAEMIJHBABEADBACALLHIGHCEILECQMPPM",
+    "ogIVTNEACLEMAAGNGCBNSQJJIPLKLEDJMPLQNMQOQLRPNOIM"
+]
+Perdeler = [
+    -31, "kaba çargâh", -22, "yegâh", -17, "kaba hisar", -13, "aşîran", -9, "acemaşîran",
+    -5, "ırak", 0, "rast", 5, "zirgüle", 9, "dügâh", 13, "kürdî", 16, "segâh", 22, "çargâh",
+    26, "hicaz", 29, "sabâ", 31, "nevâ", 36, "hisar", 39, "dik hisar", 40, "hüseynî", 44, "acem",
+    48, "eviç", 53, "gerdâniye", 58, "şehnaz", 62, "muhayyer", 66, "sünbüle", 70, "tiz segâh",
+    75, "tiz çargâh", 80, "tiz hicaz", 84, "tiz nevâ", 93, "tiz hüseynî", 999, ""
+]
+
+sabit ALAN = 10, ÖBEK = 18, TEL = 5, BANT = 80, TEL_BOYU = 1392, RAST = 106, KOMALAR = 372
+sabit TEKNE = 8208, YANKI = 4896, NOTA = 3840, OLAY = 24000
+sabit T_PERDE = 0, T_HEDEF = 1, T_KAYMA = 2, T_OYNAK = 3, T_TİTREK = 4, T_EVRE = 5, T_CAN = 6
+sabit T_VUR = 7, T_EN = 8, T_GÜÇ = 9, T_PARLAK = 10, T_SÜZ = 11, T_ETKİ = 12, T_AYRI = 13, T_SES = 14, T_SÖN = 15, T_KALAN = 16
+sabit KALIŞ = 1, AKICI = 2, GEÇKİLİ = 4, VURGU = 8, ÇEK = 1, BAĞ = 2, DEM = 3, TİTRE = 4
+
+iş saz_aç()
+    Periyot = yer(KOMALAR * 4)                       # bir titreşim kaç örnek sürer (16.16)
+    p = 39366925                                     # rast 146,83 Hz; onun 106 koma altı
+    döngü k = 0 .. KOMALAR: Periyot[k] = p; p -= p *. 54497 >> 6
+    Tekne = yer(TEKNE + 2048) + 2048
+    Teller = yer(TEL * TEL_BOYU)
+    Karışım = yer(ÖBEK * 4)
+    Öbek = yer(ÖBEK * 4)
+    Yankı = yer(YANKI + 100)
+    Çıkan = yer(64); İnen = yer(64); Geçki = yer(64); Çalınan = yer(64)
+    Ezgi = yer(NOTA)
+    Olaylar = yer(OLAY)
+
+# ---------------------------------------------------------------- gövde
+
+# Tekne, çalgının gövdesinin bir basamağa yanıtıdır: 48 kipin toplamı. Baştan hesaplanır ve
+# mızrabın vuruşuna katılır; çalarken gövde için ayrıca süzgeç gerekmez.
+iş tekne_kur(kipler, q, tohum)
+    doldur(Tekne, 0, TEKNE)
+    Tohum = tohum
+    u = 20.0                                         # 108 Hz; kipler sekizde bir sekizli arayla
+    döngü k = 0 .. 48
+        v = u + u *. ((rastgele(256) - 128) * 46) + 32768 >> 16
+        g = 1 << 22
+        c = kipler{k} - 'A'
+        eğer c > 31: c -= 6
+        döngü c > 0: g -= g *. 10394; c -= 1
+        eğer rastgele(2): g = -g
+        t = v * 25735 >> 8
+        r = 65536 - t / q
+        h = kos(v) * 2 *. (65536 - (t / q >> 1))
+        a = 0
+        b = g *. sin(v)
+        döngü p = Tekne + 4 .. Tekne + TEKNE adım 4
+            p[0] += b
+            y = b *. h - a *. r
+            a = b
+            b = y
+        u = u *. 71468
+    döngü n = 0 .. 256
+        p = Tekne + TEKNE - 4 - n * 4
+        p[0] = (p[0] >> 8) * n
+
+# ---------------------------------------------------------------- teller
+
+iş telin_boyu(ince)
+    k = Periyot + (ince >> 8) * 4
+    dön k[0] + (k[1] - k[0]) *. ((ince & 255) << 8)
+
+# Tel, boyu kadar gecikmeli bir halkadır. Üç musluklu tek süzgeç hem gecikmenin kesrini, hem
+# kaybı, hem tizlerin çabuk sönmesini sağlar.
+iş teli_yürüt(s)
+    h = s[T_KAYMA]
+    s[T_PERDE] += arada(s[T_HEDEF] - s[T_PERDE], -h, h)
+    s[T_EVRE] += 20
+    s[T_TİTREK] += (s[T_OYNAK] << 7) - s[T_TİTREK] >> 7
+    s[T_SES] = s[T_PERDE] + (s[T_TİTREK] *. sin(s[T_EVRE]) >> 7)
+    p = telin_boyu(s[T_SES] + s[T_AYRI])
+    n = p - 32768 >> 16
+    d = p - 65536 - (n << 16)
+    q = d *. d
+    g = 65536 - Kayıp - p *. Hava
+    h0 = (q - d + Boğuk >> 1) *. g
+    h1 = (65536 - q - Boğuk) *. g
+    h2 = (q + d + Boğuk >> 1) *. g
+    kopyala(s + BANT, s + BANT + ÖBEK * 4, TEL_BOYU - BANT - ÖBEK * 4)
+    y = s + TEL_BOYU - ÖBEK * 4
+    o = y - n * 4
+    eğer s[T_VUR] < TEKNE                            # mızrabın vuruşunu tele kat
+        v = Tekne + s[T_VUR]
+        w = v - s[T_EN] * 4
+        döngü i = 0 .. ÖBEK
+            s[T_SÜZ] += (v[i] - w[i] - s[T_SÜZ]) *. s[T_PARLAK]
+            o[i] += s[T_SÜZ] *. s[T_GÜÇ]
+        s[T_VUR] += ÖBEK * 4
+    z = 0
+    döngü i = 0 .. ÖBEK
+        e = Karışım[i]
+        eğer s[T_SÖN]
+            s[T_SÖN] -= 1
+            k = s[T_KALAN]
+            z = o[i] *. (h0 *. k) + o[i - 1] *. (h1 *. k) + o[i - 2] *. (h2 *. k) + e *. s[T_ETKİ]
+        yoksa: z = o[i] *. h0 + o[i - 1] *. h1 + o[i - 2] *. h2 + e *. s[T_ETKİ]
+        y[i] = z
+        Karışım[i] = e + z
+    s[T_CAN] += mutlak(z) - s[T_CAN] >> 3
+
+# şiddet 0 .. 255; oynak: sesin kıvrımı, 1/256 koma (eksiyse önce pese iner, sonra tize döner);
+# gecik: vuruş kaç örnek sonra başlasın (ÖBEK'in katı)
+iş tel_çek(t, ince, şiddet, oynak, gecik)
+    s = Teller + t * TEL_BOYU
+    k = 0.1
+    eğer s[T_HEDEF] == ince: k = 0.35
+    s[T_KALAN] = k
+    s[T_PERDE] = ince
+    s[T_HEDEF] = ince
+    s[T_OYNAK] = oynak
+    s[T_TİTREK] = 0
+    s[T_EVRE] = 0
+    n = telin_boyu(ince + s[T_AYRI]) - 32768 >> 16
+    s[T_VUR] = -gecik * 4
+    s[T_SÖN] = (n + 4) / 3 * 3
+    s[T_SÜZ] = 0
+    s[T_EN] = Dar + (n * Oran >> 8) + rastgele(3) + 1
+    s[T_GÜÇ] = şiddet * şiddet * (Gür + n * Kalın) >> 7
+    s[T_PARLAK] = Uç + şiddet * 150
+
+# Çalan teli çekmeden kaydırır; hız: 18 örnekte kaç 1/256 koma
+iş tel_kaydır(t, ince, hız)
+    s = Teller + t * TEL_BOYU
+    s[T_HEDEF] = ince
+    s[T_KAYMA] = hız
+
+# Ezginin çift teli: ikincisi iki öbek geç ve hafif vurulur.
+iş ezgi_çek(ince, şiddet, oynak)
+    tel_çek(0, ince, şiddet, oynak, 0)
+    tel_çek(1, ince, şiddet * 7 >> 3, oynak, ÖBEK * 2)
+
+# ---------------------------------------------------------------- yankı ve çıkış
+
+# Tavana yaklaşan sesi yumuşakça büker: hiçbir örnek ±32767'yi aşamaz.
+iş kırp(x)
+    a = arada(mutlak(x) - 16384, 0, 32766)
+    a -= a * a >> 16
+    eğer x > 16383: dön 16384 + a
+    eğer x < -16384: dön -16384 - a
+    dön x
+
+# Geçirgen süzgeç: sesi zamana dağıtır, rengini bozmaz.
+iş dağıt(y, yaz_yeri, oku_yeri, v, g)
+    d = y[oku_yeri]
+    v -= d *. g
+    y[yaz_yeri] = v
+    dön d + v *. g
+
+# Küçük bir kubbe: yarım hızda dönen tek halka. y[n], sesin n adım öncesidir.
+iş yankıla()
+    kopyala(Yankı + ÖBEK * 2, Yankı, YANKI)
+    döngü i = 0 .. ÖBEK adım 2
+        y = Yankı + (ÖBEK - 2 - i) * 2
+        x0 = Karışım[i]
+        x1 = Karışım[i + 1]
+        v = x0 + x1 >> 1
+        Kayma += v - Kayma >> 8                      # 7 Hz'in altı duyulmaz, yalnızca yer kaplar
+        v = dağıt(y, 0, 41, v - Kayma >> 3, 0.6)
+        v = dağıt(y, 42, 115, v, 0.71) + y[1223] *. 0.67
+        y[224] = dağıt(y, 116, 223, v, 0.72)
+        Loş += (y[537] - Loş) *. 0.6
+        y[822] = dağıt(y, 538, 821, Loş, 0.53)
+        v = (y[333] - y[895] + y[297] + y[935] - y[337]) *. 0.7
+        Öbek[i] = kırp(x0 - Kayma + (Önceki + v >> 1) >> 10)
+        Öbek[i + 1] = kırp(x1 - Kayma + v >> 10)
+        Önceki = v
+
+# ---------------------------------------------------------------- nağme: yazıdan notalara
+
+# Bölükler boşlukla ayrılır.
+iş bölük_boyu(m)
+    i = 0
+    döngü m{i} > ' ': i += 1
+    dön i
+
+iş derece(c)
+    eğer c <= '9': dön c - '0'
+    eğer c < 'a': dön c - 'A' + 10
+    dön c - 'z' - 1
+
+# Boşlukla ayrılmış bölüklerden birini seçer; hepsi çalınmadan hiçbirini yinelemez.
+iş nağme_seç(m, havuz)
+    n = 1
+    döngü i = 0 .. uzunluk(m): n += m{i} == ' '
+    r = rastgele(n)
+    s = Çalınan[havuz]
+    eğer s == (1 << n) - 1: s = 0
+    döngü s >> r & 1: r = (r + 1) % n
+    Çalınan[havuz] = s | 1 << r
+    döngü r: r -= m{0} == ' '; m += 1
+    dön m
+
+# Bir nota üç sözcüktür: derece, uzunluk (4 bir birim), bayraklar.
+iş nota_ekle(d, u, b)
+    n = Ezgi_ucu
+    eğer n < Ezgi + NOTA
+        n[0] = arada(d, -4, 11)
+        n[1] = u
+        n[2] = b | Geçkide
+        Ezgi_ucu = n + 12
+
+# a'dan b'ye geçit: hücreyi her basamakta bir kez çalar. Yol uzunsa düz ve hızlı akar.
+iş geçit_ekle(a, b, hücre, tartı)
+    s = 1
+    eğer b < a: s = -1
+    n = bölük_boyu(hücre)
+    u = 3
+    eğer (b - a) * s > 4: n = 1; u = 2; tartı = 0
+    döngü i = 1 .. (b - a) * s
+        döngü j = 0 .. n
+            nota_ekle(a + (i + derece(hücre{j})) * s, u, AKICI)
+            eğer tartı == 1 ve j == 0 veya tartı == 2 ve j == n - 1: (Ezgi_ucu - 12)[1] = 6
+            eğer j == 0: (Ezgi_ucu - 12)[2] |= VURGU
+
+iş nağme_oku(m)
+    taban = 0
+    yol = 0
+    ilk = 0
+    Ezgi_ucu = Ezgi
+    Geçkide = 0
+    döngü i = 0 .. bölük_boyu(m)
+        c = m{i}
+        son = Ezgi_ucu - 12
+        eğer c == 'D': taban = 0
+        yoksa eğer c == 'G': taban = Güçlü
+        yoksa eğer c == 'T': taban = Tiz
+        yoksa eğer c == 'Q': taban = derece(Asma{rastgele(uzunluk(Asma))})
+        yoksa eğer c == '.': son[1] += 4
+        yoksa eğer c == 39: son[1] = 2
+        yoksa eğer c == ':': son[1] = 16; son[2] |= KALIŞ
+        yoksa eğer c == '>': yol = 1
+        yoksa eğer c == '(': ilk = Ezgi_ucu
+        yoksa eğer c == ')': yol = 2
+        yoksa eğer c == '!': Geçkide ^= GEÇKİLİ
+        yoksa eğer c == '&'
+            döngü j = 0 .. bölük_boyu(Süs): nota_ekle(son[0] + derece(Süs{j}), 3, AKICI)
+        yoksa
+            d = taban + derece(c)
+            eğer yol == 1
+                h = Süs
+                eğer rastgele(4): h = nağme_seç(Hücreler, 14)
+                geçit_ekle(son[0], d, h, rastgele(3))
+            eğer yol == 2                            # motif, sonu hedefe varana dek kayar
+                n = Ezgi_ucu - ilk
+                s = 1
+                eğer d < ilk[0]: s = -1
+                döngü (d - (Ezgi_ucu - 12)[0]) * s > 0 ve Ezgi_ucu < Ezgi + NOTA - 120
+                    b = AKICI | VURGU
+                    döngü j = 0 .. n adım 12: nota_ekle((Ezgi_ucu - n)[0] + s, 3, b); b = AKICI
+            yol = 0
+            nota_ekle(d, 4, 0)
+
+# ---------------------------------------------------------------- icra: notalardan olaylara
+
+# Bir olay dört sözcüktür: ne, perde, şiddet, süre (öbek).
+iş olay_ekle(ne, ince, şiddet, süre)
+    o = Olay_ucu
+    eğer o < Olaylar + OLAY
+        o[0] = ne
+        o[1] = ince
+        o[2] = şiddet
+        o[3] = süre
+        Olay_ucu = o + 16
+
+# Kalış: bir seste oyalanma. Art arda iki kalış aynı biçimde çalınmaz.
+iş kalış_ekle(ince, süre, ş, oynak, komşu)
+    r = rastgele(5)
+    eğer r == Tavır: r = (r + 1) % 5
+    Tavır = r
+    a = Birim
+    eğer r == 0                                      # bir vuruş, uzun çınlama
+        olay_ekle(ÇEK, ince, ş, a)
+        olay_ekle(DEM, 0, ş >> 1, a)
+        olay_ekle(TİTRE, 0, oynak, a * 2)
+        olay_ekle(DEM, 1, ş >> 1, 0)
+        olay_ekle(TİTRE, 0, oynak * 3 >> 1, arada(süre - a * 4, a, 620))
+        dön
+    eğer r == 1                                      # hızlanıp yavaşlayan mızrap
+        olay_ekle(DEM, 0, ş >> 1, 0)
+        a = a * 7 >> 3
+        kalan = süre
+        döngü kalan > a * 2
+            olay_ekle(ÇEK, ince, ş + rastgele(16), a)
+            kalan -= a
+            eğer kalan * 5 > süre * 2: a = arada(a * 7 >> 3, 54, 360) yoksa: a = a * 9 >> 3
+            ş = arada(ş - 4, 70, 239)
+    yoksa eğer r == 2                                # ses, dem, ses, dem
+        j = 0
+        döngü süre > 0
+            eğer j & 1: olay_ekle(DEM, j >> 1, ş * 5 >> 3, a) yoksa: olay_ekle(ÇEK, ince, ş, a)
+            süre -= a
+            a += a >> 4
+            ş -= 5
+            j = j + 1 & 3
+    yoksa eğer r == 3                                # düz vuruşlar, sonra çınlama
+        olay_ekle(DEM, 0, ş >> 1, 0)
+        döngü j = 3 + rastgele(3) .. 0 adım -1: olay_ekle(ÇEK, ince, ş - (j & 1) * 24, a); ş -= 6
+    yoksa                                            # komşusuyla dalgalanma
+        olay_ekle(ÇEK, ince, ş, a)
+        döngü j = 2 + rastgele(2) .. 0 adım -1
+            olay_ekle(BAĞ, komşu, 120, a >> 1)
+            olay_ekle(BAĞ, ince, 120, a >> 1)
+        olay_ekle(DEM, 0, ş >> 1, 0)
+        ş -= 20
+    olay_ekle(ÇEK, ince, ş, a)
+    olay_ekle(TİTRE, 0, oynak, a * 3)
+
+# n notasının çevresinde d derecesi. Oynak perdeler çıkarken tizleşir, inerken pesleşir.
+iş perdesi(n, d, yön)
+    p = İnen
+    eğer n[2] & GEÇKİLİ: p = Geçki yoksa eğer yön > 0: p = Çıkan
+    dön p[4 + arada(d, -4, 11)]
+
+# Ezgi .. son arasını çalınacak olaylara çevirir. Cümle ağır girer, akar, sona doğru yayılır.
+iş icra_et(son, hız, güç)
+    önce = Ezgi[0]
+    döngü n = Ezgi .. son adım 12
+        d = n[0]
+        u = n[1]
+        b = n[2]
+        s = n + 12                                   # ezgi nereye gidiyor?
+        döngü s < Ezgi_ucu ve s[0] == d: s += 12
+        yön = -1
+        eğer s < Ezgi_ucu: yön = s[0] - d
+        ince = perdesi(n, d, yön)
+        üst = perdesi(n, d + 1, -1)
+        k = (n - Ezgi) * 9 / (son - Ezgi) - 4
+        süre = (u * Birim * (216 + k * k * 7) >> 10) * hız >> 8
+        eğer b & AKICI: süre = süre * 7 >> 3
+        ş = güç + d * 3 + rastgele(20)
+        eğer b & VURGU veya u > 4: ş += 20 yoksa eğer n - Ezgi & 4: ş -= 14
+        ş = arada(ş, 60, 245)
+        duru = d == 0 veya d == Güçlü veya d == Tiz          # yapının direkleri dümdüz durur
+        oynak = 40
+        eğer değil duru: oynak = 110 + rastgele(90)
+        eğer u > 4 ve değil rastgele(3): olay_ekle(DEM, rastgele(2), ş * 5 >> 3, 0)
+        eğer b & KALIŞ veya n == son - 12: kalış_ekle(ince, süre, ş, oynak, üst); geç
+        kıvrım = 0                                   # ötekiler bükülür, en çok da dönülen perde
+        eğer değil duru ve süre > 54
+            k = 450
+            eğer yön > 0: k = 200 yoksa eğer önce < d: k = 800
+            kıvrım = -((k + rastgele(k)) * Kıvrak >> 8) << 8
+        r = rastgele(7)
+        eğer r == 0 ve (u > 4 veya süre > 80 ve önce > d)
+            olay_ekle(ÇEK, üst, ş, 23)               # çarpma: üst komşudan bağla
+            olay_ekle(BAĞ, ince, 90, süre - 23)
+        yoksa eğer u < 5: olay_ekle(ÇEK, ince, ş | kıvrım, süre)
+        yoksa eğer r == 1 ve önce < d                # alttan kaydır
+            olay_ekle(ÇEK, perdesi(n, d - 1, 1) + ince >> 1, ş, 11)
+            olay_ekle(BAĞ, ince, 18, süre - 11)
+        yoksa                                        # uzun ses: bir daha vur, deme vur ya da titret
+            süre >>= 1
+            olay_ekle(ÇEK, ince, ş | kıvrım, süre)
+            eğer r < 4: olay_ekle(ÇEK, ince, ş - 25 | kıvrım, süre)
+            yoksa eğer r == 4: olay_ekle(DEM, rastgele(2), ş * 3 >> 2, süre)
+            yoksa: olay_ekle(TİTRE, 0, oynak >> 1, süre)
+        eğer yön: önce = d
+
+# ---------------------------------------------------------------- taksim
+
+# Planın sıradaki nağmesini kurar.
+iş cümle_kur()
+    c = Plan{0}
+    Bölüm = c
+    Olay_yeri = Olaylar
+    Olay_ucu = Olaylar
+    eğer değil c: Taksim = 0; dön
+    soluk = Plan{1} <= ' '
+    Plan += 1 + (Plan{1} == ' ')
+    m = 0
+    hız = 262
+    güç = 140
+    eğer c == 'a'
+        döngü k = 0 .. 3: olay_ekle(DEM, k, 100 + k * 15, 370 - k * 50)
+        m = nağme_seç(Makam[6], 0)
+        hız = 290
+    yoksa eğer c == 'c': m = nağme_seç(Makam[7], 1)
+    yoksa eğer c == 'm': m = nağme_seç(Makam[8], 2)
+    yoksa eğer c == 'r': m = nağme_seç(Makam[9], 3); hız = 300
+    yoksa
+        k = 0
+        döngü "ZQGMNY"{k} != c: k += 1
+        m = nağme_seç(Nağmeler[k], 4 + k)
+    eğer c == 'm' veya c == 'M' veya c == 'N': hız = 236; güç = 175      # meyan coşar
+    nağme_oku(m)
+    son = Ezgi_ucu
+    n = (son - Ezgi) / 12
+    eğer değil soluk: (son - 12)[1] = 8              # sonraki nağmeye bağlanacak
+    eğer c != 'r' ve n > 9 ve rastgele(5) < 2        # yarıda dur, baştan al
+        k = Ezgi + (n >> 1) * 12
+        döngü i = Ezgi + (n >> 2) * 12 .. Ezgi + (n * 3 >> 2) * 12 adım 12
+            eğer i[1] > k[1]: k = i
+        icra_et(k + 12, hız, güç - 15)
+        olay_ekle(DEM, 1, 80, 50 + rastgele(140))
+    icra_et(son, hız, güç)
+    eğer değil soluk: dön
+    r = rastgele(4)                                  # demleri tara, soluk al
+    n = 160 + rastgele(340)
+    eğer c == 'r': olay_ekle(TİTRE, 0, 20, 270); r = 0; n = 3100
+    eğer r < 3: olay_ekle(DEM, 0, 100, r * 54 + 23)
+    eğer r < 2: olay_ekle(DEM, 1, 90, r * 54 + 23)
+    eğer r != 1: olay_ekle(DEM, 2, 85, 0)
+    olay_ekle(TİTRE, 0, 0, n)
+
+# Sıradaki olayı yapar.
+iş olay_yap()
+    eğer Olay_yeri == Olay_ucu: cümle_kur()
+    eğer değil Taksim: dön
+    o = Olay_yeri
+    ne = o[0]
+    ince = o[1]
+    ş = o[2]
+    Olay_yeri = o + 16
+    Bekleme += (o[3] + (o[3] * (rastgele(41) - 20) >> 8)) * 2      # insan eli
+    eğer ne == ÇEK: ezgi_çek(ince, ş & 255, ş >> 8)
+    yoksa eğer ne == BAĞ: tel_kaydır(0, ince, ş); tel_kaydır(1, ince, ş)
+    yoksa eğer ne == DEM: tel_çek(2 + ince, (Teller + (2 + ince) * TEL_BOYU)[T_HEDEF], ş, 0, 0)
+    yoksa: Teller[T_OYNAK] = ş; (Teller + TEL_BOYU)[T_OYNAK] = ş
+
+# "2-1" gibi üçlüleri diziye işler: derece, işaret, yarım koma
+iş perdeleri_değiştir(dizi, m)
+    döngü m{0}
+        f = m{2} - '0' << 7
+        eğer m{1} == '-': f = -f
+        dizi[4 + derece(m{0})] += f
+        m += 3
+
+# Diziler durağın dört perde altından başlar.
+iş makam_kur(m)
+    Makam = m
+    y = m[1]
+    Güçlü = y{1} - '0'
+    Tiz = y{2} - '0'
+    Plan = Planlar[(y{4} - '0') * 2 + rastgele(2)]
+    Asma = y + 5
+    k = RAST + y{0} - '0'
+    döngü i = 0 .. 4: k -= m[2]{i} - '0'
+    döngü i = 0 .. 16
+        Çıkan[i] = k << 8
+        k += m[2]{i} - '0'
+    kopyala(İnen, Çıkan, 64)
+    perdeleri_değiştir(Çıkan, m[3])
+    perdeleri_değiştir(İnen, m[4])
+    kopyala(Geçki, İnen, 64)
+    perdeleri_değiştir(Geçki, m[5])
+
+iş saz_kur(makam, tohum, çalgı)
+    eğer çalgı
+        tekne_kur(Gövdeler[1], 14, 37)
+        Kayıp = 900; Hava = 4; Boğuk = 10000
+        Dar = 0; Oran = 22; Uç = 30000; Gür = 380; Kalın = 0; Kıvrak = 256
+    yoksa
+        tekne_kur(Gövdeler[0], 16, 15)
+        Kayıp = 229; Hava = 2; Boğuk = 5657
+        Dar = 17; Oran = 11; Uç = 9000; Gür = 40; Kalın = 1; Kıvrak = 120
+    Tohum = tohum * 7919 + 1206 | 1
+    döngü i = 0 .. 9: rastgele(2)
+    doldur(Çalınan, 0, 64)
+    makam_kur(Makamlar + makam * ALAN * 4)
+    Süs = nağme_seç(Süsler, 15)
+    Birim = 82 + rastgele(22)
+    durak = Çıkan[4]
+    doldur(Teller, 0, TEL * TEL_BOYU)
+    döngü t = 0 .. TEL                               # 0 1 ezginin çift teli, 2 3 4 dem
+        s = Teller + t * TEL_BOYU
+        s[T_VUR] = TEKNE
+        eğer t < 2: s[T_AYRI] = 6 - t * 12           # çift tel azıcık ayrık: ses canlı durur
+        yoksa: s[T_ETKİ] = 160                       # demler ezgiyle birlikte titreşir
+        ince = durak
+        eğer t == 2: ince -= 53 << 8
+        eğer t == 3: ince += Makam[1]{3} - 101 << 8
+        s[T_PERDE] = ince
+        s[T_HEDEF] = ince
+    doldur(Yankı, 0, YANKI + 100)
+    Kayma = 0; Loş = 0; Önceki = 0
+    Olay_yeri = Olaylar; Olay_ucu = Olaylar
+    Taksim = 1; Tavır = 0; Bekleme = 53; Okunan = ÖBEK
+
+# t'den başlayarak n örnek yazar.
+iş saz_doldur(t, n)
+    döngü i = 0 .. n
+        eğer Okunan == ÖBEK
+            Bekleme -= 1
+            döngü Taksim ve Bekleme <= 0: olay_yap()
+            doldur(Karışım, 0, ÖBEK * 4)
+            döngü s = Teller .. Teller + TEL * TEL_BOYU adım TEL_BOYU: teli_yürüt(s)
+            yankıla()
+            Okunan = 0
+        t[i] = Öbek[Okunan]
+        Okunan += 1
+    dön Taksim
+
+# En yakın perdenin adı
+iş perde_adı(ince)
+    p = Perdeler
+    döngü (p[0] + p[2]) * 128 < ince - (RAST << 8): p += 8
+    dön p[1]

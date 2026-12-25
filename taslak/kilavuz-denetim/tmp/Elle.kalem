@@ -1,0 +1,6 @@
+# Elle
+kare_al = Kod
+adres = Kod * 4
+adres[0] = 5
+adres[1] = 29
+yaz "12 kere 12, {kare_al(12)} eder."

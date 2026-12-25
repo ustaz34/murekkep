@@ -1,0 +1,65 @@
+# Çekirdek: bellek, küçük işler, metinler.
+#
+# Bellek düzeni
+#   0x000000  ilk komut, kesme adresi, genel değişkenler
+#   0x004000  derlenmiş kod                    (0x038000: tohumdaki derleyici)
+#   0x040000  metinler ve sabit diziler        (0x078000: tohumdakilerinki)
+#   0x080000  derleyicinin simgeleri
+#   0x0C0000  ekran, ardından onun bir kopyalık yeri (ARKA) ve küçük tamponlar
+#   0x100000  yer() ile dağıtılan bellek
+#   0x400000  dolap: kâğıttan gelen dosyalar, ardından okurunkiler
+#   0x7E0000  kâğıttan okunan veri, olduğu gibi (matbaa bunu yeniden basar)
+
+sabit EKRAN = 0x0C0000, ARKA = 0x0C6000, TAMPONLAR = 0x0CC000
+sabit EN = 360, BOY = 512, ENİNE = 48, EKRAN_BOYU = 24576
+sabit YER_BAŞI = 0x100000, YER_SONU = 0x400000, DOLAP = 0x400000, ÖZ = 0x7E0000
+
+Boş = YER_BAŞI
+
+# ---------------------------------------------------------------- bellek
+
+# Sıfırlanmış yeni bir yer verir. Bir uygulama bitince aldığı bütün yerler geri alınır.
+iş yer(boy)
+    a = Boş
+    Boş += (boy + 3) & -4
+    eğer Boş > YER_SONU: Boş = a; aygıt(0)
+    doldur(a, 0, boy)
+    dön a
+
+# ---------------------------------------------------------------- sayılar
+
+iş küçüğü(a, b): eğer a < b: dön a yoksa: dön b
+iş büyüğü(a, b): eğer a > b: dön a yoksa: dön b
+iş arada(x, alt, üst): eğer x < alt: dön alt yoksa eğer x > üst: dön üst yoksa: dön x
+iş mutlak(x): eğer x < 0: dön -x yoksa: dön x
+
+# ---------------------------------------------------------------- metinler
+
+iş uzunluk(m)
+    n = 0
+    döngü m{n}: n += 1
+    dön n
+
+iş aynı(a, b)
+    i = 0
+    döngü a{i} == b{i}
+        eğer değil a{i}: dön 1
+        i += 1
+    dön 0
+
+# m metnini hedefe kopyalar, hedefteki sonunu döndürür.
+iş metin_kopyala(hedef, m)
+    n = uzunluk(m)
+    kopyala(hedef, m, n + 1)
+    dön hedef + n
+
+# Metindeki sayıyı okur.
+iş sayıya(m)
+    n = 0
+    e = m{0} == '-'
+    m += e
+    döngü m{0} >= '0' ve m{0} <= '9'
+        n = n * 10 + m{0} - '0'
+        m += 1
+    eğer e: dön -n
+    dön n

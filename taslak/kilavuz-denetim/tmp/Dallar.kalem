@@ -1,0 +1,9 @@
+# Dallar
+iş dal(x, y, boy, a)
+    eğer boy < 4: dön
+    u = x + boy *. kos(a)
+    v = y - boy *. sin(a)
+    çizgi(x, y, u, v)
+    dal(u, v, boy * 3 / 4, a - 220)
+    dal(u, v, boy * 3 / 4, a + 220)
+dal(180, 480, 96, 1024)

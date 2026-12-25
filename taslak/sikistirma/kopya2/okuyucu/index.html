@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--{baş}-->
+<style>
+/*{hurufat}*/
+/*{stil}*/
+</style>
+</head>
+<body>
+
+<!-- Kapak: kâğıdın ne olduğunu söyler, iki kapı açar. -->
+<main id="kapak">
+  <header>
+    <span class="ad" lang="tr">mürekkep</span>
+    <button type="button" class="bağ" data-iş="dil" data-söz="öteki.dil"></button>
+  </header>
+
+  <section class="giriş">
+    <h1><span class="saklı" data-söz="kapak.başlık"></span><canvas aria-hidden="true"></canvas></h1>
+    <p class="alt" data-söz="kapak.alt"></p>
+    <div class="kapılar">
+      <button type="button" class="düğme dolu" data-iş="oku" data-söz="kapak.oku"></button>
+      <button type="button" class="düğme" data-iş="dene" data-söz="kapak.dene"></button>
+    </div>
+    <p class="yollar">
+      <button type="button" class="bağ" data-iş="sürdür" data-söz="kapak.sürdür" hidden></button>
+      <button type="button" class="bağ" data-iş="sonuncu" data-söz="kapak.sonuncu" hidden></button>
+      <a class="bağ" href="{pdf}" type="application/pdf" data-söz="kapak.yazdır"></a>
+      <a class="bağ" href="{depo}" rel="noopener" data-söz="kapak.kaynak"></a>
+    </p>
+  </section>
+
+  <figure class="a4" role="img" data-etiket="kapak.kâğıt">
+    <canvas class="baskı"></canvas>
+    <canvas class="büyüteç" aria-hidden="true"></canvas>
+  </figure>
+  <p class="uzak"><span data-söz="kapak.uzaktan"></span> <span class="yakından"></span> <span data-söz="kapak.içeriden"></span></p>
+
+  <div class="sütunlar">
+    <section>
+      <h2 data-söz="içindekiler.başlık"></h2>
+      <dl class="içindekiler" data-liste="içindekiler"></dl>
+    </section>
+    <section>
+      <h2 data-söz="nasıl.başlık"></h2>
+      <ol class="nasıl" data-liste="nasıl"></ol>
+    </section>
+    <section>
+      <h2 data-söz="dipnot.başlık"></h2>
+      <ol class="dipnot" data-liste="dipnot"></ol>
+    </section>
+  </div>
+  <footer>
+    <p class="sözlük"><b lang="tr" data-söz="sözlük.ad"></b> <span data-liste="sözlük"></span></p>
+  </footer>
+  <noscript><p>Bilgisayar bu sayfanın içinde çalışır; bunun için tarayıcıda JavaScript açık olmalı.</p></noscript>
+</main>
+
+<!-- Okuma: kâğıt kameraya ya da fotoğrafa bakılarak okunur. -->
+<section id="okuma" data-etiket="okuma.başlık" hidden>
+  <div class="vizör">
+    <video playsinline muted></video>
+    <canvas class="foto" hidden></canvas>
+    <div class="yapraklar" aria-hidden="true"></div>
+    <canvas class="çizgiler" aria-hidden="true"></canvas>
+  </div>
+  <div class="tezgâh">
+    <canvas class="özet" role="img"></canvas>
+    <p class="söz" role="status" aria-live="polite"></p>
+    <div class="işler">
+      <button type="button" class="düğme" data-iş="vazgeç" data-söz="okuma.vazgeç"></button>
+      <label class="düğme" tabindex="-1"><span data-söz="okuma.seç"></span><input type="file" accept="image/*,.heic,.heif" multiple></label>
+      <button type="button" class="düğme" data-iş="ışık" data-söz="okuma.ışık" aria-pressed="false" hidden></button>
+      <button type="button" class="düğme dolu" data-iş="kamera" data-söz="okuma.kameraAç" hidden></button>
+      <button type="button" class="düğme dolu" data-iş="çek" data-söz="okuma.çek" hidden></button>
+      <input type="file" class="telefon" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" hidden>
+    </div>
+  </div>
+</section>
+
+<!-- Makine -->
+<section id="makine" data-etiket="makine.ad" hidden>
+  <div class="kâğıt"><canvas role="img" data-etiket="makine.ekran"></canvas></div>
+  <nav class="araçlar">
+    <button type="button" class="bağ" data-araç="dur" data-söz="makine.dur"></button>
+    <button type="button" class="bağ" data-araç="klavye" data-söz="makine.klavye"></button>
+    <button type="button" class="bağ" data-araç="ses" data-söz="makine.ses"></button>
+    <button type="button" class="bağ" data-araç="eğim" data-söz="makine.eğim"></button>
+    <button type="button" class="bağ" data-araç="tam" data-söz="makine.tam"></button>
+    <button type="button" class="bağ" data-araç="diğer" data-söz="makine.diğer" aria-haspopup="dialog"></button>
+  </nav>
+  <textarea data-etiket="makine.kutu" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+  <div class="klavye" inert></div>
+</section>
+
+<!-- Pusulalar: sayfanın önüne konan küçük kâğıtlar -->
+<dialog id="diğer" data-etiket="makine.diğer"><div class="yüz">
+  <div class="liste">
+    <button type="button" data-iş="yeniden"><b data-söz="diğer.yeniden"></b><i data-söz="diğer.yeniden.ne"></i></button>
+    <button type="button" data-iş="negatif" aria-pressed="false"><b data-söz="diğer.negatif"></b><i data-söz="diğer.negatif.ne"></i></button>
+    <button type="button" data-iş="indir"><b data-söz="diğer.indir"></b><i data-söz="diğer.indir.ne"></i></button>
+    <label><b data-söz="diğer.yükle"></b><i data-söz="diğer.yükle.ne"></i><input type="file"></label>
+    <button type="button" data-iş="boşalt"><b data-söz="diğer.boşalt"></b><i data-söz="diğer.boşalt.ne"></i></button>
+    <button type="button" data-iş="kapak"><b data-söz="diğer.kapak"></b><i data-söz="diğer.kapak.ne"></i></button>
+  </div>
+  <button type="button" class="düğme" data-iş="kapat" data-söz="diğer.kapat"></button>
+</div></dialog>
+
+<dialog id="durdu"><div class="yüz">
+  <h2 data-söz="durdu.başlık"></h2>
+  <p data-söz="durdu.anlat"></p>
+  <pre></pre>
+  <div class="işler">
+    <button type="button" class="düğme" data-iş="kapak" data-söz="diğer.kapak"></button>
+    <button type="button" class="düğme dolu" data-iş="yeniden" data-söz="diğer.yeniden"></button>
+  </div>
+</div></dialog>
+
+<dialog id="baskı"><div class="yüz">
+  <h2 data-söz="baskı.başlık"></h2>
+  <div class="yüzler"></div>
+  <p class="sayım"></p>
+  <p class="öğüt" data-söz="baskı.öğüt"></p>
+  <div class="işler">
+    <button type="button" class="düğme dolu" data-iş="yazdır" data-söz="baskı.yazdır"></button>
+    <button type="button" class="düğme" data-iş="indir" data-söz="baskı.indir"></button>
+    <button type="button" class="düğme" data-iş="paylaş" data-söz="baskı.paylaş" hidden></button>
+    <button type="button" class="düğme" data-iş="at" data-söz="baskı.at"></button>
+  </div>
+</div></dialog>
+
+<div id="bırak" aria-hidden="true" hidden><span data-söz="okuma.bırak"></span></div>
+
+<script type="text/plain" id="hoparlör-işçisi">/*{hoparlor-isci}*/</script>
+<script type="text/plain" id="okuma-işçisi">/*{oku-isci}*/</script>
+<script type="application/json" id="gömülü">/*{gömülü}*/</script>
+<script>
+/*{betik}*/
+</script>
+</body>
+</html>

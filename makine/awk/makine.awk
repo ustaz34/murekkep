@@ -232,8 +232,7 @@ function goster(   i, w, satir, p, degisti) {
 function ciz(   boy, v, v0, u, x, w, i, b, y1, y2, x1, x2, dolu, pay, sagda, asagi, sutun, harf, metin) {
   en = kat ? 360 : int(4 * dikey * 360 / 512)
   if (en > 2 * yatay) en = 2 * yatay
-  if (en > 360) en = 360
-  en -= en % 2
+  en = en > 360 ? 360 : en < 2 ? 2 : en - en % 2
   boy = int(512 * en / 360)
   tepe = (kat - 1) * 2 * dikey
   if (tepe > boy - 4 * dikey) tepe = boy - 4 * dikey
@@ -318,7 +317,7 @@ function seyret(ad,   i, p, n, komut, eski) {
   for (i = 0; i < 256; i++)                                   # kimi AWK harf sayar, kimi bayt
     Braille[i] = length("ç") == 1 ? sprintf("%c", 10240 + i) : sprintf("%c%c%c", 226, 160 + int(i / 64), 128 + i % 64)
   kur(ad)
-  canli = 1; dolap = ad ".dolap"; kat = 0
+  canli = 1; dolap = ad ".dolap"; kat = 0; en = 2
   komut = "test -r '" dolap "' && od -v -An -tu1 '" dolap "'"
   while ((komut | getline i) > 0) { n = split(i, p); for (i = 1; i <= n; i++) Sakli[saklanan++] = p[i] + 0 }
   close(komut)

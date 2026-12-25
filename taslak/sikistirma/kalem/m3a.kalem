@@ -1,0 +1,137 @@
+# Model: sıradaki harfi, öncekilere bakarak tahmin eder.
+sabit UZMAN = 12, KOVA = 0x60000, TABLO = 0x4F0000
+sabit SONRAKİ = -1, ÖZET = -2, YERİ = -3, GİRDİ = -4
+
+iş model(t, p, son, ham)
+    tablo = TABLO
+    kova = KOVA
+    doldur(tablo, 0, kova * 8)
+    doldur(t, 0, tablo)
+    n = 0x40000
+    k = t + n
+    l = k + n
+    n += l
+    uç = UZMAN * 2048
+    karma = 0x2F0B4C47
+    x = 0; u = 0; c = 0
+    döngü x < uç
+        # lojistik eğri ile tersi
+        a = u >> 8
+        k[x] = a; k[-x] = -a
+        a >>= 4
+        eğer değil l[a]: z = x * 150; l[a] = z; l[-a] = -z
+        u += 0x400000 - (u *. u >> 8) >> 10
+        # sayaçlar
+        a = x & 15; j = x >> 4; z = t + uç + x
+        z{0} = (j + (j < 15)) * 16 + (a + 1 >> 1)
+        z{uç} = (j + 1 >> 1) * 16 + a + (a < 15)
+        # uzmanlar
+        z = n + x * 4
+        z[0] = 0x1C0002
+        eğer değil (x & 2047): z[SONRAKİ] = c; c = z
+        x += 1
+    ilk = c
+    satır = p; önceki = p; eş = 0; h5 = 0; iz = l
+    döngü p < son
+        # her uzmanın baktığı yerin özeti
+        b = "ab abc abcd abcdef w vw kw sk dx skx gkl bcm "
+        x = t
+        eğer ham
+            b = "ab abc abcd abcdef w vw kw sk dx skx gkl bcm "
+            x += (p & 3) * 4
+            t['D'] = (p & 3) + x[96] * 8
+        c = ilk
+        döngü c
+            h = c - x
+            döngü b{0} > ' '
+                h = (h + x[b{0}]) * karma
+                b += 1
+            b += 1
+            c[ÖZET] = h ^ h >>> 15
+            c = c[SONRAKİ]
+        d = ham
+        r = (d & 2) + 1
+        döngü r
+            # uzmanların kovaları
+            x = d * karma
+            w2 = t['K']
+            bayt = 255
+            c = ilk
+            döngü c
+                h = c[ÖZET] + x
+                a = tablo + (h >>> 8) % kova * 8
+                w2 += 4
+                eğer (a[0] ^ h) & bayt
+                    o = a ^ 8
+                    eğer (o[0] ^ h) & bayt
+                        j = a{1}; z = o{1}
+                        eğer (z & 15) + (z >> 4) < (j & 15) + (j >> 4): a = o
+                        a[0] = h & bayt; a[1] = 0
+                        w2 -= 4
+                    yoksa: a = o
+                c[YERİ] = a
+                c = c[SONRAKİ]
+            w3 = (t['D'] & 511) + 496
+            w1 = ((d & 15) * 8 + (t['D'] & 7)) * 8 + 1008
+            g = 1
+            döngü g < 8
+                # tahmin
+                w = w1 + g
+                x = 0
+                c = ilk
+                döngü c
+                    a = c[YERİ]
+                    a = l[c[a{g}] >> 20]
+                    c[GİRDİ] = a
+                    x += a *. (c[w] + c[w2] + c[w3])
+                    c = c[SONRAKİ]
+                a = k[x >> 16]
+                bit = bit_al(a + 0x7fff)
+                # ders
+                h = (bit << 16) - 0x7fff
+                a = h - a
+                eğer a *. a
+                    h <<= 6
+                    s = t + (bit + 1) * uç
+                    sınır = 1023
+                    c = ilk
+                    döngü c
+                        x = c[GİRDİ] *. a
+                        c[w] += x
+                        c[w2] += x
+                        c[w3] += x
+                        o = c[YERİ]
+                        j = o{g}
+                        o{g} = s{j}
+                        x = c[j]
+                        z = x & sınır
+                        c[j] = x + ((h - (x >> 10)) / z << 10) + (z < sınır)
+                        c = c[SONRAKİ]
+                g = g * 2 + bit
+            d = d * 8 + g - 8
+            r -= 1
+            eğer d < 8: r = -10924 >> d * 2 & 3
+        # harfin kendisi
+        s = 7
+        eğer d < 56: s = d >> 3; d = "abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh"{d}
+        p{0} = d
+iş bit_al(olasılık)
+    a = Aralık; k = Kod
+    döngü değil (a >> 16)
+        a <<= 8
+        x = Akış
+        k = k << 8 | x{0}
+        Akış = x + 1
+        eğer değil (x & 1023): aygıt(1, 0x400000)
+    olasılık = a *. olasılık
+    b = k < olasılık
+    eğer b: a = olasılık yoksa: k -= olasılık; a -= olasılık
+    Aralık = a; Kod = k
+    dön b
+b = 12
+kopyala(0x7F0000, 0, b[0])
+t = 0x100000
+model(t, 0x400000, b[2], 0)
+model(t, 0x38000, b[3], 7)
+kopyala(0x78000, b[1], 0x2000)
+(-0x2000)()

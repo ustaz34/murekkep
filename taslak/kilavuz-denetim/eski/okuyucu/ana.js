@@ -1,0 +1,269 @@
+// Sayfanın başlangıcı: kapak, okuma ve makine arasındaki yollar.
+import { sayfayıÇevir, sözcük } from './diller.js';
+import { ölçüleriKur } from './olcu.js';
+import { dikdörtgen } from './izdusum.js';
+import { KÂĞIT_ENİ, KÂĞIT_BOYU, haritaBoyu, yaprakYeri } from './kagit.js';
+import { İşçi } from './isci.js';
+import { Kapak } from './kapak.js';
+import { Okuma } from './okuma.js';
+import { MakineSayfası } from './makine-sayfasi.js';
+import { Matbaa } from './matbaa.js';
+import { geçiş, gözeNoktaları, yaprakKöşeleri } from './gecis.js';
+import { Dolap, yaz, oku } from './saklama.js';
+import { Ses } from './ses.js';
+
+const bul = (s) => document.querySelector(s);
+const baytlar = (b64) => Uint8Array.from(atob(b64), (h) => h.charCodeAt(0));
+const açılmış = async (b) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+
+// ---------------------------------------------------------------- sayfaya gömülü olanlar
+
+const gömülü = JSON.parse(bul('#gömülü').textContent);
+let görüntü = null;
+// Kâğıttaki bilgisayar. Yalnız geliştirirken: büyük, ham görüntüler sıkıştırılıp gömülür.
+const gömülüGörüntü = () => görüntü ??= (async () => { const b = baytlar(gömülü.görüntü); return gömülü.sıkı ? açılmış(b) : b; })();
+
+// Matbaanın kâğıda yazdığı üst yazının damlaları (okuyucu/araclar/bas.mjs)
+async function üstlüğüAç(metin) {
+  const d = [];
+  let v = 0, kay = 0;
+  for (const x of await açılmış(baytlar(metin))) {
+    v |= (x & 127) << kay;
+    kay += 7;
+    if (x < 128) { d.push((v & 1 ? -(v + 1) / 2 : v / 2) + (d.length > 2 ? d[d.length - 3] : 0)); v = kay = 0; }
+  }
+  return Int32Array.from(d);
+}
+
+// ---------------------------------------------------------------- sayfanın parçaları
+
+const dolap = new Dolap(), ses = new Ses(bul('#hoparlör-işçisi').textContent);
+const okumaMetni = bul('#okuma-işçisi').textContent;
+let kapak = null, sonGörüntü = null, açılıyor = false;
+
+const okuma = new Okuma(bul('#okuma'), okumaMetni, gömülü.biçim);
+const matbaa = new Matbaa(bul('#baskı'), { kapanınca: () => makine.odaklan() });
+const makine = new MakineSayfası(bul('#makine'), {
+  wasm: baytlar(gömülü.wasm), ses, dolap,
+  damla: (x, y, çap) => matbaa.damla(x, y, çap),
+  tara: yaprakTara,
+  durunca,
+  diğer: () => bul('#diğer').showModal(),
+});
+
+// Her ekranın tarayıcı geçmişinde bir yeri vardır: telefonun geri tuşu kapağa döner.
+const git = (yer) => { if (history.state?.yer !== yer) history.pushState({ yer }, ''); };
+addEventListener('popstate', () => {
+  if (okuma.açık) { okuma.vazgeç(); return; }
+  if (!history.state?.yer) kapağaDön();
+});
+
+// ---------------------------------------------------------------- açılış
+
+// Bilgisayarı perde arkasında açar, kâğıdın noktalarından ekranını yapar. sahne(): geçişte uçacak
+// levhalar ve noktalar (gecis.js)
+async function bilgisayarıAç(veri, sahne) {
+  sonGörüntü = veri;
+  git('makine');
+  const kap = bul('#makine');
+  kap.classList.add('geliyor');
+  makine.göster();
+  const hazır = (async () => {
+    await dolap.aç();
+    await makine.bilgisayar.kur(veri);
+    return makine.bilgisayar.ilkResim();
+  })();
+  const başlarken = () => { kapak.kap.classList.add('soluyor'); requestAnimationFrame(() => kap.classList.remove('geliyor')); if (okuma.açık) okuma.kapat(); };
+  try {
+    await geçiş({ ...await sahne(), hazır, yer: makine.y, başlarken });
+  } catch (e) {
+    // Geçiş bir süstür: aksarsa bilgisayar yine açılır.
+    console.error(e);
+    başlarken();
+    await hazır;
+  }
+  kapak.gizle();
+  makine.bilgisayar.başlat();
+}
+
+// Kapaktaki kâğıttan açılış. al(): bilgisayarın baytları
+async function kapaktanAç(al) {
+  if (açılıyor || makine.açık) return;
+  açılıyor = true;
+  ses.başlat();                             // tarayıcı sesi ancak dokunuşun içinde açar
+  try {
+    const { biçim, üstlük } = gömülü, veri = await al();
+    if (!veri) return;
+    const köşe = (x, y, en, boy) => dikdörtgen(en, boy).map(([a, b]) => ({ x: x + a, y: y + b }));
+    await bilgisayarıAç(veri, async () => {
+      const tuval = await kapak.levha(), k = kapak.a4.getBoundingClientRect();
+      return {
+        levhalar: [{ tuval, nereden: köşe(k.left, k.top, k.width, k.height), nereye: köşe(0, 0, 1, 1) }],
+        noktalar: () => {
+          const { en, boy } = haritaBoyu(biçim), { çap } = kapak.kâğıt, n = gözeNoktaları(biçim, 0, 0, en, boy, (x, y) => çap[y * en + x] / biçim.göze);
+          for (let i = 0; i < üstlük.length; i += 3) n.push(üstlük[i] / KÂĞIT_ENİ, üstlük[i + 1] / KÂĞIT_BOYU, üstlük[i + 2] / KÂĞIT_ENİ);
+          return n;
+        },
+      };
+    });
+  } finally { açılıyor = false; }
+}
+
+// Fotoğraftan açılış
+async function kâğıdıOku(dosyalar) {
+  if (okuma.açık) return;
+  ses.başlat();
+  git('okuma');
+  const sonuç = await okuma.oku({ dosyalar });
+  if (!sonuç) { okuma.kapat(); if (history.state?.yer === 'okuma') history.back(); return; }
+  yaz('bilgisayar', sonuç.veri);
+  kapak.sonuncu.hidden = false;
+  history.replaceState({ yer: 'makine' }, '');
+  const { levhalar } = sonuç, { m, n } = levhalar[0], { ara, göze } = gömülü.biçim, S = 28 * m + 5, T = 28 * n + 5;
+  // Yaprakların kâğıttaki yeri; başka boydaki yapraklar kâğıdın ortasına dizilir.
+  const biçim = m === gömülü.biçim.m && n === gömülü.biçim.n ? gömülü.biçim
+    : { m, n, ara, göze, sol: (KÂĞIT_ENİ - (2 * S + ara) * göze) / 2, üst: (KÂĞIT_BOYU - (2 * T + ara) * göze) / 2 };
+  await bilgisayarıAç(sonuç.veri, () => ({
+    levhalar: levhalar.map((l) => ({ tuval: l.tuval, nereden: l.nereden, nereye: yaprakKöşeleri(biçim, l.no) })),
+    noktalar: () => {
+      const hepsi = [];
+      for (const { no, S, T, gözeler, küçük } of levhalar) {
+        const [x0, y0] = yaprakYeri(biçim, no), koyu = (x, y) => (küçük?.koyu[Math.min(küçük.boy - 1, y / 3 | 0) * küçük.en + Math.min(küçük.en - 1, x / 3 | 0)] ?? 128) / 255;
+        for (const v of gözeNoktaları(biçim, x0, y0, S, T, (x, y) => gözeler[y * S + x] === 2 && 0.65 + 0.6 * koyu(x, y))) hepsi.push(v);
+      }
+      return hepsi;
+    },
+  }));
+}
+
+// TARA aygıtı: makine ek bir yaprak istedi. Okunan veri döner; vazgeçilirse null.
+async function yaprakTara() {
+  git('okuma');
+  makine.kap.inert = true;
+  const sonuç = await okuma.oku({ tür: 1 });
+  okuma.kapat();
+  makine.kap.inert = false;
+  if (history.state?.yer === 'okuma') history.back();
+  makine.odaklan();
+  return sonuç?.veri ?? null;
+}
+
+function kapağaDön() {
+  if (kapak.açık && !makine.açık) return;
+  for (const p of document.querySelectorAll('dialog[open]')) p.close();
+  makine.klavyeyi(false);
+  makine.gizle();
+  bul('[data-iş="sürdür"]').hidden = false;
+  kapak.göster(false);
+}
+
+function sürdür() {
+  git('makine');
+  kapak.gizle();
+  makine.göster();
+  makine.bilgisayar.başlat();
+}
+
+async function yenidenAç() {
+  makine.bilgisayar.duraklat();
+  await dolap.aç();
+  await makine.bilgisayar.kur(sonGörüntü);
+  makine.bilgisayar.başlat();
+  makine.odaklan();
+}
+
+// ---------------------------------------------------------------- pusulalar
+
+function durunca(günlük) {
+  bul('#durdu pre').textContent = günlük.trim().split('\n').slice(-8).join('\n');
+  bul('#durdu').showModal();
+}
+
+function pusulalarıKur() {
+  const iş = (yer, ad, yap) => bul(`${yer} [data-iş="${ad}"]`).addEventListener('click', yap);
+  const kapat = () => { for (const p of document.querySelectorAll('dialog[open]')) p.close(); };
+  for (const p of document.querySelectorAll('dialog')) {
+    if (p.id === 'diğer') p.addEventListener('click', (e) => { if (e.target === p) p.close(); });
+    p.addEventListener('close', () => makine.odaklan());
+  }
+  for (const yer of ['#diğer', '#durdu']) {
+    iş(yer, 'yeniden', () => { kapat(); yenidenAç(); });
+    iş(yer, 'kapak', () => { kapat(); history.back(); });
+  }
+  iş('#diğer', 'kapat', kapat);
+  const negatif = bul('[data-iş="negatif"]');
+  negatif.setAttribute('aria-pressed', makine.negatifMi);
+  negatif.addEventListener('click', () => { makine.negatif(!makine.negatifMi); negatif.setAttribute('aria-pressed', makine.negatifMi); ölçüleriKur(); });
+  iş('#diğer', 'indir', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([dolap.getir() ?? new Uint8Array()]));
+    a.download = 'murekkep-dolabi.bin';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    kapat();
+  });
+  bul('#diğer input').addEventListener('change', async (e) => {
+    const d = e.target.files[0];
+    if (d) { dolap.sakla(new Uint8Array(await d.arrayBuffer())); kapat(); yenidenAç(); }
+    e.target.value = '';
+  });
+  // Silmek için iki kez dokunmak gerekir.
+  const boşalt = bul('[data-iş="boşalt"]'), açıklama = boşalt.querySelector('i');
+  let eminMi = false;
+  const vazgeç = () => { eminMi = false; açıklama.textContent = sözcük('diğer.boşalt.ne'); };
+  bul('#diğer').addEventListener('close', vazgeç);
+  boşalt.addEventListener('click', async () => {
+    if (!eminMi) { eminMi = true; açıklama.textContent = sözcük('diğer.boşaltSor'); setTimeout(vazgeç, 5000); return; }
+    await dolap.boşalt();
+    kapat();
+    yenidenAç();
+  });
+}
+
+// Sayfanın neresine olursa olsun bırakılan ya da yapıştırılan fotoğraflar okunur.
+function dosyalarıDinle() {
+  const perde = bul('#bırak'), resimler = (l) => [...l ?? []].filter((d) => !d.type || d.type.startsWith('image/'));
+  const al = (l) => {
+    const d = resimler(l);
+    if (!d.length) return;
+    if (okuma.açık) okuma.dosyalar(d); else if (!makine.açık) kâğıdıOku(d);
+  };
+  let derin = 0;
+  const göster = (evet) => { perde.hidden = !evet || (makine.açık && !okuma.açık); if (!evet) derin = 0; };
+  addEventListener('dragenter', (e) => { if (e.dataTransfer?.types.includes('Files')) { derin++; göster(true); } });
+  addEventListener('dragleave', () => { if (--derin <= 0) göster(false); });
+  addEventListener('dragover', (e) => e.preventDefault());
+  addEventListener('drop', (e) => { e.preventDefault(); göster(false); al(e.dataTransfer?.files); });
+  addEventListener('paste', (e) => { if (e.clipboardData?.files.length) al(e.clipboardData.files); });
+}
+
+// Bir kez açılan sayfa internetsiz de açılır. Dosya olarak açılmışsa zaten elindedir.
+function sakla() {
+  if (!/^https?:$/.test(location.protocol)) { bul('link[rel=manifest]')?.remove(); return; }
+  navigator.serviceWorker?.register('cevrimdisi.js').catch(() => {});
+}
+
+async function başla() {
+  sakla();
+  history.replaceState(null, '');
+  sayfayıÇevir();
+  ölçüleriKur();
+  gömülü.üstlük = await üstlüğüAç(gömülü.üstlük);
+  kapak = new Kapak(bul('#kapak'), {
+    gömülü, veri: gömülüGörüntü, işçi: new İşçi(okumaMetni),
+    işler: {
+      oku: () => kâğıdıOku(null),
+      dene: () => kapaktanAç(gömülüGörüntü),
+      sonuncu: () => kapaktanAç(() => oku('bilgisayar')),
+      sürdür,
+    },
+  });
+  pusulalarıKur();
+  dosyalarıDinle();
+  await document.fonts.ready;
+  kapak.göster(true);
+  oku('bilgisayar').then((v) => { kapak.sonuncu.hidden = !v; });
+  // Sınamalar ve meraklılar için
+  window.mürekkep = { kapak, okuma, makine, matbaa, ses, dolap };
+}
+başla();

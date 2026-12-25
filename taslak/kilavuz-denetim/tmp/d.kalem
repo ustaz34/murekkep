@@ -1,0 +1,4 @@
+# deneme
+döngü i = 1 .. 9
+    daire(i * 38 - 10, 60, i * 2)
+    çember(i * 38 - 10, 110, i * 2)

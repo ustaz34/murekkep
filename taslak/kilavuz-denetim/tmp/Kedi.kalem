@@ -1,0 +1,6 @@
+# Kedi
+Can = 9
+iş düş()
+    Can -= 1
+    yaz "Dört ayak üstüne! Kalan can: {Can}"
+döngü Can: düş()

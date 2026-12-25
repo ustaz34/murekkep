@@ -1,0 +1,40 @@
+# Yaşam: bu programın kendi metni canlanır.
+#
+# Kural Conway'in: iki komşulu hücre olduğu gibi kalır, üç
+# komşuluda hayat başlar, gerisi ölür. Hücrelere tek tek
+# bakılmaz, 32'si birden toplanır: bir sözcük 32 sayının
+# birler basamağını taşır, yanındaki ikiler basamağını.
+
+Dünya = yer(EKRAN_BOYU + 96) + 48
+Üçlü = yer(EKRAN_BOYU * 2 + 192) + 96
+
+iş nesil()
+    kopyala(Dünya - 48, Dünya + EKRAN_BOYU - 48, 48)
+    kopyala(Dünya + EKRAN_BOYU, Dünya, 48)
+    q = Üçlü - 96
+    döngü p = Dünya - 48 .. Dünya + EKRAN_BOYU + 48 adım 4
+        b = p[0]                        # hücre, sol, sağ
+        a = b << 1 | p[-1] >>> 31
+        c = b >>> 1 | p[1] << 31
+        q[0] = a ^ b ^ c
+        q[1] = a & b | (a ^ b) & c
+        q += 8
+    q = Üçlü
+    döngü p = Dünya .. Dünya + EKRAN_BOYU adım 4
+        a = q[-24]; b = q[0]; c = q[24] # üç satır: birler
+        d = q[-23]; e = q[1]; f = q[25] # üç satır: ikiler
+        g = a & b | (a ^ b) & c         # birlerden elde
+        a ^= b ^ c
+        b = d ^ e; c = f ^ g; d &= e; f &= g
+        üç = a & (b ^ c) & ~(d | f)
+        dört = ~(a | b ^ c) & (b & c ^ d ^ f)
+        p[0] = üç | dört & p[0]         # kendini de saydı
+        q += 8
+
+sayfa("yaşam"); yazı(Daktilo, 0); konum(3, 26)
+Hedef = Dünya; yaz_metin(dosya("yaşam")[D_METİN])
+an = Zaman + 2000
+döngü kare()
+    eğer Tutuyor: ton(rastgele(40)); daire(Px, Py, 9)
+    eğer Zaman > an: nesil()
+    kopyala(EKRAN + 1056, Dünya + 1056, EKRAN_BOYU - 1056)

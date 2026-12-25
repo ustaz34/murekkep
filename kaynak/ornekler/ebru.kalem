@@ -1,111 +1,100 @@
-# Ebru: suyun üstünde mürekkep. Dokun, damla düşsün;
-# basılı tut, büyüsün; çek, su karışsın. Dokunmazsan kendi
-# ebrusunu yapar.
+# Ebru: suyun üstünde mürekkep. Aynı yere üç beş damla
+# bırak, ortalarından aşağı çek: lale olur. Dokunmazsan
+# kendi ebrusunu yapar.
 #
-# Bir damlanın kıyısı bir halkadır: her noktası sonrakini
-# bilir. Akan su noktaları götürür; iki komşu uzaklaşınca
-# araya yenisi girer.
+# Damlanın kıyısı, her noktası sonrakini bilen bir
+# halkadır. Su noktaları götürür, halkalar birbirini hiç
+# kesmez: iç içe damlaların biri siyah, biri beyaz kalır.
 
-sabit NOKTA = 16            # x, y, sonraki nokta, kat
-Gri = yer(EKRAN_BOYU)       # gri mürekkep; siyahınki ARKA
-Su = yer(12000 * NOKTA)
+Su = yer(12000 * 12)        # x, y (1/256 nokta), sonraki
 Son = Su
 
-iş nokta_koy(x, y, sonraki, kat)
-    Son[0] = x; Son[1] = y; Son[2] = sonraki; Son[3] = kat
-    Son += NOKTA
+iş koy(x, y, sonraki)
+    Son[0] = x; Son[1] = y; Son[2] = sonraki
+    Son += 12
 
-# Damla büyür: içinde kalan noktalar kıyısına çıkar,
-# ötekiler itilir.
-iş büyüt(x, y, r)
-    döngü p = Su .. Son adım NOKTA
-        u = p[0] - x; v = p[1] - y
-        d = u * u + v * v + 1
-        k = r * 32
-        eğer d < r * r: d = karekök(d); k = r - d
-        p[0] += u * k / d; p[1] += v * k / d
+# Suyun p noktasını götüren dört akışı. İlki büyüyen
+# damla: ötekileri kendine yer açacak kadar iter.
+iş büyüt(p)
+    u = p[0] - X; v = p[1] - Y
+    d = (u >> 4) * (u >> 4) + (v >> 4) * (v >> 4)
+    k = (Alan << 13) / d
+    eğer d < Alan * 16
+        d = u * u + v * v
+        k = (karekök(d + Alan * 256) << 14) / karekök(d)
+        k -= 1 << 14
+    p[0] += u * k >> 14; p[1] += v * k >> 14
 
-# Parmak suyu çeker: yakındaki noktalar onunla gider,
-# uzaktakiler kımıldar.
-iş çek(x, y, dx, dy)
-    döngü p = Su .. Son adım NOKTA
-        u = p[0] - x; v = p[1] - y
-        k = 0x6000000 / (0x18000 + u * u + v * v)
-        p[0] += dx * k >> 10; p[1] += dy * k >> 10
+# Yakındaki noktalar parmakla gider, uzaktakiler kımıldar.
+iş çek(p)
+    u = p[0] - X >> 4; v = p[1] - Y >> 4
+    k = 0x6000000 / (0x18000 + u * u + v * v)
+    p[0] += Dx * k >> 10; p[1] += Dy * k >> 10
 
-# Kıyının her parçası, geçtiği satırlarda bir noktayı
-# çevirir.
-iş kıyıları_çiz()
+iş dalgala(p): p[0] += sin(p[1] >> 3) >> 8
+iş tara(p): p[1] += (mutlak(sin(p[0] >> 3)) >> 8) - 163
+
+iş akıt(akış)
+    döngü p = Su .. Son adım 12: akış(p)
+
+iş çiz()
+    doldur(EKRAN + 1056, 0, EKRAN_BOYU - 1056)
     p = Su
     döngü p < Son
         a = p; b = p[2]
         k = mutlak(a[0] - b[0]) + mutlak(a[1] - b[1])
-        eğer k > 240 ve Son < Boş
+        eğer k > 2048 ve Son < Boş  # gerilene yeni nokta
             p[2] = Son
-            nokta_koy(a[0] + b[0] >> 1, a[1] + b[1] >> 1,
-                b, p[3])
+            koy(a[0] + b[0] >> 1, a[1] + b[1] >> 1, b)
             b = p[2]
+        # kıyı, geçtiği her satırda bir noktayı çevirir
         eğer a[1] > b[1]: a = b; b = p
         eğim = (b[0] - a[0] << 8) / (b[1] - a[1])
-        y = büyüğü(a[1] + 15 >> 4, 22)
-        x = (a[0] << 8) + ((y << 4) - a[1]) * eğim
-        döngü y < küçüğü(b[1] + 15 >> 4, BOY)
-            k = arada(x >> 12, 0, EN)
-            (p[3] + y * ENİNE)[k >> 5] ^= 1 << k
-            x += eğim << 4
+        y = büyüğü(a[1] + 255 >> 8, 22)
+        x = a[0] + ((y << 8) - a[1]) * eğim / 256
+        döngü y < küçüğü(b[1] + 255 >> 8, BOY)
+            k = arada(x >> 8, 0, EN)
+            (EKRAN + y * ENİNE)[k >> 5] ^= 1 << k
+            x += eğim
             y += 1
-        p += NOKTA
-
-# Solunda tek sayıda kıyı olan nokta damlanın içindedir.
-iş içi(w, önceki)
-    w ^= w << 1; w ^= w << 2; w ^= w << 4; w ^= w << 8
-    dön w ^ w << 16 ^ önceki >> 31
-
-iş boyaları_çiz()
-    ton(24); açık = Desen
-    ton(48); koyu = Desen
-    döngü y = 22 .. BOY
-        a = 0; b = 0
-        döngü s = y * ENİNE .. y * ENİNE + ENİNE adım 4
-            a = içi((ARKA + s)[0], a)
-            b = içi((Gri + s)[0], b)
-            w = b & ~a & açık[y & 7] | a & b & koyu[y & 7]
-            (EKRAN + s)[0] = a & ~b | w
+        p += 12
+    # solunda tek sayıda kıyı olan nokta siyahtır
+    döngü s = EKRAN + 1056 .. ARKA adım ENİNE
+        w = 0
+        döngü p = s .. s + ENİNE adım 4
+            w = p[0] ^ w >>> 31
+            w ^= w << 1; w ^= w << 2; w ^= w << 4
+            w ^= w << 8; w ^= w << 16
+            p[0] = w
 
 sayfa("ebru")
-x = 0; y = 0; r = 0; t = 0
+t = 0
 döngü kare()
-    el = Tutuyor
     damla = Dokundu
-    eğer el: t = 9999
-    yoksa eğer Tuş: Son = Su; t = 0
-    yoksa eğer t < 1000         # kendi ebrusu
-        el = 1
-        t += 1
-        eğer t < 600            # önce damlalar
-            damla = değil rastgele(16)
-            eğer damla
-                Px = rastgele(EN); Py = rastgele(BOY)
-        yoksa                   # sonra tarak
-            damla = t == 600
-            Px = (t - 600) * 9 / 10
-            Py = 266 + 240 *. kos(t - 600 << 5)
+    t += 1
+    eğer Tutuyor: t = 9999  # okur işi eline aldı
+    yoksa eğer t < 480
+        damla = t % 10 == 1
+        eğer damla
+            Px = t / 10 % 3 * 120 + 55 + rastgele(10)
+            Py = t / 30 % 4 * 120 + 75 + rastgele(10)
+    yoksa eğer t < 540: akıt(dalgala)
+    yoksa eğer t < 580: akıt(tara)
+    yoksa eğer t == 1000 veya Tuş: Son = Su; t = 0
     eğer damla
-        x = Px << 4; y = Py << 4; r = 0
-        kat = ARKA
-        eğer rastgele(5) > 2: kat = Gri
+        eğer Son + 400 > Boş: Son = Su  # doldu; yeni su
+        X = Px << 8; Y = Py << 8; Alan = 20000
         ilk = Son
-        döngü a = 0 .. 4096 adım 512
-            nokta_koy(x + 16 *. kos(a), y + 16 *. sin(a),
-                Son + NOKTA, kat)
-        (Son - NOKTA)[2] = ilk
-    eğer el
-        u = (Px << 4) - x; v = (Py << 4) - y
-        eğer mutlak(u) + mutlak(v) > 32
-            çek(x, y, u, v)
-            x += u; y += v; r = -1
-        yoksa eğer r >= 0: r += 32; büyüt(x, y, r)
-        doldur(ARKA, 0, EKRAN_BOYU)
-        doldur(Gri, 0, EKRAN_BOYU)
-        kıyıları_çiz()
-        boyaları_çiz()
+        döngü a = 0 .. 4096 adım 128
+            koy(X + (kos(a) >> 8),
+                Y + (sin(a) >> 8), Son + 12)
+        (Son - 12)[2] = ilk
+    eğer Tutuyor veya t < 480
+        döngü
+            Dx = arada((Px << 8) - X, -4096, 4096)
+            Dy = arada((Py << 8) - Y, -4096, 4096)
+            eğer mutlak(Dx) + mutlak(Dy) < 512: çık
+            akıt(çek)
+            X += Dx; Y += Dy; Alan = 0
+        eğer Alan: akıt(büyüt)
+    eğer Tutuyor veya t < 580: çiz()

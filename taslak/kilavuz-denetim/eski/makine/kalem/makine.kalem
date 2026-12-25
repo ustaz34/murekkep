@@ -1,0 +1,229 @@
+# Mürekkep makinesi, Kalem ile: Mürekkep'in içinde Mürekkep.
+#
+# İçteki makinenin 8 MiB'lık belleği, belleği zaten o kadar olan dıştakine sığmaz. Bu yüzden 4 KiB'lık
+# sayfalara bölünür: her sayfanın dışarıda nerede durduğu Sayfa dizisinde yazılıdır, hiç yazılmamış
+# olanların hepsi aynı boş sayfayı gösterir. Yazmaçlar dışarıdaki bellektedir; aygıtlar ortaktır.
+#
+# makine.mjs içteki makinenin açılış verisini bu programın ardına koyar; 8 adresine verinin yerini,
+# 12'ye boyunu, 16'ya uyum sınamasının komut sınırını (gerçekten çalışacaksa -1) yazar.
+
+sabit BELLEK = 1 << 23, SONU = BELLEK - 1, DIŞ = BELLEK, EKRAN_BOYU = 24576
+
+Uç = (8)[0] + (12)[0] + 4095 & -4096            # dışarıdaki belleğin kullanılmayan yerinin başı
+iş yeni(boy): Uç += boy; dön Uç - boy
+
+Boş = yeni(4096)
+Sayfa = yeni(4096 * 4)
+R = yeni(65536 * 4)                             # yazmaçlar
+Yığın = yeni(4097 * 8)
+Perde = yeni(EKRAN_BOYU)
+
+Pc = 0
+F = R                                           # r[0]'ın dışarıdaki yeri
+Üst = Yığın                                     # yığının ilk boş çifti
+Durdu = 0
+
+# Sayfa dizisinin ilk yarısı içteki bellektir. İkinci yarısı dıştakinin kendisidir; aygıtlarla
+# alışverişte iki bellek tek bellek gibi olsun diye: DIŞ + adres.
+döngü i = 0 .. 2048
+    Sayfa[i] = Boş
+    eğer i << 12 < (12)[0]: Sayfa[i] = (8)[0] + (i << 12)
+    Sayfa[2048 + i] = i << 12
+
+# ---------------------------------------------------------------- bellek
+
+# İçteki p adresinin dışarıdaki yeri
+iş yeri(p): dön Sayfa[p >> 12] + (p & 4095)
+
+# Yazmak için: sayfa daha boşsa ona yer ayırır.
+iş kendi_yeri(p)
+    s = Sayfa + (p >> 12 << 2)
+    eğer s[0] == Boş: s[0] = yeni(4096)
+    dön s[0] + (p & 4095)
+
+iş küçüğü(a, b): eğer a < b: dön a yoksa: dön b
+
+# n baytı k adresinden h adresine, sayfa sayfa taşır. Bölgeler çakışabilir: hedef ilerideyse sondan başlar.
+iş taşı(h, k, n)
+    n = küçüğü(n, küçüğü(BELLEK - (h & SONU), BELLEK - (k & SONU)))
+    döngü n > 0
+        eğer h < k
+            b = küçüğü(n, 4096 - (h & 4095))
+            b = küçüğü(b, 4096 - (k & 4095))
+            kopyala(kendi_yeri(h), yeri(k), b)
+            h += b
+            k += b
+            n -= b
+        yoksa
+            b = küçüğü(n, (h + n - 1 & 4095) + 1)
+            b = küçüğü(b, (k + n - 1 & 4095) + 1)
+            n -= b
+            kopyala(kendi_yeri(h + n), yeri(k + n), b)
+
+# ---------------------------------------------------------------- komutlar
+
+# Her komut bir iştir: a, r[a]'nın yeri; x ile y değerleri; p komutun kendi yeri, p[0] >> 16 da n'dir.
+# İş 0'dan başka bir şey döndürürse makine durur.
+
+iş al(a, x, y, p): a[0] = p[0] >> 16
+iş uzun(a): a[0] = yeri(Pc)[0]; Pc = Pc + 4 & SONU
+iş topla(a, x, y): a[0] = x + y
+iş çıkar(a, x, y): a[0] = x - y
+iş çarp(a, x, y): a[0] = x * y
+iş böl(a, x, y): a[0] = x / y
+iş kalan(a, x, y): a[0] = x % y
+iş kesir(a, x, y): a[0] = x *. y
+iş ve_al(a, x, y): a[0] = x & y
+iş veya_al(a, x, y): a[0] = x | y
+iş ayrı(a, x, y): a[0] = x ^ y
+iş sola(a, x, y): a[0] = x << y
+iş sağa(a, x, y): a[0] = x >> y
+iş indir(a, x, y): a[0] = x >>> y
+iş eşit(a, x, y): a[0] = x == y
+iş küçük(a, x, y): a[0] = x < y
+iş ençok(a, x, y): a[0] = x <= y
+iş oku(a, x, y): a[0] = yeri(x + y & SONU){0}
+iş koy(a, x, y): kendi_yeri(x + y & SONU){0} = a[0]
+iş oku4(a, x, y): a[0] = yeri(x + (y << 2) & SONU)[0]
+iş koy4(a, x, y): kendi_yeri(x + (y << 2) & SONU)[0] = a[0]
+iş genelden(a, x, y, p): a[0] = yeri(p[0] >>> 16 << 2)[0]
+iş genele(a, x, y, p): kendi_yeri(p[0] >>> 16 << 2)[0] = a[0]
+
+iş atla(p): Pc = Pc + (p[0] >> 16 << 2) & SONU
+iş git(a, x, y, p): atla(p)
+iş sıfırsa(a, x, y, p): eğer değil a[0]: atla(p)
+iş doluysa(a, x, y, p): eğer a[0]: atla(p)
+
+iş çağır(a, x, y, p): dön gir(a, p[0] >>> 16)
+iş çağırt(a, x): dön gir(a, x & 65535)
+iş gir(a, u)
+    ü = Üst
+    ü[0] = Pc
+    ü[1] = F
+    Üst = ü + 8
+    Pc = u << 2
+    F = a
+    eğer Üst > Yığın + 4096 * 8 veya a > R + 65024 * 4: dön kes(2)
+
+iş geri_dön(a, x, y)
+    F[0] = y
+    eğer Üst == Yığın: dön dur()
+    Üst -= 8
+    Pc = Üst[0]
+    F = Üst[1]
+
+iş kopya(a, x, y, p): taşı(a[0] & SONU, x & SONU, F[p{3}])
+
+# Hiç yazılmamış bir sayfaya 0 doldurmak yer harcamaz.
+iş dolgu(a, x, y, p)
+    h = a[0] & SONU
+    n = küçüğü(F[p{3}], BELLEK - h)
+    döngü n > 0
+        b = küçüğü(n, 4096 - (h & 4095))
+        eğer x & 255 veya Sayfa[h >> 12] != Boş: doldur(kendi_yeri(h), x, b)
+        h += b
+        n -= b
+
+iş dur(): Durdu = 1; dön 1
+
+# 4 adresinde yazılı işe geçer; orada 0 yazıyorsa makine durur.
+iş kes(neden)
+    adres = yeri(4)[0]
+    eğer değil adres: dön dur()
+    Üst = Yığın
+    F = R
+    R[0] = neden
+    Pc = (adres & 65535) << 2
+
+# ---------------------------------------------------------------- aygıtlar
+
+iş aygıta_sor(a, x, y, p)
+    s = F + (p{2} << 2)
+    eğer değil p{3}: dön dur()
+    a[0] = sor(p{3}, x, s[1], s[2])
+
+# Sorular dıştaki makinenin aygıtlarına sorulur; bellekten okuyup yazanların verisi, dıştaki
+# belleğin sonundaki boşluktan geçer.
+iş sor(no, s0, s1, s2)
+    p = s0 & SONU
+    n = küçüğü(s1, BELLEK - p)
+    eğer n < 0: n = 0
+    ara = BELLEK - n & -4
+    eğer no == 1: taşı(DIŞ + Perde, p, EKRAN_BOYU); dön aygıt(1, Perde)
+    eğer no == 2: dön aygıt(2, s0)
+    eğer no == 3: dön aygıt(3)
+    eğer no == 4: ara -= n * 3; taşı(DIŞ + ara, p & -4, n * 4); dön aygıt(4, ara, n)
+    eğer no == 5: aygıt(5, s0, s1, s2)
+    eğer no == 6: n = aygıt(6, ara, n); taşı(p, DIŞ + ara, n); dön n
+    eğer no == 7: taşı(DIŞ + ara, p, n); aygıt(7, ara, n)
+    eğer no == 8: n = aygıt(8, ara, n); taşı(p, DIŞ + ara, n); dön n
+    eğer no == 9: dön aygıt(9, s0)
+    eğer no == 10: aygıt(10, s0)
+    dön 0
+
+# ---------------------------------------------------------------- döngü
+
+Komutlar = [aygıta_sor, al, uzun, topla, çıkar, çarp, böl, kalan,
+    kesir, ve_al, veya_al, ayrı, sola, sağa, indir, eşit,
+    küçük, ençok, oku, koy, oku4, koy4, genelden, genele,
+    git, sıfırsa, doluysa, çağır, çağırt, geri_dön, kopya, dolgu]
+
+# En çok n komut yürütür; kaç komut yürüttüğünü döndürür.
+iş yürüt(n)
+    döngü i = 0 .. n
+        p = yeri(Pc)                            # komut dört bayttır: k a b c
+        Pc = Pc + 4 & SONU
+        f = F
+        y = p[0] >> 24
+        eğer p{0} <= 127: y = f[p{3}]
+        eğer Komutlar[p{0} & 31](f + (p{1} << 2), f[p{2}], y, p): dön i + 1
+    dön n
+
+iş çalış()
+    döngü değil Durdu: yürüt(1 << 30)
+    aygıt(0)
+
+# Dıştaki makinede DUR'a basılınca içteki kesilir.
+iş kesildi(neden): kes(neden); çalış()
+
+# ---------------------------------------------------------------- uyum sınaması
+
+iş yaz_harf(h): aygıt(10, h)
+iş yaz_metin(m): döngü m{0}: yaz_harf(m{0}); m += 1
+iş satır(): yaz_harf('\n')
+iş yaz_sayı(n)
+    eğer n > 9: yaz_sayı(n / 10)
+    yaz_harf('0' + n % 10)
+iş yaz_onaltılık(n)
+    döngü i = 28 .. -4 adım -4: yaz_harf("0123456789abcdef"{n >>> i & 15})
+
+Crc = yeni(256 * 4)
+Boşluk = yeni(32 * 4)
+
+iş crc(c, m, n)
+    döngü i = 0 .. n: c = Crc[(c ^ m{i}) & 255] ^ c >>> 8
+    dön c
+
+# Boş bir sayfanın CRC'ye etkisi, c'nin her biti için ayrı ayrı bilinir; 4096 baytı okumak gerekmez.
+iş boşluktan(c)
+    t = 0
+    döngü i = 0 .. 32
+        eğer c >>> i & 1: t ^= Boşluk[i]
+    dön t
+
+iş künye(sayaç)
+    döngü i = 0 .. 256
+        c = i
+        döngü j = 0 .. 8: c = c >>> 1 ^ -(c & 1) & 0xEDB88320
+        Crc[i] = c
+    döngü i = 0 .. 32: Boşluk[i] = crc(1 << i, Boş, 4096)
+    c = -1
+    döngü i = 0 .. 2048
+        eğer Sayfa[i] == Boş: c = boşluktan(c) yoksa: c = crc(c, Sayfa[i], 4096)
+    neden = "doldu"
+    eğer Durdu: neden = "durdu"
+    yaz "{neden:metin} {sayaç} {~c:onaltılık} {~crc(-1, R, 65536 * 4):onaltılık} {Pc} {(F - R) / 4}"
+
+eğer (16)[0] >= 0: künye(yürüt((16)[0]))
+yoksa: (4)[0] = kesildi; çalış()
+aygıt(0)

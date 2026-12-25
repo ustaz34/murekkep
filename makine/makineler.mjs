@@ -8,13 +8,18 @@ import { fileURLToPath } from 'node:url';
 const BURASI = dirname(fileURLToPath(import.meta.url));
 
 // Komutlarda $K kaynak dosyanın, $D derlenenlerin konduğu dizinin yeridir. "öz", makinenin kendisi
-// ayrı bir dosyadaysa odur; "ağır", her gün sınanamayacak kadar yavaş demektir.
+// ayrı bir dosyadaysa odur; "ağır", her gün sınanamayacak kadar yavaş, "yalnız", tek bir sistem için
+// yazılmış demektir.
 export const MAKİNELER = [
   { ad: 'C', dosya: 'c/makine.c', öz: 'c/cekirdek.h', derle: 'cc -O2 -o $D/makine $K', çalıştır: '$D/makine' },
-  { ad: 'x86-64', dosya: 'x86-64/makine.asm', derle: 'nasm -f elf64 -o $D/makine.o $K && ld -s -z noseparate-code -o $D/makine $D/makine.o', çalıştır: '$D/makine' },
+  { ad: 'x86-64', dosya: 'x86-64/makine.asm', derle: 'nasm -f elf64 -o $D/makine.o $K && ld -s -z noseparate-code -o $D/makine $D/makine.o', çalıştır: '$D/makine', yalnız: 'linux-x64' },
   { ad: 'Rust', dosya: 'rust/makine.rs', derle: 'rustc -O --edition 2021 -o $D/makine $K', çalıştır: '$D/makine' },
+  { ad: 'Zig', dosya: 'zig/makine.zig', derle: 'zig build-exe -O ReleaseFast -femit-bin=$D/makine $K', çalıştır: '$D/makine' },
   { ad: 'Go', dosya: 'go/makine.go', derle: 'go build -o $D/makine $K', çalıştır: '$D/makine' },
+  { ad: 'Swift', dosya: 'swift/makine.swift', derle: 'swiftc -O -o $D/makine $K', çalıştır: '$D/makine' },
+  { ad: 'C#', dosya: 'csharp/Makine.cs', derle: 'dotnet build -c Release -o $D -p:BaseIntermediateOutputPath=$D/ara/ $Kproj', çalıştır: 'dotnet $D/Makine.dll' },
   { ad: 'Java', dosya: 'java/Makine.java', derle: 'javac -encoding UTF-8 -d $D $K', çalıştır: 'java -cp $D Makine' },
+  { ad: 'Dart', dosya: 'dart/makine.dart', derle: 'dart compile exe -o $D/makine $K', çalıştır: '$D/makine' },
   { ad: 'JavaScript', dosya: 'js/makine.mjs', öz: '../js/makine.js', çalıştır: 'node $K' },
   { ad: 'Python', dosya: 'python/makine.py', çalıştır: 'python3 $K' },
   { ad: 'Ruby', dosya: 'ruby/makine.rb', çalıştır: 'ruby $K' },
@@ -33,6 +38,7 @@ export function hazırla(m) {
   const K = join(BURASI, m.dosya), D = join(BURASI, '../yapim/makine', m.dizin), damga = join(D, 'derlendi');
   const yerleştir = (s) => s.replaceAll('$K', K).replaceAll('$D', D);
   const eksik = [m.derle, m.çalıştır].flatMap((k) => k?.split(' && ') ?? []).map((k) => k.split(' ')[0]).find((a) => a[0] !== '$' && !kurulu(a));
+  if (m.yalnız && m.yalnız !== `${process.platform}-${process.arch}`) return { yok: `yalnız ${m.yalnız} içindir` };
   if (eksik) return { yok: `"${eksik}" kurulu değil` };
   if (m.derle) {
     mkdirSync(D, { recursive: true });

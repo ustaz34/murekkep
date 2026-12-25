@@ -1,0 +1,914 @@
+# Kalem derleyicisi, Kalem ile.
+#
+# Kaynağı bir kez baştan sona okur ve okudukça makine komutu üretir. Bir ifadenin değeri ya
+# derlenirken bilinen bir sayıdır ya da bir yazmaçtadır; eldeki değeri D_kt, D_kd, D_ters
+# anlatır. Hedefi henüz bilinmeyen atlamalar ve çağrılar, 16 bitlik alanlarında birbirine
+# bağlanıp zincir olur; hedef belli olunca zincir baştan sona yamanır.
+#
+# Kod ve Veri programın çalışacağı adreslerdir; üretilen baytlar Kayma kadar ötesine yazılır.
+# Böylece bir program, çalışacağı yerden başka bir yere de derlenebilir.
+
+# Makinenin komutları
+sabit AYGIT = 0, AL = 1, UZUN = 2, TOPLA = 3, ÇIKAR = 4, ÇARP = 5, BÖL = 6, KALAN = 7
+sabit KESİR = 8, VE = 9, VEYA = 10, AYRI = 11, SOLA = 12, SAĞA = 13, İNDİR = 14, EŞİT = 15
+sabit KÜÇÜK = 16, ENÇOK = 17, OKU = 18, YAZ = 19, OKU4 = 20, YAZ4 = 21, GENELDEN = 22
+sabit GENELE = 23, GİT = 24, SIFIRSA = 25, DOLUYSA = 26, ÇAĞIR = 27, ÇAĞIRT = 28, DÖN = 29
+sabit KOPYALA = 30, DOLDUR = 31
+
+# Sözcük türleri: 33 .. 126 tek harfli işaretler, 256 + işlem: işlemli atama
+sabit SON = 0, SAYI = 1, AD = 2, METİN = 3, SATIRSONU = 4, GİRİNTİ = 5, ÇIKINTI = 6
+sabit İŞ = 10, DÖNDÜR = 11, EĞER = 12, YOKSA = 13, DÖNGÜ = 14, ÇIK = 15, GEÇ = 16, SABİT = 17
+sabit YAZDIR = 18, ADIM = 19, İKİSİ = 20, BİRİ = 21, DEĞİL = 22
+sabit EŞİTTİR = 128, DEĞİLDİR = 129, ENÇOKTUR = 130, ENAZDIR = 131, SOLADIR = 132, SAĞADIR = 133
+sabit İNDİRİR = 134, ARALIK = 135, KESİRÇARP = 136, KESİRBÖL = 137, ATAMA = 256
+
+# Simgeler: önce özet tablosu, sonra uç uca simge kayıtları (altı sözcük ve ad). S_ALT, değer
+# almış genel değişkende 1, bekleyen işte alt katmandaki adaşı, değeri anılmış işte Katman'dır.
+sabit SİMGELER = 0x080000, S_TÜR = 1, S_DEĞER = 2, S_SAYI = 3, S_YER = 4, S_ALT = 5, S_AD = 24
+sabit ANAHTARDIR = 1, SABİTTİR = 2, GENELDİR = 3, İŞTİR = 4, BEKLİYOR = 5, YERLİDİR = 6
+
+# Harflerin sınıfı; 192'den sonrakiler de harftir, 215 (×) ile 247 (÷) dışında.
+sabit HARF = 1, RAKAM = 2, BÜYÜK = 4
+Sınıf = yer(256)
+doldur(Sınıf + '0', RAKAM, 10)
+doldur(Sınıf + 'A', HARF | BÜYÜK, 26)
+doldur(Sınıf + 'a', HARF, 26)
+doldur(Sınıf + 192, HARF | BÜYÜK, 31)
+doldur(Sınıf + 223, HARF, 33)
+Sınıf{215} = 0; Sınıf{247} = 0; Sınıf{'_'} = HARF
+
+# İşlem, öncelik (gevşekten sıkıya), komut, yer değişir mi (1: solda sayı varsa, 2: hep)
+Öncelik = yer(512)
+Komutu = yer(256)
+Değişir = yer(256)
+t = [BİRİ, 1, 0, 0, İKİSİ, 2, 0, 0, EŞİTTİR, 4, EŞİT, 1, DEĞİLDİR, 4, EŞİT, 1,
+    '<', 4, KÜÇÜK, 0, '>', 4, KÜÇÜK, 2, ENÇOKTUR, 4, ENÇOK, 0, ENAZDIR, 4, ENÇOK, 2,
+    '|', 5, VEYA, 1, '^', 6, AYRI, 1, '&', 7, VE, 1,
+    SOLADIR, 8, SOLA, 0, SAĞADIR, 8, SAĞA, 0, İNDİRİR, 8, İNDİR, 0,
+    '+', 9, TOPLA, 1, '-', 9, ÇIKAR, 0, '*', 10, ÇARP, 1, '/', 10, BÖL, 0,
+    '%', 10, KALAN, 0, KESİRÇARP, 10, KESİR, 1, KESİRBÖL, 10, 0, 0]
+döngü i = 0 .. 84 adım 4
+    Öncelik{t[i]} = t[i + 1]
+    Komutu{t[i]} = t[i + 2]
+    Değişir{t[i]} = t[i + 3]
+
+# İki harfli işaretler, 128'den başlayarak; İNDİRİR'in yeri boş
+İkililer = "==!=<=>=<<>>  ..*./."
+
+Girintiler = yer(512)
+Yereller = yer(2048)
+Dizi = yer(65536)
+
+# ---------------------------------------------------------------- simgeler
+
+iş özet(m)
+    h = 0
+    döngü m{0}: h = h * 31 + m{0}; m += 1
+    dön SİMGELER + ((h ^ h >>> 10) & 1023) * 4
+
+iş yeni_simge(m)
+    s = Simge_sonu
+    eğer s + uzunluk(m) > 0x0BFF00: sığmadı(); dön s
+    doldur(s, 0, S_AD)
+    Simge_sonu = metin_kopyala(s + S_AD, m) + 4 & -4
+    s[S_SAYI] = -1
+    s[S_YER] = K_söz
+    k = özet(m)
+    s[0] = k[0]
+    k[0] = s
+    dön s
+
+# m adının simgesi; yoksa yenisi. Daha tanımlanmamışsa, hatada söylemek için yerini de not eder.
+iş adlı(m)
+    s = özet(m)[0]
+    döngü s ve değil aynı(m, s + S_AD): s = s[0]
+    eğer değil s: dön yeni_simge(m)
+    eğer değil s[S_TÜR]: s[S_YER] = K_söz
+    dön s
+
+# Derleyiciyi boş bir programa hazırlar.
+iş derleyici_kur(kod, veri, genel)
+    doldur(SİMGELER, 0, 4096)
+    Simge_sonu = SİMGELER + 4096
+    Katman = 0
+    Kod = kod; Veri = veri; Genel = genel; Kayma = 0
+    t = ["iş", İŞ, "dön", DÖNDÜR, "eğer", EĞER, "yoksa", YOKSA, "döngü", DÖNGÜ, "çık", ÇIK,
+        "geç", GEÇ, "sabit", SABİT, "yaz", YAZDIR, "adım", ADIM, "ve", İKİSİ, "veya", BİRİ,
+        "değil", DEĞİL, "aygıt", AYGIT, "kopyala", KOPYALA, "doldur", DOLDUR]
+    döngü i = 0 .. 32 adım 2
+        s = adlı(t[i])
+        s[S_DEĞER] = t[i + 1]
+        eğer i < 26: s[S_TÜR] = ANAHTARDIR yoksa: s[S_TÜR] = YERLİDİR
+
+# Şimdiye kadarki işler alt katmanda kalır; sonraki program aynı adları kendi işlerine verebilir.
+iş katman_aç(): Katman = Simge_sonu
+
+# ---------------------------------------------------------------- hatalar
+
+# İlk hatayı saklar; bundan sonra kaynak bitmiş gibi davranılır.
+iş hata(m): ad_hatası(m, 0)
+iş ad_hatası(m, s)
+    eğer değil Hata: Hata = m; Hata_adı = s; Hata_yeri = K_söz
+    K_tür = SON
+
+# Kod, metinler ve simgeler bellekte yan yana durur; biri ötekine taşmasın.
+iş sığmadı(): hata("program çok büyük")
+
+# İç içe ayraçları ve blokları sayar: derleyicinin yığını taşmasın.
+iş derinleş()
+    D_derin += 1
+    eğer D_derin > 99: hata("burası çok fazla iç içe")
+
+# ---------------------------------------------------------------- sözcükleme
+
+iş satır_sonu(p)
+    döngü p{0} ve p{0} != 10: p += 1
+    dön p
+
+iş kaçış(h)
+    eğer h == 'n': dön 10
+    eğer h == 's': dön 9
+    eğer h == '|': dön 28
+    eğer h >= 64 ve h < 96 ve h != '\\': dön h - 64
+    dön h
+
+# Sıradaki sözcüğe geçer: türü K_tür'de, sayının değeri K_değer'de, adın simgesi K_ad'dadır;
+# kaynakta K_söz ile K_yer arasında durur.
+iş sonraki()
+    K_tür = sözcük_oku()
+    eğer Hata: K_tür = SON
+
+iş sözcük_oku()
+    p = K_yer
+    eğer K_tür == SATIRSONU veya K_tür == ÇIKINTI
+        g = 0
+        döngü                       # boş satırları, açıklamaları atla
+            döngü p{0} == ' ': p += 1; g += 1
+            eğer p{0} == '#': p = satır_sonu(p)
+            eğer p{0} != 10: çık
+            p += 1
+            g = 0
+        eğer değil p{0}: g = 0
+        K_söz = p
+        K_yer = p
+        eğer g > K_girinti[0]: K_girinti += 4; K_girinti[0] = g; dön GİRİNTİ
+        eğer g < K_girinti[0]
+            K_girinti -= 4
+            eğer g > K_girinti[0]: hata("girinti hiçbir üst satırla aynı hizada değil")
+            K_yer = p - g           # belki bir blok daha bitiyor
+            dön ÇIKINTI
+        eğer değil p{0}: dön SON
+    döngü
+        h = p{0}
+        eğer h == ' ' veya h == 10 ve K_ayraç: p += 1
+        yoksa eğer h == '#': p = satır_sonu(p)
+        yoksa: çık
+    K_söz = p
+    h = p{0}
+    s = Sınıf{h}
+    eğer s & HARF
+        döngü Sınıf{p{0}} & (HARF | RAKAM): p += 1
+        K_yer = p
+        h = p{0}
+        p{0} = 0                    # adın sonu belli olsun
+        K_ad = adlı(K_söz)
+        p{0} = h
+        eğer K_ad[S_TÜR] == ANAHTARDIR: dön K_ad[S_DEĞER]
+        dön AD
+    eğer s: dön sayı_oku(p)
+    eğer değil h: K_yer = p; K_ayraç = 0; dön SATIRSONU
+    p += 1
+    K_yer = p
+    eğer h == 10: dön SATIRSONU
+    eğer h < ' ' veya h > '~': hata("bu işaret anlaşılmadı")
+    eğer h == '"'
+        döngü p{0} != '"'
+            eğer p{0} == '\\': p += 1
+            eğer p{0} == 10 veya değil p{0}: hata("metnin kapanan tırnağı yok"); dön
+            p += 1
+        K_yer = p + 1
+        dön METİN
+    eğer h == '\''
+        K_değer = p{0}
+        eğer p{0} == '\\': p += 1; K_değer = kaçış(p{0})
+        K_yer = p + 2
+        eğer p{0} < ' ' veya p{1} != '\'': hata("tek tırnak içinde bir harf olmalı")
+        dön SAYI
+    eğer h == '(' veya h == '[' veya h == '{': K_ayraç += 1
+    eğer h == ')' veya h == ']' veya h == '}': K_ayraç -= 1
+    t = h
+    eğer p{0} >= '.' ve p{0} <= '>'      # iki harfli işaretlerin ikincisi hep bu arada
+        döngü i = 0 .. 20 adım 2
+            eğer h == İkililer{i} ve p{0} == İkililer{i + 1}: p += 1; t = EŞİTTİR + i / 2; çık
+        eğer t == SAĞADIR ve p{0} == h: p += 1; t = İNDİRİR
+        eğer p{0} == '=' ve p{1} != '=' ve Öncelik{t} > 4: p += 1; t += ATAMA
+    K_yer = p
+    dön t
+
+iş sayı_oku(p)
+    v = 0
+    eğer p{0} == '0' ve p{1} == 'x'
+        p += 2
+        döngü
+            h = p{0}
+            eğer Sınıf{h} == RAKAM: h -= '0'
+            yoksa eğer (h | 32) >= 'a' ve (h | 32) <= 'f': h = (h | 32) - 87
+            yoksa: çık
+            v = (v << 4) + h
+            p += 1
+    yoksa
+        döngü Sınıf{p{0}} == RAKAM: v = v * 10 + p{0} - '0'; p += 1
+        eğer p{0} == '.' ve Sınıf{p{1}} == RAKAM
+            k = 0
+            t = 1
+            p += 1
+            döngü Sınıf{p{0}} == RAKAM
+                eğer t < 100000000: k = k * 10 + p{0} - '0'; t *= 10
+                p += 1
+            döngü i = 0 .. 16: k *= 2; b = k >= t; k -= b * t; v = v * 2 + b
+            v += k * 2 >= t
+    K_yer = p
+    K_değer = v
+    eğer Sınıf{p{0}} & HARF: hata("sayıya bitişik harf")
+    dön SAYI
+
+iş bekle(tür, m)
+    eğer K_tür != tür: hata(m)
+    sonraki()
+
+# Tek harflik bir işaret bekler.
+Beklenen = "burada \" \" bekleniyordu"
+iş im(h)
+    eğer K_tür != h ve değil Hata: Beklenen{8} = h; hata(Beklenen)
+    sonraki()
+
+# ---------------------------------------------------------------- kod üretme
+
+iş koy(w)
+    (Kod * 4 + Kayma)[0] = w
+    Kod += 1
+    eğer Kod == 0xE000 veya Kod == 0x10000: Kod -= 1; sığmadı()
+
+iş komut(k, a, b, c)
+    D_son = Kod
+    koy(k | a << 8 | b << 16 | c << 24)
+
+iş sayı_komut(k, a, b, sayı): komut(k | 128, a, b, sayı & 255)
+iş n_komut(k, a, n): komut(k, a, n & 255, n >> 8 & 255)
+
+# Hedefi sonra belli olacak bir atlama koyar, yerini döndürür.
+iş atla(k, a, zincir)
+    n_komut(k, a, zincir)
+    D_son = -1
+    dön Kod - 1
+
+iş etiket()
+    D_etiket = Kod
+    D_son = -1
+    dön Kod
+
+# Zincirdeki komutlara hedefi yazar: çağrılara adresini, atlamalara (göreli = 1) uzaklığını.
+iş zincirle(z, hedef, göreli)
+    döngü z > 0 ve değil Hata
+        p = z * 4 + Kayma
+        w = p[0]
+        n = hedef
+        eğer göreli: n -= z + 1; eğer n != n << 16 >> 16: sığmadı()
+        p[0] = w & 0xffff | n << 16
+        z = w >>> 16
+
+iş buraya(z): zincirle(z, etiket(), 1)
+iş geri_atla(k, a, hedef): zincirle(atla(k, a, 0), hedef, 1)
+
+iş geçici()
+    eğer D_y > 250: hata("bu iş çok fazla değişken kullanıyor"); D_y = D_n
+    D_y += 1
+    dön D_y - 1
+
+iş sayıdır(d): D_kt = 0; D_kd = d; D_ters = 0
+iş yazmaçtır(r): D_kt = 1; D_kd = r; D_ters = 0
+
+# Eldeki değeri r yazmacına koyar.
+iş yükle(r)
+    d = D_kd
+    eğer değil D_kt
+        eğer d == d << 16 >> 16: n_komut(AL, r, d)
+        yoksa: n_komut(UZUN, r, 0); koy(d)
+    yoksa eğer D_ters: sayı_komut(EŞİT, r, d, 0)
+    yoksa eğer d != r
+        p = D_son * 4 + Kayma
+        eğer D_son >= 0 ve d >= D_n ve p{1} == d: p{1} = r   # son komut doğrudan r'ye yazsın
+        yoksa: sayı_komut(TOPLA, r, d, 0)
+    yazmaçtır(r)
+
+# Eldeki değeri bir yazmaca getirir, yazmacı döndürür.
+iş yazmaca()
+    eğer D_kt ve değil D_ters: dön D_kd
+    eğer D_kt ve D_kd >= D_n: yükle(D_kd) yoksa: yükle(geçici())
+    dön D_kd
+
+iş küçük_mü(d): dön d == d << 24 >> 24
+
+# İki sabiti makinenin kendisine hesaplatır: 12 adresine tek komutluk bir iş yazıp onu çağırır.
+iş hesapla(k, x, y)
+    (12)[0] = k | 1 << 24           # k r0, r0, r1
+    (12)[1] = DÖN                   # r0
+    k = 12 >> 2
+    dön k(x, y)
+
+# Soldaki (xt, xd) ile eldeki değeri birleştirir; sonuç "taban" yazmacına gelir.
+iş birleştir(t, xt, xd, taban)
+    eğer D_ters: yazmaca()
+    eğer t == KESİRBÖL
+        D_y = taban + 1; yükle(geçici())
+        D_kt = xt; D_kd = xd; yükle(taban)
+        çağır(adlı("kesir_böl"), 2, taban)
+        dön
+    yt = D_kt; yd = D_kd
+    k = Komutu{t}
+    ters = t == DEĞİLDİR
+    d = Değişir{t} > xt
+    eğer k >= KÜÇÜK ve (d ve değil yt veya değil (d veya xt))
+        d = değil d            # sayı < y  <=>  değil (y <= sayı)
+        k = KÜÇÜK + ENÇOK - k
+        ters = 1
+    eğer d: i = xt; xt = yt; yt = i; i = xd; xd = yd; yd = i
+    eğer değil (xt | yt): sayıdır(hesapla(k, xd, yd) ^ ters); D_y = taban; dön
+    eğer değil xt: sayıdır(xd); xd = yazmaca()
+    sayı = 0
+    eğer değil yt
+        eğer küçük_mü(yd): sayı = 128
+        yoksa: sayıdır(yd); yd = yazmaca()
+    D_y = taban
+    h = geçici()
+    komut(k | sayı, h, xd, yd & 255)
+    yazmaçtır(h)
+    D_ters = ters
+
+# ---------------------------------------------------------------- ifadeler
+
+iş ifade(p)
+    taban = D_y
+    tekli()
+    döngü
+        t = K_tür
+        ö = Öncelik{t}
+        eğer ö < p: dön
+        eğer ö < 3
+            D_y = taban
+            yükle(geçici())
+            j = SIFIRSA
+            eğer t == BİRİ: j = DOLUYSA
+            j = atla(j, taban, 0)
+            sonraki()
+            ifade(ö + 1)
+            yükle(taban)
+            D_y = taban + 1
+            buraya(j)
+        yoksa
+            eğer D_ters: yazmaca()
+            xt = D_kt
+            xd = D_kd
+            sonraki()
+            ifade(ö + 1)
+            birleştir(t, xt, xd, taban)
+
+iş tekli()
+    taban = D_y
+    t = K_tür
+    derinleş()
+    eğer t == DEĞİL
+        sonraki()
+        ifade(4)
+        eğer D_ters: yazmaca()
+        eğer D_kt: D_ters = 1 yoksa: D_kd = değil D_kd
+    yoksa eğer t == '-' veya t == '~'
+        sonraki()
+        tekli()
+        eğer D_ters: yazmaca()
+        xt = D_kt; xd = D_kd
+        sayıdır(-1)
+        eğer t == '-': t = '*' yoksa: t = '^'
+        birleştir(t, xt, xd, taban)
+    yoksa: birincil()
+    D_derin -= 1
+
+iş birincil()
+    taban = D_y
+    olur = D_olur
+    D_olur = 0
+    eğer K_tür == SAYI: sayıdır(K_değer); sonraki()
+    yoksa eğer K_tür == METİN: sayıdır(metin_koy(K_söz + 1, K_yer - 1)); sonraki()
+    yoksa eğer K_tür == '(': sonraki(); ifade(1); im(')')
+    yoksa eğer K_tür == '[': dizi_koy()
+    yoksa eğer K_tür == AD: s = K_ad; sonraki(); ad_ifadesi(s)
+    yoksa: hata("burada bir değer bekleniyordu"); sayıdır(0)
+    sonekler(taban, olur)
+
+iş sonekler(taban, olur)
+    döngü
+        t = K_tür
+        eğer t == '[' veya t == '{'
+            k = OKU
+            eğer t == '[': k = OKU4
+            b = yazmaca()
+            D_y = büyüğü(taban, b + 1)
+            sonraki()
+            ifade(1)
+            eğer D_ters: yazmaca()
+            i = D_kd & 255
+            eğer değil D_kt ve küçük_mü(D_kd): k |= 128 yoksa: i = yazmaca()
+            im(t + 2)                # "[" ile "]", "{" ile "}" arası ikişer
+            eğer olur ve (K_tür == '=' veya K_tür > ATAMA)
+                t = K_tür - ATAMA
+                sonraki()
+                eğer t < 0: ifade(1)
+                yoksa
+                    g = geçici()
+                    komut(k, g, b, i)
+                    ifade(1)
+                    birleştir(t, 1, g, g)
+                komut(k + 1, yazmaca(), b, i)
+                D_son = -1; D_etki = 1
+                dön
+            D_y = taban
+            g = geçici()
+            komut(k, g, b, i)
+            yazmaçtır(g)
+            D_etki = 0
+        yoksa eğer t == '('
+            r = yazmaca()
+            b = büyüğü(taban, r + 1)
+            değerler(b)
+            komut(ÇAĞIRT, b, r, 0)
+            döndü(b)
+            D_y = taban + 1
+            yükle(taban)
+        yoksa: dön
+
+# "(" okunmuş durumda; değerleri b, b+1, … yazmaçlarına koyar, sayısını döndürür.
+iş değerler(b)
+    n = 0
+    sonraki()
+    döngü K_tür != ')'
+        D_y = b + n
+        ifade(1)
+        D_y = b + n
+        yükle(geçici())
+        n += 1
+        eğer K_tür != ',': çık
+        sonraki()
+    im(')')
+    dön n
+
+iş çağır(s, n, b)
+    eğer değil s[S_TÜR]: s[S_TÜR] = BEKLİYOR
+    eğer s[S_SAYI] < 0: s[S_SAYI] = n
+    eğer s[S_SAYI] != n
+        a = s[S_ALT]
+        eğer s[S_TÜR] == BEKLİYOR ve a ve a[S_SAYI] == n: K_söz = s[S_YER]  # ilk çağrı yanlışmış
+        ad_hatası("başka sayıda değer ister", s)
+    iş_adresi(ÇAĞIR, b, s)
+    döndü(b)
+
+# Çağrı bitti; yanıtı b yazmacında.
+iş döndü(b): D_son = -1; yazmaçtır(b); D_y = b + 1; D_etki = 1
+
+# Adresi henüz bilinmeyen işlere yapılan göndermeler zincirlenir.
+iş iş_adresi(k, a, s)
+    y = Kod
+    n_komut(k, a, s[S_DEĞER])
+    eğer s[S_TÜR] == BEKLİYOR: s[S_DEĞER] = y
+
+iş yerel_bul(s)
+    döngü i = D_n - 1 .. -1 adım -1: eğer D_yerel[i] == s: dön i
+    dön -1
+
+iş yerel_ekle(s)
+    eğer s ve büyük_mü(s): hata("yerel adlar küçük harfle başlar")
+    D_yerel[D_n] = s
+    D_n += 1
+    D_y = D_n
+    eğer D_n > 200: hata("bu iş çok fazla değişken kullanıyor")
+
+iş yerel_at(n): D_n = n; D_y = n
+
+iş genel_yap(s)
+    eğer değil s[S_TÜR]
+        s[S_TÜR] = GENELDİR
+        s[S_DEĞER] = Genel
+        Genel += 1
+        eğer Genel == 0xE00 veya Genel == 0x1000: sığmadı()
+    eğer s[S_TÜR] != GENELDİR: ad_hatası("değiştirilemez", s)
+
+iş büyük_mü(s): dön Sınıf{s{S_AD}} & BÜYÜK
+
+iş ad_ifadesi(s)
+    y = yerel_bul(s)
+    D_etki = 0
+    eğer y >= 0: yazmaçtır(y); dön
+    eğer değil s[S_TÜR] ve büyük_mü(s): genel_yap(s)
+    t = s[S_TÜR]
+    eğer t == SABİTTİR veya t == İŞTİR ve K_tür != '(': s[S_ALT] = Katman; sayıdır(s[S_DEĞER]); dön
+    eğer t == YERLİDİR: yerli_çağrı(s); dön
+    h = geçici()
+    eğer t == GENELDİR: n_komut(GENELDEN, h, s[S_DEĞER]); yazmaçtır(h); dön
+    eğer K_tür == '('
+        eğer t == İŞTİR ve s < Katman       # bu adı belki program sonra kendi işine verir
+            t = s
+            s = yeni_simge(t + S_AD)
+            s[S_ALT] = t
+        çağır(s, değerler(h), h)
+        dön
+    eğer değil t: s[S_TÜR] = BEKLİYOR
+    iş_adresi(AL, h, s)
+    D_son = -1
+    yazmaçtır(h)
+
+iş yerli_çağrı(s)
+    b = D_y
+    k = s[S_DEĞER]
+    eğer K_tür != '(': im('('); dön
+    eğer k == AYGIT
+        sonraki()
+        ifade(1)
+        eğer D_kt: hata("aygıt numarası bir sabit olmalı")
+        no = D_kd
+        D_y = b
+        eğer K_tür == ',': değerler(b) yoksa: im(')')
+        komut(AYGIT, b, b, no)
+    yoksa
+        eğer değerler(b) != 3: ad_hatası("3 değer ister", s)
+        komut(k, b, b + 1, b + 2)
+    döndü(b)
+
+# ---------------------------------------------------------------- veri
+
+iş veri_ilerlet(n)
+    Veri += n
+    eğer Veri == 0x078000 veya Veri == 0x080000: Veri -= 4; sığmadı()
+
+iş bayt_koy(b): (Veri + Kayma){0} = b; veri_ilerlet(1)
+
+iş metin_koy(p, son)
+    a = Veri
+    döngü p < son
+        h = p{0}
+        p += 1
+        eğer h == '\\': h = kaçış(p{0}); p += 1
+        bayt_koy(h)
+    bayt_koy(0)
+    dön a
+
+iş dizi_koy()
+    baş = Dizi_n
+    sonraki()
+    döngü K_tür != ']'
+        y = D_y
+        ifade(1)
+        eğer D_kt: hata("dizinin içindekiler sabit olmalı")
+        D_y = y
+        Dizi[Dizi_n] = D_kd
+        Dizi_n += 1
+        eğer Dizi_n > 16000: sığmadı()
+        eğer K_tür != ',': çık
+        sonraki()
+    im(']')
+    döngü Veri & 3: bayt_koy(0)
+    sayıdır(Veri)
+    döngü i = baş .. Dizi_n: (Veri + Kayma)[0] = Dizi[i]; veri_ilerlet(4)
+    Dizi_n = baş
+
+# ---------------------------------------------------------------- deyimler
+
+iş satırı_derle(): eğer değil deyimler(): bekle(SATIRSONU, "burada satır sonu bekleniyordu")
+
+# ";" ile ayrılmış deyimler
+iş deyimler()
+    döngü
+        bitti = deyim()
+        eğer bitti veya K_tür != ';': dön bitti
+        sonraki()
+        eğer K_tür == SATIRSONU: dön 0
+
+iş deyim_bitti(): dön K_tür == SATIRSONU veya K_tür == ';' veya K_tür == YOKSA
+
+# Yanıt 1 ise deyim satır sonunu da almıştır.
+iş deyim()
+    t = K_tür
+    D_y = D_n
+    D_etki = 0
+    eğer t == AD
+        s = K_ad
+        sonraki()
+        eğer K_tür == '=' veya K_tür > ATAMA: atama(s); dön 0
+        ad_ifadesi(s)
+        sonekler(D_n, 1)
+        etkisini_sor()
+    yoksa eğer t == EĞER: sonraki(); dön eğer_deyimi()
+    yoksa eğer t == DÖNGÜ: sonraki(); dön döngü_deyimi()
+    yoksa eğer t == DÖNDÜR
+        sonraki()
+        eğer deyim_bitti(): sayıdır(0) yoksa: ifade(1)
+        eğer değil D_kt ve küçük_mü(D_kd): sayı_komut(DÖN, 0, 0, D_kd)
+        yoksa: komut(DÖN, 0, 0, yazmaca())
+        D_son = -1
+        D_sondön = Kod
+    yoksa eğer t == ÇIK veya t == GEÇ
+        sonraki()
+        eğer D_çık < 0: hata("\"çık\" ve \"geç\" yalnızca döngü içinde olur")
+        yoksa eğer t == ÇIK: D_çık = atla(GİT, 0, D_çık)
+        yoksa: D_geç = atla(GİT, 0, D_geç)
+    yoksa eğer t == YAZDIR: sonraki(); yaz_deyimi()
+    yoksa eğer t == İŞ: dön iş_tanımı()
+    yoksa eğer t == SABİT: sabit_tanımı()
+    yoksa eğer t == '(': D_olur = 1; birincil(); etkisini_sor()
+    yoksa: hata("bu satır anlaşılmadı")
+    dön 0
+
+iş etkisini_sor(): eğer değil D_etki: hata("bu satır hiçbir şey yapmıyor")
+
+iş atama(s)
+    t = K_tür - ATAMA
+    sonraki()
+    eğer büyük_mü(s)
+        genel_yap(s)
+        s[S_ALT] = 1
+        eğer t < 0: ifade(1)
+        yoksa
+            h = geçici()
+            n_komut(GENELDEN, h, s[S_DEĞER])
+            ifade(1)
+            birleştir(t, 1, h, h)
+        n_komut(GENELE, yazmaca(), s[S_DEĞER])
+        D_son = -1
+        dön
+    y = yerel_bul(s)
+    eğer t >= 0
+        eğer y < 0: ad_hatası("henüz değer almamış", s); dön
+        ifade(1)
+        birleştir(t, 1, y, D_n)
+        yükle(y)
+    yoksa
+        ifade(1)
+        eğer y >= 0: yükle(y) yoksa: yükle(D_n); yerel_ekle(s)
+    D_son = -1
+
+# İki noktadan sonra aynı satırda ya da altında daha içeriden yazılmış deyimler
+iş blok()
+    n = D_n
+    altta = 0
+    derinleş()
+    eğer K_tür == ':' veya D_içi
+        im(':')
+        D_içi += 1
+        deyimler()
+        D_içi -= 1
+    yoksa
+        altta = 1
+        bekle(SATIRSONU, "burada \":\" ya da satır sonu bekleniyordu")
+        bekle(GİRİNTİ, "burada daha içeriden başlayan bir satır bekleniyordu")
+        döngü K_tür != ÇIKINTI ve K_tür != SON: satırı_derle()
+        sonraki()
+    D_derin -= 1
+    yerel_at(n)
+    dön altta
+
+iş satırı_bitir(bitti)
+    eğer değil bitti ve değil D_içi ve K_tür == SATIRSONU: sonraki(); dön 1
+    dön bitti
+
+# Değer doğruysa (t = 1) ya da yanlışsa (t = 0) atlayan komutu z zincirine ekler.
+iş dallan(z, t)
+    eğer D_kt: dön atla(SIFIRSA + (D_ters ^ t), D_kd, z)
+    eğer (değil D_kd) == t: dön z
+    dön atla(GİT, 0, z)
+
+# Koşulu derler; "ve" ile "veya" burada değer üretmez, dallanır. Tutmazsa atlayanların zincirini
+# döndürür.
+iş koşul()
+    yanlış = 0; doğru = 0
+    döngü
+        D_y = D_n
+        ifade(3)
+        eğer K_tür == BİRİ: doğru = dallan(doğru, 1); buraya(yanlış); yanlış = 0
+        yoksa: yanlış = dallan(yanlış, 0)
+        eğer K_tür != BİRİ ve K_tür != İKİSİ: çık
+        sonraki()
+    buraya(doğru)
+    dön yanlış
+
+iş eğer_deyimi()
+    son = 0; j = 0; bitti = 0
+    döngü
+        j = koşul()
+        bitti = satırı_bitir(blok())
+        eğer K_tür != YOKSA: çık
+        son = atla(GİT, 0, son)
+        buraya(j)
+        j = 0
+        sonraki()
+        eğer K_tür != EĞER: bitti = satırı_bitir(blok()); çık
+        sonraki()
+    buraya(j)
+    buraya(son)
+    dön bitti
+
+iş sayaçlı_mı()
+    p = K_yer
+    döngü p{0} == ' ': p += 1
+    dön p{0} == '=' ve p{1} != '='
+
+iş döngü_deyimi()
+    eski_çık = D_çık; eski_geç = D_geç; n = D_n; bitti = 0
+    D_çık = 0; D_geç = 0
+    eğer K_tür == AD ve sayaçlı_mı()
+        s = K_ad
+        sonraki()
+        sonraki()
+        ifade(1)
+        yükle(n)
+        yerel_ekle(s)
+        bekle(ARALIK, "burada \"..\" bekleniyordu")
+        ifade(1)
+        eğer D_ters: yazmaca()
+        sayı = 128
+        son = D_kd
+        eğer D_kt veya değil küçük_mü(son)
+            sayı = 0
+            son = D_n
+            yükle(son)
+            yerel_ekle(0)
+        adım_ = 1
+        eğer K_tür == ADIM
+            sonraki()
+            ifade(1)
+            eğer D_kt veya değil D_kd: hata("adım, sıfırdan başka bir sabit olmalı")
+            adım_ = D_kd
+        ilk = atla(GİT, 0, 0)
+        baş = etiket()
+        bitti = blok()
+        buraya(D_geç)
+        sayıdır(adım_)
+        birleştir('+', 1, n, D_n)
+        yükle(n)
+        buraya(ilk)
+        geri = adım_ < 0                # ileri: i < son;  geri: değil (i <= son)
+        komut(KÜÇÜK + geri | sayı, D_n, n, son & 255)
+        geri_atla(DOLUYSA - geri, D_n, baş)
+    yoksa
+        baş = etiket()
+        eğer K_tür != SATIRSONU ve K_tür != ':': D_çık = koşul()
+        bitti = blok()
+        zincirle(D_geç, baş, 1)
+        geri_atla(GİT, 0, baş)
+    buraya(D_çık)
+    D_çık = eski_çık
+    D_geç = eski_geç
+    yerel_at(n)
+    dön bitti
+
+# Tanımlanan adın simgesi. Alttaki sistemin aynı türden bir adı, bu programda daha anılmadıysa,
+# yeni bir simgeyle gölgelenir: sistemin kendisi eskisini kullanmayı sürdürür.
+iş yeni_ad(s, tür)
+    t = s[S_TÜR]
+    eğer değil t veya t == BEKLİYOR ve tür == İŞTİR: dön s
+    eğer s >= Katman veya t != tür veya s[S_ALT] == Katman: ad_hatası("zaten var", s)
+    dön yeni_simge(s + S_AD)
+
+iş iş_tanımı()
+    sonraki()
+    s = K_ad
+    eğer K_tür != AD: hata("burada işin adı bekleniyordu"); dön 0
+    eğer büyük_mü(s): hata("işlerin adı küçük harfle başlar")
+    eğer D_derin: hata("işler yalnızca en dış girintide tanımlanır")
+    s = yeni_ad(s, İŞTİR)
+    sonraki()
+    im('(')
+    n = D_n                      # en dıştaki yereller işin içinden görünmez
+    D_yerel += n * 4
+    D_n = 0
+    üstünden = atla(GİT, 0, 0)
+    döngü K_tür == AD
+        yerel_ekle(K_ad)
+        sonraki()
+        eğer K_tür != ',': çık
+        sonraki()
+    im(')')
+    eğer s[S_SAYI] >= 0 ve s[S_SAYI] != D_n
+        ad_hatası("daha önce başka sayıda değerle çağrılmış", s)
+    adres = etiket()
+    eğer s[S_TÜR] == BEKLİYOR: zincirle(s[S_DEĞER], adres, 0)
+    s[S_TÜR] = İŞTİR
+    s[S_DEĞER] = adres << 16 >> 16    # AL'ın yükleyeceği sayı; iş her yerde aynı sayı olsun
+    s[S_SAYI] = D_n
+    bitti = satırı_bitir(blok())
+    eğer D_sondön != Kod veya D_etiket == Kod: sayı_komut(DÖN, 0, 0, 0)
+    D_yerel = Yereller
+    yerel_at(n)
+    buraya(üstünden)
+    dön bitti
+
+iş sabit_tanımı()
+    döngü
+        sonraki()
+        s = K_ad
+        eğer K_tür != AD veya değil büyük_mü(s): hata("sabitlerin adı büyük harfle başlar"); dön
+        s = yeni_ad(s, SABİTTİR)
+        sonraki()
+        im('=')
+        D_y = D_n
+        ifade(1)
+        eğer D_kt: hata("sabitin değeri derlenirken belli olmalı")
+        s[S_TÜR] = SABİTTİR
+        s[S_DEĞER] = D_kd
+        eğer K_tür != ',': dön
+
+iş yazıcıyı_çağır(s): yükle(D_n); çağır(s, 1, D_n)
+
+iş yaz_deyimi()
+    döngü
+        D_y = D_n
+        eğer K_tür == METİN: şablon()
+        yoksa: ifade(1); yazıcıyı_çağır(adlı("yaz_sayı"))
+        eğer K_tür != ',': çık
+        sonraki()
+        eğer deyim_bitti(): dön
+    D_y = D_n
+    çağır(adlı("satır"), 0, D_y)
+
+# Metindeki {ifade:biçim} parçalarını ayrı ayrı derler. İfade metinden dışarı taşmasın diye bu
+# sırada kapanan tırnağın yerinde 0 durur.
+iş şablon()
+    p = K_söz + 1
+    son = K_yer - 1
+    son{0} = 0
+    döngü
+        q = p
+        döngü q{0} ve q{0} != '{': q += 1 + (q{0} == '\\')
+        eğer q > p: D_y = D_n; sayıdır(metin_koy(p, q)); yazıcıyı_çağır(adlı("yaz_metin"))
+        eğer değil q{0}: çık
+        K_yer = q + 1
+        K_ayraç = 1
+        D_y = D_n
+        sonraki()
+        ifade(1)
+        s = adlı("yaz_sayı")
+        eğer K_tür == ':'
+            sonraki()
+            eğer K_tür != AD: hata("burada bir biçim adı bekleniyordu"); çık
+            t = Dizi + 65400
+            kopyala(t, "yaz_", 4)
+            kopyala(t + 4, K_ad + S_AD, 120)
+            s = adlı(t)
+            sonraki()
+        yazıcıyı_çağır(s)
+        eğer K_tür != '}': hata("metnin içinde \"}\" bekleniyordu"); çık
+        p = K_yer
+    son{0} = '"'
+    K_yer = son + 1
+    K_ayraç = 0
+    sonraki()
+
+# ---------------------------------------------------------------- derle
+
+# "uzun" harflik kaynağı derler. Başarılıysa programın giriş adresini döndürür; değilse -1
+# döner, hatayı Hata, Hata_adı, Hata_yeri, Hata_satırı ve Hata_dosyası anlatır.
+iş derle(kaynak, uzun)
+    kaynak{uzun} = 0
+    Hata = 0
+    K_yer = kaynak; K_tür = SATIRSONU; K_ayraç = 0
+    K_girinti = Girintiler; Girintiler[0] = 0
+    D_yerel = Yereller; D_n = 0; D_derin = 0; D_içi = 0; D_çık = -1; D_sondön = -1
+    Dizi_n = 0
+    giriş = etiket()
+    sonraki()
+    döngü K_tür != SON: satırı_derle()
+    sayı_komut(DÖN, 0, 0, 0)
+    # bekleyen işleri alt katmandakilere bağla; tanımsız kalan adlardan en önce geçeni bul
+    e = 0
+    s = SİMGELER + 4096
+    döngü s < Simge_sonu
+        t = s[S_TÜR]
+        a = s[S_ALT]
+        eğer t == BEKLİYOR ve a ve a[S_SAYI] == s[S_SAYI]
+            zincirle(s[S_DEĞER], a[S_DEĞER], 0)
+            s[S_TÜR] = İŞTİR; s[S_DEĞER] = a[S_DEĞER]
+        yoksa eğer (t == BEKLİYOR veya t == GENELDİR ve değil a) ve s[S_YER] < K_söz
+            e = s; K_söz = s[S_YER]
+        s += S_AD + uzunluk(s + S_AD) + 4 & -4
+    eğer e
+        m = "burada bilinmiyor"
+        eğer e[S_ALT]: m = "başka sayıda değer ister"
+        eğer e[S_TÜR] == GENELDİR: m = "hiç değer almamış"
+        ad_hatası(m, e)
+    eğer değil Hata: dön giriş
+    # satırı say; "#: ad" satırı yeni bir dosya başlatır
+    Hata_satırı = 0
+    Hata_dosyası = 0
+    p = kaynak
+    döngü p <= Hata_yeri
+        Hata_satırı += 1
+        eğer p{0} == '#' ve p{1} == ':' ve p{2} == ' ': Hata_satırı = 0; Hata_dosyası = p + 3
+        p = satır_sonu(p) + 1
+    dön -1

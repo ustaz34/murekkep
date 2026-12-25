@@ -1,0 +1,76 @@
+# Deneme 1: modelin kabaca boyu
+sabit N = 13
+sabit BAĞLAM = 32                          # sözcük
+iş model(t, p, son, kod)
+    n = t + 0x10000                         # ağırlık kümeleri
+    ö = t + 0x8000
+    y = t + 0x200000
+    st = t + 0x4000
+    döngü p < son
+        # bağlamların özeti
+        b = "ab abc abcd abcdef w vw kw sk dx skx gkl bcm "
+        c = t
+        h = 0
+        döngü b{0}
+            z = b{0}
+            eğer z > ' ': h = (h + ö[z]) * 0x2F0B4C47
+            yoksa: c[-1] = h; c += 1088; h = c
+            b += 1
+        # kararlar
+        d = 1; v = 0; k = 3; g = 0
+        q = "deneme"
+        döngü
+            # kova
+            döngü değil g
+                g = 1
+                döngü c = t .. t + N * 1088 adım 1088
+                    x = c[-1] + d * 0x3D4D51CB
+                    a = y + (x >>> 10 & -4)
+                    eğer (a[0] ^ x) & 255: a[0] = x & 255
+                    c[-2] = a
+            # tahmin
+            w1 = (d << 3 | kod) & 4095
+            w2 = kod
+            x = 0
+            döngü c = t .. t + N * 1088 adım 1088
+                a = c[-2]
+                s = st[c[a{g}] >>> 20]
+                c[-3] = s
+                x += s *. (c[w1] + c[w2])
+            x = arada(x >> 4, -2047, 2047)
+            r = (st + 0x4000)[x + 2048]
+            bit = bit_al(r)
+            e = (bit << 16) - r
+            eğer mutlak(e) > 512
+                e /= 14
+                u = -bit >>> 10
+                m = ö + bit * 256
+                döngü c = t .. t + N * 1088 adım 1088
+                    x = c[-3] *. e
+                    c[w1] += x
+                    c[w2] += x
+                    a = c[-2]
+                    s = a{g}
+                    a{g} = m{s}
+                    x = c[s]
+                    a = x & 1023
+                    c[s] = x + ((u - (x >>> 10)) / (a + 2) << 10) + (a < 255)
+            g = g * 2 + bit
+            eğer g > 3: g = 0
+            d = d * 2 + bit
+            v = v * 2 + bit
+            k -= 1
+            eğer değil k
+                eğer d > 15: çık
+                k = 0x84433320 >> v * 4 & 15
+                q += "deneme2"{v}
+                v = 0
+                eğer değil k: çık
+        eğer d < 256: v = q{v}
+        p{0} = v
+        p += 1
+        kopyala(ö + 4, ö, 80)
+        ö[0] = v
+iş bit_al(p): dön 0
+iş arada(x, a, b): dön 0
+iş mutlak(x): dön 0

@@ -1,0 +1,110 @@
+# Model: sıradaki harfi, öncekilere bakarak tahmin eder.
+sabit UZMAN = 12                 # kaç uzman
+sabit TABLO = 0x4F0000, KOVA = 0x60000
+sabit KARMA = 0x2F0B4C47
+
+iş model(t, p, son, ham)
+    doldur(TABLO, 0, KOVA * 8)
+    doldur(t, 0, 0x10000)
+    n = 0x40000
+    k = t + n
+    l = k + n
+    # lojistik eğri ile tersi
+    u = 0; j = 0
+    döngü x = 0 .. 32000
+        a = u >> 7
+        k[x] = a; k[-x] = -a
+        z = x * 300
+        döngü j <= a: l[j] = z; l[-j] = -z; j += 1
+        u += 0x200000 - (u *. u >> 7) >> 8
+    # sayaçlar
+    döngü j = 0 .. 256
+        a = j & 15; x = j >> 4
+        t{j + 512} = (x + (x < 15)) * 16 + (a + 1 >> 1)
+        t{j + 768} = (x + 1 >> 1) * 16 + a + (a < 15)
+    # uzmanlar
+    c = l + n
+    döngü j = c .. c + UZMAN * 0x2000 adım 4: j[0] = 0xE0002
+    x = 0
+    döngü j = 0 .. UZMAN: c += 0x2000; c[-1] = x; x = c
+    n = c
+    döngü p < son
+        # her uzmanın baktığı yerin özeti
+        b = "ab abc abcd abcdef w vw kw sk dx skx gkl bcm "
+        x = t
+        eğer ham: b = "ab abc abcd abcdef w vw kw sk dx skx gkl bcm "; x += (p & 3) * 4
+        c = n
+        döngü c
+            h = c - t
+            döngü b{0} > ' '
+                h = (h + x[b{0}]) * KARMA
+                b += 1
+            b += 1
+            c[-2] = h ^ h >>> 15
+            c = c[-1]
+        d = ham
+        döngü
+            x = d * KARMA
+            w2 = t[8] + 0x100
+            z = 255
+            c = n
+            döngü c
+                h = c[-2] + x
+                a = TABLO + (h >>> 8) % KOVA * 8
+                w2 += 4
+                eğer (a[0] ^ h) & z
+                    o = a ^ 8
+                    eğer (o[0] ^ h) & z
+                        s = a{1}; j = o{1}
+                        eğer (j & 15) + (j >> 4) < (s & 15) + (s >> 4): a = o
+                        a[0] = h & z; a[1] = 0
+                        w2 -= 4
+                    yoksa: a = o
+                c[-3] = a
+                c = c[-1]
+            w3 = (t[7] & 511) + 512
+            w1 = (d & 15) * 64 + (t[7] & 7) * 8 + 0x400
+            g = 1
+            döngü g < 8
+                w = w1 + g
+                x = 0
+                c = n
+                döngü c
+                    a = c[-3]
+                    a = l[c[a{g}] >> 16]
+                    c[-4] = a
+                    x += a *. (c[w] + c[w2] + c[w3])
+                    c = c[-1]
+                a = k[x >> 16]
+                bit = bit_al(a + 0x7fff)
+                h = (bit << 16) - 0x7fff
+                a = h - a
+                eğer a *. a > 4
+                    h <<= 6
+                    m = t + (bit + 2) * 256
+                    z = 1023
+                    c = n
+                    döngü c
+                        x = c[-4] *. a
+                        c[w] += x
+                        c[w2] += x
+                        c[w3] += x
+                        o = c[-3]
+                        s = o{g}
+                        o{g} = m{s}
+                        x = c[s]
+                        j = x & z
+                        c[s] = x + ((h - (x >> 10)) / j << 10) + (j < z)
+                        c = c[-1]
+                g = g * 2 + bit
+            d = d * 8 + g - 8
+            eğer değil d veya d > 7 ve d < 56: çık
+            eğer d > 3583: çık
+        s = 7
+        eğer d < 56: s = d >> 3; d = "abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh"{d}
+        p{0} = d
+        p += 1
+        # özellikler
+        kopyala(t + 4, t, 80)
+        t[0] = d
+        t[7] = t[7] << 3 | s

@@ -1,0 +1,104 @@
+# Yaprak: baytları kâğıda basılacak noktalara çevirir.
+#
+# Kâğıt buruşur, lekelenir; bu yüzden her 255 baytlık öbeğin p baytı onarım içindir
+# (Reed–Solomon): öbeğin p / 2 baytı bozulsa bile eksiksiz geri gelir. Hesap, 256 sayılık bir
+# cisimde yapılır: toplama ^ işlemidir, çarpma ise üslerin toplamı (Üsler, Loglar tabloları).
+
+Üsler = yer(512)
+Loglar = yer(256)
+Üreteç = yer(256)            # üreteç çokterimlisinin katsayıları, log olarak
+Artan = yer(256)
+Künye = yer(64)
+
+x = 1
+döngü i = 0 .. 255
+    Üsler{i} = x; Üsler{i + 255} = x
+    Loglar{x} = i
+    x <<= 1
+    eğer x > 255: x ^= 0x11d
+
+# Yaprağın boyu 28m + 5'e 28n + 5 göze olsun, her öbeğin p baytı onarıma ayrılsın.
+iş yaprak_kur(m, n, p)
+    Pul_eni = m; Pul_boyu = n; Onarım = p
+    Yaprak_eni = 28 * m + 5
+    Yaprak_boyu = 28 * n + 5
+    Gözeler = Yaprak_eni * Yaprak_boyu - 924 - (m + 1) * (n + 1) * 25     # veri taşıyanlar
+    Öbekler = (Gözeler - 512) / 2040
+    Yük = (255 - p) * Öbekler                                             # taşıdığı bayt
+    Gövde = yer(Gözeler >> 3)
+
+# g'den başlayıp "ara" bayt arayla duran k baytın ardına, aynı arayla p onarım baytı yazar.
+iş onarım_ekle(g, k, p, ara)
+    a = Artan; u = Üreteç; ü = Üsler; l = Loglar
+    doldur(a, 0, 256)
+    a{0} = 1                 # üreteç: (x - 1)(x - a)(x - a²)… , a = 2
+    döngü i = 0 .. p
+        döngü j = i + 1 .. 0 adım -1
+            eğer a{j - 1}: a{j} ^= ü{l{a{j - 1}} + i}
+    döngü j = 0 .. p: u{j} = l{a{j + 1}}
+    doldur(a, 0, 256)
+    döngü i = 0 .. k         # veri çokterimlisini üretece böl, kalanı tut
+        f = g{0} ^ a{0}
+        g += ara
+        kopyala(a, a + 1, p)
+        eğer f
+            f = l{f}
+            döngü j = 0 .. p: a{j} ^= ü{f + u{j}}
+    döngü j = 0 .. p: g{0} = a{j}; g += ara
+
+iş crc32(p, n)
+    c = -1
+    döngü i = p .. p + n
+        c ^= i{0}
+        döngü j = 0 .. 8: c = c >>> 1 ^ (0xEDB88320 & -(c & 1))
+    dön ~c
+
+iş bayt_dizisi(hedef, değer): döngü i = 0 .. 4: hedef{i} = değer >> i * 8
+
+# "uzun" baytlık verinin "no" numaralı yaprağını hazırlar. D veri yaprağından sonra bir eşlik
+# yaprağı gelirse (E = 1) o, bütün parçaların XOR'udur: dördünden biri yitse ötekilerden bulunur.
+# Verinin ardı, son parça doluncaya kadar 0 olmalıdır.
+iş yaprağı_hazırla(veri, uzun, tür, no, d, e)
+    doldur(Gövde, 0, Gözeler >> 3)
+    g = Gövde
+    eğer no < d: kopyala(g, veri + no * Yük, Yük)
+    yoksa: döngü i = 0 .. d * Yük: g{i % Yük} ^= veri{i}
+    döngü i = 0 .. Öbekler: onarım_ekle(g + i, 255 - Onarım, Onarım, Öbekler)
+    s = 1206                 # maske: siyahla beyaz dengeli dağılsın
+    döngü i = 0 .. Gözeler - 505 >> 3
+        s = s * 1103515245 + 12345 & 0x7fffffff
+        g{i} ^= s >> 16
+    k = Künye
+    k{0} = 'M'; k{1} = 'Ü'; k{2} = 1; k{3} = tür; k{4} = no; k{5} = d; k{6} = e; k{7} = Onarım
+    bayt_dizisi(k + 8, uzun)
+    bayt_dizisi(k + 12, crc32(veri, uzun))
+    onarım_ekle(k, 16, 48, 1)
+
+# Hazırlanan yaprağın siyah olan her veri gözesi için f(x, y) işini çağırır. Künyenin 512 biti
+# sayfaya eşit aralıklarla serpilmiştir, aralarını gövdenin bitleri doldurur.
+iş gözeleri_gez(f)
+    q = Gözeler / 512
+    k = 0; b = 0; sayaç = 0
+    sağ = Yaprak_eni - 16; alt = Yaprak_boyu - 16
+    döngü y = 0 .. Yaprak_boyu
+        kenar = y < 16 veya y >= alt
+        pullu = y % 28 < 5
+        döngü x = 0 .. Yaprak_eni
+            eğer kenar ve (x < 16 veya x >= sağ) veya pullu ve x % 28 < 5: geç
+            w = Gövde{b >> 3} >> (b & 7)
+            eğer sayaç veya k == 512: b += 1
+            yoksa: w = Künye{k >> 3} >> (k & 7); k += 1; sayaç = q
+            sayaç -= 1
+            eğer w & 1: f(x, y)
+
+# Köşelerdeki gözler ve aradaki pullar için f(x, y, çap) çağırır; çap gözenin yedide biridir,
+# eksiyse kâğıt rengidir.
+iş işaretleri_gez(f)
+    döngü j = 0 .. 2
+        döngü i = 0 .. 2
+            x = 7 + i * (Yaprak_eni - 15)
+            y = 7 + j * (Yaprak_boyu - 15)
+            f(x, y, 105); f(x, y, -75); f(x, y, 45)
+    döngü j = 0 .. Pul_boyu + 1
+        döngü i = 0 .. Pul_eni + 1
+            eğer i % Pul_eni veya j % Pul_boyu: f(i * 28 + 2, j * 28 + 2, 21)

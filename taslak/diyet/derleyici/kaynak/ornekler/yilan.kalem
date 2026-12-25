@@ -1,0 +1,77 @@
+# Yılan: tatlı dil onu deliğinden çıkarır. Harfleri
+# sırayla yedir. Oklarla yönet ya da parmağını koy,
+# peşinden gelsin.
+
+sabit HÜCRE = 20, TAVAN = 42, SÜRE = 150
+Söz = "tatlı dil yılanı deliğinden çıkarır"
+Yılan = yer(400)        # baştan kuyruğa boğumlar: x, y
+
+# Yılanın ilk n boğumundan biri (x, y)'de mi?
+iş yılanda(n, x, y)
+    döngü p = Yılan .. Yılan + n * 8 adım 8
+        eğer p[0] == x ve p[1] == y: dön 1
+    dön 0
+
+# Harfi (x, y)'ye ortalar.
+iş harf_koy(h, x, y)
+    harf_bas(h, x - (harf_eni(h) >> 1), y - 8)
+
+iş oyun()
+    n = 0                   # yuttuğu harf sayısı
+    yön = 1                 # sol, sağ, yukarı, aşağı
+    dx = -1; dy = 0; t = 0; bitti = 0
+    a = 70; b = TAVAN + 10 * HÜCRE    # sıradaki harf
+    döngü p = Yılan .. Yılan + 400 adım 8
+        p[0] = 370; p[1] = b
+    döngü değil bitti ve kare()
+        eğer Tuş ve Tuş < 5: yön = Tuş
+        x = Yılan[0]; y = Yılan[1]
+        u = Px - x; v = Py - y
+        k = u * dx + v * dy # parmak ne kadar ileride
+        eğer Tutuyor ve k < mutlak(u * dy + v * dx)
+            eğer dx: yön = 3 + (v > 0)
+            yoksa: yön = 1 + (u > 0)
+        t += Geçen
+        eğer t >= SÜRE
+            t = n           # büyüdükçe hızlanır
+            u = (yön == 2) - (yön == 1)
+            v = (yön == 4) - (yön == 3)
+            eğer yılanda(n, x + u * HÜCRE, y + v * HÜCRE)
+                u = dx; v = dy      # boynuna dönmez
+            dx = u; dy = v
+            x += dx * HÜCRE; y += dy * HÜCRE
+            bitti = (x < 0 veya x > EN veya y < TAVAN
+                veya y > BOY veya yılanda(n, x, y))
+            kopyala(Yılan + 8, Yılan, 392)
+            Yılan[0] = x; Yılan[1] = y
+            eğer x == a ve y == b
+                nota(6000 + n * 40, 300, 60)
+                n += 1 + (Söz{n + 1} == ' ')
+                bitti = değil Söz{n}
+                döngü yılanda(n + 5, a, b)
+                    a = rastgele(18) * HÜCRE + 10
+                    b = rastgele(24) * HÜCRE + TAVAN
+        ton(0); kutu(0, 22, EN, 490); ton(64)
+        yazı(Defter, KALIN)
+        harf_koy(Söz{n}, a, b)
+        çember(a, b, 9 + (Zaman >> 8 & 1))
+        yazı(Defter, KALIN | BEYAZ)
+        döngü i = n .. -1 adım -1   # kuyruktan başa
+            p = Yılan + i * 8
+            u = x; v = y
+            x = p[2] + (p[0] - p[2]) * t / SÜRE
+            y = p[3] + (p[1] - p[3]) * t / SÜRE
+            daire(x, y, 9)
+            eğer i < n
+                daire(u + x >> 1, v + y >> 1, 9)
+                harf_koy(Söz{i}, u, v)
+        döngü k = -4 .. 5 adım 8    # çatal dili, gözleri
+            u = x + dx * 18 + dy * k
+            v = y + dy * 18 + dx * k
+            ton(64); çizgi(x + dx * 10, y + dy * 10, u, v)
+            ton(0); daire(u - dx * 15, v - dy * 15, 1)
+    döngü bitti ve kare(): eğer Dokundu veya Tuş: dön 1
+    dön 0
+
+sayfa("yılan")
+döngü oyun(): geç

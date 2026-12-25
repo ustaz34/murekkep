@@ -1,0 +1,14 @@
+iş filiz(t, p, son, karar)
+    birim = 0x200000
+    doldur(t, 1, 0x2000)
+    döngü p < son
+        d = 1
+        döngü değil (d >> 8)
+            x = t + ((p & 3) << 8 | d) * 8
+            bit = karar(x[1] / (x[0] + x[1] >>> 16), p)
+            x[bit] += birim
+            d = d * 2 + bit
+            bit ^= 1
+            x[bit] = (x[bit] >> 1) + birim
+        p{0} = d
+        p += 1

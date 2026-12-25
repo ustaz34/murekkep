@@ -1,0 +1,2 @@
+import { oku } from './korpus.mjs'; import { yapraklariBul } from '/home/user/murekkep/js/yaprak-oku.js';
+const f = oku(process.argv[2]); const n = +process.argv[3] || 8; for (let i = 0; i < 3; i++) yapraklariBul(f.gri, f.en, f.boy, JSON.parse(process.argv[4] || '{}')); const t = performance.now(); for (let i = 0; i < n; i++) yapraklariBul(f.gri, f.en, f.boy, JSON.parse(process.argv[4] || '{}')); console.log('ort duvar ms', ((performance.now() - t) / n).toFixed(0));

@@ -1,0 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { kur } from './makinede.mjs';
+import { sıkıştır } from './js/sikistir.js';
+const { bayta } = await import('/home/user/murekkep/js/harfler.js');
+const K = '/tmp/claude-0/s/919849602988/scratchpad/sikistirma/kopya/';
+const y = bayta(readFileSync(K + 'kaynak/cekirdek.kalem', 'utf8')), kod = readFileSync('/tmp/claude-0/s/919849602988/scratchpad/sikistirma/ayar/kod.bin');
+const m = kur();
+const dene = (a, b) => { const x = m.sıkıştır(a, b).çıktı, j = sıkıştır([{ bayt: a }, { bayt: b, kod: true }]); return Buffer.compare(Buffer.from(x), Buffer.from(j)) === 0; };
+console.log('yalnız yazı', dene(y, []), 'yalnız kod', dene([], kod.subarray(0, 1000)), 'ikisi', dene(y, kod.subarray(0, 1000)), 'kod 2000', dene(y, kod.subarray(0, 2000)));
+for (const n of [100, 500, 1000, 1500, 2000]) console.log(n, dene(y.subarray(0, n), kod.subarray(0, 1000)), dene(y.subarray(0, n), []));
+for (const n of [4, 8, 16, 40, 100, 400, 800, 1000]) console.log('kod', n, dene([], kod.subarray(0, n)), dene([65], kod.subarray(0, n)), dene(y.subarray(0, 100), kod.subarray(0, n)));

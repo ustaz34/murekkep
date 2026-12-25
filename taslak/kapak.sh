@@ -1,0 +1,2 @@
+cd /home/user/murekkep; S=/tmp/claude-0/s/919849602988/scratchpad
+node araclar/dene.mjs -u kapak veri/gravur/gravur.kalem kaynak/kapak.kalem "ölç 1; bekle 15; çek $S/k0.png 1; bekle 12; çek $S/k1.png 1; bekle 5; çek $S/k2.png 1; bekle 6; çek $S/k3.png 1; bekle 10; çek $S/k4.png 1; bekle 12;çek $S/k5.png 1; ölç 3; bekle 60; çek $S/k6.png 1; ölç 5" && cd $S && montage k0.png k1.png k2.png k3.png k4.png k5.png k6.png -tile 7x1 -geometry 270x+3+3 -background gray e.png

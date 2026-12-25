@@ -1,0 +1,97 @@
+# Dolap: dosyalar.
+#
+# Kâğıttan gelenler iki uzun metindir, ilki sistemin kendisi; her dosya "#: adı" satırıyla başlar.
+# Ardından okurun kayıtları gelir; bunlar kâğıttaki adaşlarının önüne geçer.
+#
+# Kayıt: kaydın boyu, metnin boyu, 24 baytlık ad, metin, en az bir 0
+
+sabit D_AD = 0, D_METİN = 1, D_BOY = 2, D_TÜR = 3
+sabit SİSTEM = 0, KÂĞITTAN = 1, DEĞİŞTİ = 2, OKURUN = 4      # tür; DEĞİŞTİ ötekilere eklenir
+sabit DOLAP_İMİ = 0x6B72754D
+
+Asıllar = yer(2048)          # kâğıttakiler
+Dosyalar = yer(4096)
+
+iş dosya_ekle(ad, metin, boy, tür)
+    d = Dosyalar + Dosya_sayısı * 16
+    d[D_AD] = ad; d[D_METİN] = metin; d[D_BOY] = boy; d[D_TÜR] = tür
+    Dosya_sayısı += 1
+
+# Dosyanın tablodaki satırı; yoksa 0
+iş dosya(ad)
+    döngü d = Dosyalar .. Dosyalar + Dosya_sayısı * 16 adım 16
+        eğer aynı(d[D_AD], ad): dön d
+    dön 0
+
+iş dolabı_tazele()
+    kopyala(Dosyalar, Asıllar, 2048)
+    Dosya_sayısı = Asıl_sayısı
+    r = Kayıtlar + 8
+    döngü r < Kayıtlar + Kayıtlar[1]
+        d = dosya(r + 8)
+        eğer d: d[D_METİN] = r + 32; d[D_BOY] = r[1]; d[D_TÜR] |= DEĞİŞTİ
+        yoksa: dosya_ekle(r + 8, r + 32, r[1], OKURUN)
+        r += r[0]
+
+iş dolabı_sakla(): aygıt(7, Kayıtlar, Kayıtlar[1])
+
+# Okurun kaydını atar; kâğıttaki adaşı yeniden görünür.
+iş dosya_sil(ad)
+    r = Kayıtlar + 8
+    son = Kayıtlar + Kayıtlar[1]
+    döngü r < son ve değil aynı(r + 8, ad): r += r[0]
+    eğer r < son
+        n = r[0]
+        kopyala(r, r + n, son - r - n)
+        Kayıtlar[1] -= n
+    dolabı_tazele()
+
+# Yer yoksa 0 döndürür. Metinlerin yeri değişebilir.
+iş dosya_yaz(ad, metin, boy)
+    n = boy + 36 & -4
+    eğer Kayıtlar + Kayıtlar[1] + n > ÖZ veya Dosya_sayısı == 256: dön 0
+    dosya_sil(ad)
+    r = Kayıtlar + Kayıtlar[1]
+    doldur(r, 0, n)
+    r[0] = n
+    r[1] = boy
+    kopyala(r + 8, ad, küçüğü(uzunluk(ad), 23))
+    kopyala(r + 32, metin, boy)
+    Kayıtlar[1] += n
+    dolabı_tazele()
+    dolabı_sakla()
+    dön 1
+
+# Kâğıttaki dosyaları geldikleri gibi uç uca dizer; değişenlerin yeni hâlini koyar.
+iş dosyaları_diz(hedef)
+    döngü tür = SİSTEM .. KÂĞITTAN + 1
+        döngü d = Dosyalar .. Dosyalar + Asıl_sayısı * 16 adım 16
+            eğer (d[D_TÜR] & 1) == tür
+                hedef = metin_kopyala(metin_kopyala(hedef, "#: "), d[D_AD])
+                hedef{0} = 10
+                kopyala(hedef + 1, d[D_METİN], d[D_BOY] + 1)
+                hedef += d[D_BOY] + 1
+        hedef += 1
+    dön hedef
+
+# Kâğıttan gelen metni dosyalara böler, saklananları getirir.
+iş dolabı_aç()
+    p = DOLAP
+    döngü tür = SİSTEM .. KÂĞITTAN + 1
+        döngü p{1} == ':'
+            ad = p + 3
+            p = satır_sonu(ad)
+            p{0} = 0
+            p += 1
+            metin = p
+            döngü p{0} ve (p{0} != '#' veya p{1} != ':' veya p{-1} != 10): p += 1
+            p{0} = 0
+            dosya_ekle(ad, metin, p - metin, tür)
+        p += 1
+    Asıl_sayısı = Dosya_sayısı
+    kopyala(Asıllar, Dosyalar, 2048)
+    Kayıtlar = p + 3 & -4
+    Kayıtlar[0] = 0
+    aygıt(8, Kayıtlar, ÖZ - Kayıtlar)
+    eğer Kayıtlar[0] != DOLAP_İMİ: Kayıtlar[0] = DOLAP_İMİ; Kayıtlar[1] = 8
+    dolabı_tazele()

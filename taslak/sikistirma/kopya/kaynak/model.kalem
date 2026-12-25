@@ -1,0 +1,231 @@
+# Model: sıradaki harfi, öncekilere bakarak tahmin eder.
+#
+# Sıkıştırmak tahmin etmektir: ne geleceğini bilen, yalnız şaşırdığını yazar. Kâğıdı basan da
+# okuyan da bu modeli yürütür; aynı harflerden aynı şeyi öğrendikleri için hep aynı tahminde
+# bulunurlar.
+#
+# Harf, sekizlik basamaklarla söylenir. İlki türüdür: 0 boşluk, 1 ve 2 noktalama, 3 ünlü, 4 ve 5
+# ünsüz, 6 rakam. İkincisi harfin o türdeki yeridir. Başka harflerde tür 7'dir, ardından harfin üç
+# basamaklı kodu gelir. Her basamak üç karardır, her karar 0 ya da 1.
+#
+# Kararı on üç uzman tahmin eder. Her uzman yazının başka yanlarına bakar, o durumda önceden ne
+# geldiğini kovalarında tutar, buna göre bir söz söyler; durumu ilk kez görüyorsa susar. Sözler
+# tartılıp toplanır; doğruyu söyleyenin ağırlığı artar.
+
+sabit UZMAN = 13, KAYIT = 4096
+sabit HIZ = 131, AĞIRLIK = 26, KARMA_ÇARPANI = 0x2F0B4C47
+sabit TABLO = 0x3E0000                          # kovalar: 4 MB
+
+# Uzmanların neye baktığı. a b c d: son harfler, a en yenisi. 1 6: son bir, son altı harfin türü.
+# S: yarım kalmış sözcük. U: son sözcüğün başından beri yazılanlar, V: bir önceki sözcük ile
+# ardındakiler. M N: son bir, son dört noktalama; araya giren sözcük 0 sayılır. K: açıklamada mı,
+# tırnak içinde mi. A: kaç ayraç açık. E: en içteki ayraç hangi işin, kaçıncı değerdeyiz. F: kaçıncı
+# işin içindeyiz. B: yan yana kaç boşluk var. Ü: üst satırda aynı yerde duran harf. T: son iki
+# harfin ardından en son ne gelmişti. L: son beş harfin geçtiği eski bir yer izleniyorsa, orada
+# sıradaki harf.
+sabit YAZIDA = "KUaS TK abc b1MY S VabBY KNBA 6K aKMAB LKB NÜSa EKA FSaK"
+
+# Makine kodunda a … p: önceki dört komutun baytları; ` _ ^: bu komutun şimdiye kadarkileri.
+sabit KODDA = "` ^ _ c`_^ dh` ^` `d h`ef j cd`g d^ da`b _cd"
+
+# Türlerin sekizer harfi
+sabit TÜRLER = "        *.),=\n;:(\"><[-#+iüeöıuoatpsmçknşlğgdyzrb62438015"
+
+# Uzmanın kaydı: 256 sözcükte kovalardaki geçmişlerin anlamı (olasılık ve kaç kez görüldüğü),
+# ardında sözünün duruma göre değişen ağırlıkları. Şunlar kaydın hemen önündedir:
+sabit SONRAKİ = -1, ÖZET = -2, KOVASI = -3, SÖZÜ = -4, YOLDAŞ = -5
+
+# p'den son'a kadar olan harfleri sırayla bulup yerine koyar. t: 1,5 MB boş yer. ham: yazıda 0,
+# makine kodunda 7. karar(olasılık, p): 1 olmasının olasılığı (65536'da) verilince kararı söyler.
+iş model(t, p, son, ham, karar)
+    n = 0x38000
+    çok = 0x400000
+    tablo = TABLO
+    doldur(tablo, 0, çok)
+    doldur(t, 0, n * 6)
+    eşler = t
+    t += çok / 8
+    ayraçlar = t + 2048
+    eğri = t + n
+    ters = eğri + n
+    resim = ters + 0x2000
+    n += ters
+    karma = KARMA_ÇARPANI
+    bayt = 255
+    sınır = 1023
+    uç = UZMAN * KAYIT
+
+    # Eğri, sözlerin toplamını olasılığa çevirir: eğimi 1 - y·y olan S. Ters olasılığı söze çevirir.
+    # Geçmiş tek bayttır: kaç kez 0, kaç kez 1 geldiği. Gelenin sayısı bir artar, ötekinin yarısı
+    # unutulur; "sonra" iki kararın her biri için bunun tablosudur.
+    x = 0; y = 0; ilk = 0
+    döngü x < uç
+        a = y >> 8
+        eğri[x] = a
+        eğri[-x] = -a
+        a >>= 4
+        eğer değil ters[a]: z = x * HIZ; ters[a] = z; ters[~a] = -z
+        y += çok - (y *. y >> 8) >> 10
+        a = x & 15
+        z = ters + uç + x
+        z{0} = x + (x < 240) * 16 - (a > 2) * (a >> 1)
+        z{uç} = x + (a < 15) - (x > 47) * (x >> 5) * 16
+        z = n + x * 4
+        z[0] = AĞIRLIK << 16 | 2
+        eğer değil (x % KAYIT): z[SONRAKİ] = ilk; ilk = z
+        x += 1
+
+    satır = p
+    önceki = p - 1
+    iz = t
+    im = 0
+    eş = 0
+    uzun = 0
+    döngü p < son
+        # Her uzman baktığı şeyleri tek bir sayıya karar.
+        b = YAZIDA
+        x = t
+        eğer ham
+            b = KODDA
+            a = p & 3
+            x += a * 4
+            t['D'] = a + x['`'] * 8
+        uzman = ilk
+        döngü uzman
+            h = uzman - x
+            döngü
+                a = b{0}
+                b += 1
+                eğer a <= ' ': çık
+                h = (h + x[a]) * karma
+            uzman[ÖZET] = h ^ h >>> 15
+            uzman = uzman[SONRAKİ]
+
+        üslup = (t['K'] << 8 | t['a']) + 3064
+        d = ham
+        tur = (d & 2) + 1
+        döngü tur
+            # Kova: bir im baytı, ardından basamağın yedi olası kararının geçmişi. Aranan kova iki
+            # yerden birindedir; değilse az kullanılmış olanı boşaltılır.
+            soru = ((d & 15 | 32) * 8 + (t['D'] & 7)) * 8
+            dizi = (t['D'] << 23 >>> 22 | (d == 0)) + sınır
+            doluluk = t['K'] + UZMAN * 4 + 256
+            bilen = 0
+            yeni = 0
+            x = d * karma
+            uzman = ilk
+            döngü uzman
+                h = uzman[ÖZET] + x
+                a = tablo + (h >>> 10 & -8)
+                uzman[YOLDAŞ] = bilen
+                bilen = uzman
+                eğer (a[0] ^ h) & bayt
+                    z = a ^ 8
+                    eğer (z[0] ^ h) & bayt
+                        eğer (z{1} & 15) + (z{1} >> 4) < (a{1} & 15) + (a{1} >> 4): a = z
+                        a[0] = h & bayt
+                        a[1] = 0
+                        doluluk -= 4
+                        bilen = uzman[YOLDAŞ]
+                        uzman[YOLDAŞ] = yeni
+                        yeni = uzman
+                    yoksa: a = z
+                uzman[KOVASI] = a
+                uzman = uzman[SONRAKİ]
+
+            g = 1                                # bu basamakta verilmiş kararlar, başında bir 1
+            döngü g < 8
+                soruda = soru + g
+                x = 0
+                uzman = bilen
+                döngü uzman
+                    a = ters[uzman[uzman[KOVASI]{g}] >> 20]
+                    uzman[SÖZÜ] = a
+                    x += a *. (uzman[soruda] + uzman[dizi] + uzman[üslup] + uzman[doluluk])
+                    uzman = uzman[YOLDAŞ]
+                a = eğri[x >> 16]
+                h = -0x8000
+                bit = karar(a - h, p)
+                h += bit << 16
+                a = h - a                        # yanılma payı; çok küçükse öğrenecek bir şey yok
+                sonra = ters + (bit + 1) * uç
+                eğer a *. a
+                    h <<= 6
+                    uzman = bilen
+                    döngü uzman
+                        x = uzman[SÖZÜ] *. a
+                        uzman[soruda] += x
+                        uzman[dizi] += x
+                        uzman[üslup] += x
+                        uzman[doluluk] += x >> 1
+                        z = uzman[KOVASI]
+                        j = z{g}
+                        z{g} = sonra{j}
+                        x = uzman[j]
+                        z = x & sınır
+                        uzman[j] = x + ((h - (x >> 10)) / z << 10) + (z < sınır)
+                        uzman = uzman[YOLDAŞ]
+                uzman = yeni
+                döngü uzman
+                    uzman[KOVASI]{g} = sonra{0}
+                    uzman = uzman[YOLDAŞ]
+                g = g * 2 + bit
+            d = d * 8 + g - 8
+            tur -= 1
+            eğer d < 8: tur = -10924 >> d * 2 & 3        # boşlukta 0, 7. türde 3, ötekilerde 1
+
+        s = 7
+        eğer d < 56: s = d >> 3; d = TÜRLER{d}
+        p{0} = d
+        d = p{0}
+        p += 1
+
+        # Uzmanlar bir sonraki harfte bunlara bakacak.
+        kopyala(t + 392, t + 388, 80)
+        t['a'] = d
+        t['D'] = t['D'] << 3 | s                 # türler dizisi
+        eğer ham: geç
+        t['1'] = s
+        t['6'] = t['D'] << 14
+        t['B'] = (t['B'] + 1) * (s < 1)
+        x = t['S']
+        eğer s < 3
+            t['S'] = 0
+            eğer s: t['N'] = t['N'] << 8 | d
+        yoksa
+            eğer değil x: t['V'] = t['U']; t['U'] = 0; t['N'] <<= 8
+            t['S'] = (x + (d | 32)) * karma
+            eğer t['b'] == 10: t['F'] += 1
+        t['U'] = (t['U'] + d) * karma
+        t['M'] = t['N'] << 24
+        t['K'] = (t['K'] ^ (d == '"') * 2) | (d == '#')
+
+        # Açık ayraçların önündeki sözcükler üst üste durur; her virgül en üsttekini bir artırır.
+        a = t['A'] & 63
+        eğer d == '(' veya d == '[': a += 1; ayraçlar[a] = x
+        eğer d == ')' veya d == ']': a -= 1
+        eğer d == ',': ayraçlar[a] += 1
+        eğer d == 10
+            # Biten satır, yazının küçük resmine alttan girer; ötekiler yukarı kayar.
+            kopyala(resim + 0x6000, satır, 96)
+            kopyala(resim, resim + 96, 0x6000)
+            önceki = satır; satır = p; t['K'] = 0; a = 0; ayraçlar[0] = 0
+        t['A'] = a
+        t['E'] = ayraçlar[a]
+        t['Ü'] = önceki{p - satır}
+
+        iz{0} = d
+        iz = ters + uç * 3 + (d << 8 | t['b'])
+        t['T'] = iz{0}
+
+        # Eş: son beş harfin daha önce geçtiği yer. Oradaki harfler tuttukça izlenir.
+        im = (im + d) * karma * 64
+        eğer uzun ve eş{0} == d: uzun += 1; eş += 1
+        yoksa
+            y = im >>> 15
+            z = im << 24
+            eş = eşler[y] ^ z
+            eşler[y] = p ^ z
+            uzun = değil (eş - 1 >>> 23)
+        t['L'] = 0
+        eğer uzun: t['L'] = eş{0} | (uzun > 4) << 8

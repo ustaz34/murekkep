@@ -1,0 +1,6 @@
+# Kaç satır
+n = 0
+döngü i = 0 .. Dosya_sayısı
+    m = Dosyalar[i * 4 + D_METİN]
+    döngü m{0}: n += m{0} == '\n'; m += 1
+yaz "Dolapta {n} satır yazı var."

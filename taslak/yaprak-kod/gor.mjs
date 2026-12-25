@@ -1,0 +1,13 @@
+import * as B from './benzetim.mjs';
+const y = B.ornekYapraklar();
+let t = performance.now();
+const tab = B.tabaka(y, { resim: B.RESIMLER.gravur });
+console.log('tabaka ms', performance.now() - t, tab.RW, tab.RH);
+t = performance.now();
+const kam = B.kamera(tab, { en: 4032, boy: 3024, olcek: 3.5, donus: 90 + 4, egimX: 12, egimY: -8, yuzey: { yon: 20, genlik: 12, dalga: 900, faz: 0.4 } });
+const f = B.cek(tab, kam, { isik: { gx: 0.15, gy: -0.1, golge: [{ x: 0.3, y: 0.4, aci: 0.8, yumusak: 0.03, siddet: 0.4 }] }, bulanik: { gauss: 0.8 }, keskin: { miktar: 0.5 }, jpeg: 85 });
+console.log('cekim ms', performance.now() - t);
+const [cx, cy] = kam.izdusur(tab.yerler[0].x0 + 7.5, tab.yerler[0].y0 + 7.5);
+console.log('goz', cx, cy);
+const k = B.kucult(f, 4); B.png('kucuk.png', k.en, k.boy, k.gri);
+const c = B.kirp(f, Math.round(cx) - 80, Math.round(cy) - 60, 260, 180, 4); B.png('yakin.png', c.en, c.boy, c.gri);

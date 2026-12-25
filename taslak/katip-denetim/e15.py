@@ -1,0 +1,11 @@
+değiş("        Üst = 30; Alt = 510                                 # tam otuz satır\n", "")
+değiş("                                 # damlanın çevresi boş kalsın", "")
+değiş("                                      # satır bitti", "")
+değiş('''        eğer p == q
+            eğer p{-1} < 11: düz = Sınıf{p{0}} & BÜYÜK ve değil metinde_bul(p, satır_sonu(p), "=", 0)
+            q = sözcük_sonu(p)
+            Stil = Biçimi * (değil düz)
+''', '''        eğer p{-1} < 11: düz_yazı = Sınıf{p{0}} & BÜYÜK ve değil metinde_bul(p, s[2], "=", 0)
+        eğer p == q: q = sözcük_sonu(p); Stil = Biçimi * (değil düz_yazı)
+''')
+değiş("    düz = 0\n", "    düz_yazı = 0\n")

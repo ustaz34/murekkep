@@ -1,0 +1,10 @@
+import { derle, Okur, dolap, yanyana, kare, kaynak, kes, altalta } from './okur.mjs';
+const d = derle();
+const metin = kaynak('ornekler/yilan');
+const saklanan = () => dolap({ yılan: metin.replace('yılan', 'yılan'), 'alışveriş': 'Ekmek\nSüt\nZeytin\n', topaç: kaynak('ornekler/saat'), 'uzunca bir ad': 'yaz 1\n' });
+const o = new Okur(d, { saklanan: saklanan() });
+const A = kare(o);
+o.değ(345, 66); const B = kare(o);
+o.bas('aşağı', 'aşağı', 'aşağı', 'aşağı', 'aşağı', 'aşağı', 'aşağı', 'aşağı');
+const C = kare(o);
+yanyana('g3a', [A, B, C]);

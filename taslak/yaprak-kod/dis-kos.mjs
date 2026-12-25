@@ -1,0 +1,8 @@
+// Dış benzetimin fotoğrafları: node dis-kos.mjs [-v] [-m] dizin ad...
+import { readFileSync, readdirSync } from 'node:fs'; import { yapraklariBul, Toplayici } from '/home/user/murekkep/js/yaprak-oku.js';
+let a = process.argv.slice(2); const v = a.includes('-v'), kanal = a.includes('-m') ? 'm' : 'y'; a = a.filter((x) => x[0] !== '-'); const diz = a.shift(); if (!a.length) a = readdirSync(diz).filter((x) => x.endsWith('.json')).map((x) => x.slice(0, -5));
+let tam = 0, top = 0;
+for (const ad of a) { const { en, boy } = JSON.parse(readFileSync(`${diz}/${ad}.json`)); const gri = new Uint8Array(readFileSync(`${diz}/${ad}.${kanal}.bin`)); const iz = []; const c = process.cpuUsage(); const r = yapraklariBul(gri, en, boy, { izle: v ? (k, s) => { if (k === 'gozler') iz.push('goz ' + s.length); else if (k === 'aile') iz.push('kor ' + s[0].d.toFixed(3)); else if (k === 'kunyesiz') iz.push(`KUNYESIZ ${s.m}x${s.n} ${s.bulunan}/${s.toplam}`); else if (k === 'coz') iz.push(`[${s.govde.cozulen}]`); } : undefined }); const u = process.cpuUsage(c);
+  const t = new Toplayici(); t.ekle(r); const p = t.ilerleme(); const b = t.bitti(); top++; if (b) tam++;
+  console.log(ad.padEnd(12), `${(en * boy / 1e6).toFixed(1)}MP`, `${((u.user + u.system) / 1000).toFixed(0)} ms`.padStart(8), r.map((q) => q.kunye ? `${q.kunye.no}:${q.cozulen}/${q.B}(${q.istatistik.piksel.toFixed(1)}/${q.istatistik.dar.toFixed(1)}${q.istatistik.bitHatasi != null ? ' ' + (100 * q.istatistik.bitHatasi).toFixed(1) + '%' : ''})` : `?(${q.istatistik.piksel.toFixed(1)} pul ${q.istatistik.pul})`).join(' '), '| oran', p.oran.toFixed(2), b ? 'TAMAM ' + b.length : 'eksik ' + p.eksikler); if (v) console.log('     ', iz.join(' ')); }
+console.log('tam', tam, '/', top);

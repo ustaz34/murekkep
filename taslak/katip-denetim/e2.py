@@ -1,0 +1,6 @@
+değiş("çubuk - 26, 80)", "çubuk - 21, 80)")
+değiş("ÇUBUK_BOYU = 26", "ÇUBUK_BOYU = 28")
+değiş("harf_bas(h, i * 40 + 20 - harf_eni(h) / 2, çubuk + 6)", "harf_bas(h, i * 40 + 20 - harf_eni(h) / 2, çubuk + 7)")
+değiş("ters_çevir(i * 40 + 4, çubuk + 3, 32, 21)", "ters_çevir(i * 40 + 4, çubuk + 3, 32, 23)")
+değiş("    döngü y < Dip ve p <= Metin_sonu\n", "    döngü y < Dip - 7 ve p <= Metin_sonu\n")
+değiş("        eğer y > 10 ve p{0} > ' '", "        eğer y > 14 ve p{0} > ' '")

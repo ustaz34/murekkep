@@ -1,0 +1,18 @@
+import { sistemiDerle, Başsız } from './araclar/ortak.mjs';
+const C = '/tmp/claude-0/s/919849602988/scratchpad/sazende/cek/';
+const d = sistemiDerle(); const b = new Başsız(d, { sesliGünlük: true, kareMs: 25 });
+const W = b.makine.sözcük, G = (ad) => W[d.derleyici.simgeler.get(ad).değer];
+b.bölümeGit(0); b.çek(C + 'i1.png', 2);
+globalThis.b = b;
+const yaz = (s) => b.senaryo(s);
+const no = +process.argv[2] || 6;
+yaz('bekle 20'); for (let k = 1; k < no; k++) yaz('tuş aşağı'); yaz('tuş giriş; bekle 60'); b.çek(C + 'i2.png', 2);
+yaz('ölç 60');
+yaz('dokun 200 250; bekle 30; dokun 200 300; bekle 200; dokun 300 490; bekle 160');
+b.çek(C + 'i3.png', 2);
+yaz('dokun 120 492; bekle 10'); b.çek(C + 'i4.png', 2);
+console.log('Boş', G('Boş').toString(16), 'Çalan', G('Çalan'));
+yaz('dokun 40 8; bekle 80'); b.çek(C + 'i5.png', 2); console.log('çıkınca Çalan', G('Çalan'), 'Boş', G('Boş').toString(16));
+yaz('tuş yukarı; bekle 3'); b.çek(C + 'i6.png', 2);
+yaz('tuş yukarı; tuş giriş; bekle 60'); b.çek(C + 'i7.png', 2);
+yaz('tuş giriş; bekle 60'); b.çek(C + 'i8.png', 2);

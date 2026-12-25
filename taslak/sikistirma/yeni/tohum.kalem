@@ -1,0 +1,24 @@
+# Tohum
+iş harf_başı(p): eğer değil (p % 3072): aygıt(1, p - 24576)
+
+iş karar(olasılık)
+    a = Dilim
+    k = Sayı
+    döngü değil (a >> 16)
+        a <<= 8
+        x = Akış
+        k = k << 8 | x{0}
+        Akış = x + 1
+    olasılık = a *. olasılık
+    b = k < olasılık
+    eğer b: a = olasılık yoksa: k -= olasılık; a -= olasılık
+    Dilim = a
+    Sayı = k
+    dön b
+
+b = 12
+kopyala(0x7F0000, 0, b[0])
+model(0x100000, b[1], b[2], 0)
+model(0x100000, 0x38000, b[3], 7)
+kopyala(0x78000, b[1], 0x2000)
+(-0x2000)()

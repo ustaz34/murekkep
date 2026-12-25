@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/919849602988/scratchpad/birlesik && cp /home/user/murekkep/araclar/site.mjs araclar/site.mjs && cp /home/user/murekkep/okuyucu/{sozler.js,diller.js,index.html} okuyucu/ && python3 ../rontgen/uygula.py $PWD && node araclar/site.mjs yapim/murekkep.img --pdf /dev/null | grep rontgen

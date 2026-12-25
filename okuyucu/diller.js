@@ -15,7 +15,9 @@ export function sözcük(ad, değerler = {}) {
   return typeof s === 'string' ? s.replace(/\{([^}]+)\}/g, (_, d) => değerler[d]) : s;
 }
 
-export const sayı = (n) => n.toLocaleString(şimdiki === 'tr' ? 'tr-TR' : 'en-US');
+const yerel = () => (şimdiki === 'tr' ? 'tr-TR' : 'en-US');
+export const sayı = (n) => n.toLocaleString(yerel());
+export const yüzde = (oran) => oran.toLocaleString(yerel(), { style: 'percent' });
 
 // _kalın_ yazıyı <b> yapar; sözlükten başka bir yerden metin almaz.
 export function süslü(metin) {

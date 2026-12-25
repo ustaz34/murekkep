@@ -1,0 +1,2 @@
+import { readFileSync } from 'node:fs';
+for (const f of process.argv.slice(2)) for (const s of readFileSync(f, 'utf8').trim().split('\n')) { const j = JSON.parse(s); for (const [no, d] of j.uz) { const son = d.at(-1)[1]; const ilk = d[0][0]; if (ilk == null) continue; console.log(`${String(ilk).padStart(6)} ${son > 0 ? 'COZ' : '   '} ${String(son).padStart(3)} ${j.ad}_${no}`.padEnd(34), d.map(([u, c]) => `${u ?? '-'}[${c}]`).join(' ')); } if (j.sc.length) console.log('   sc', j.ad, JSON.stringify(j.sc)); }

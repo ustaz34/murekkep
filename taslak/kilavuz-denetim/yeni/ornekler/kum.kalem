@@ -1,0 +1,50 @@
+# Kum: Yunus'un dizeleri kuma döner. Parmağınla kum dök;
+# kâğıdı eğ ya da sağ ve sol tuşlara bas, kum aksın.
+#
+# Her nokta bir tanedir ve bir sözcükteki 32 tane birden
+# düşer: üstü dolu, altı boş yerler "üst & ~alt"tır.
+
+# p'deki t tanelerinden, q satırında yanı boş olanları
+# oraya kaydırır.
+iş kay(p, q, t)
+    k = t & ~(q[0] >>> 1 | q[1] << 31)
+    eğer Sağa: q[0] |= k << 1; q[1] |= k >>> 31
+    yoksa
+        k = t & ~(q[0] << 1 | q[-1] >>> 31)
+        q[0] |= k >>> 1; q[-1] |= k << 31
+    p[0] ^= k
+    dön t ^ k
+
+iş düşür(üst, eğik)
+    döngü y = 510 .. üst adım -1
+        s = EKRAN + y * ENİNE
+        maske = 255         # görünmeyen sütunlar duvardır
+        döngü p = s + 44 .. s - 4 adım -4
+            t = p[0] & maske
+            maske = -1
+            # çevresi dolu olan uyur
+            eğer t ve (p[-1] & p[0] & p[1]
+                & p[11] & p[12] & p[13]) != -1
+                rastgele(1)     # hep birlikte düşmesinler
+                t &= Tohum
+                k = t & ~p[12]
+                p[0] ^= k; p[12] |= k
+                t = kay(p, p + ENİNE, t ^ k)
+                eğer eğik: kay(p, p, t)
+
+sayfa("kum")
+döngü y = 22 .. BOY: (EKRAN + y * ENİNE)[11] = -256
+dizeler = ["Gelin tanış olalım,", "işi kolay kılalım,",
+    "sevelim, sevilelim;", "dünya kimseye kalmaz."]
+döngü i = 0 .. 4: hat(dizeler[i], 34, 110 + i * 56, 19)
+Kip = EKLER
+ton(12)
+üst = BOY + 100
+döngü kare()
+    eğer üst > 22: üst -= 2
+    eğer Tutuyor: daire(Px, Py, 12)
+    e = Eğim_x + (Basılı{2} - Basılı{1}) * 200
+    döngü i = 0 .. 6
+        Sağa = rastgele(2)
+        eğer mutlak(e) > 60: Sağa = e > 0
+        düşür(üst, mutlak(e) > 60)

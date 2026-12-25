@@ -1,0 +1,47 @@
+# Kapak: kâğıda bir damla mürekkep düşer; yayıldıkça gravür ortaya çıkar.
+
+sabit KAPAK_BOYU = 474, DAMLA_Y = 190
+
+iş kapak()
+    g = yer(EN * KAPAK_BOYU)
+    gravür(dosya("gravür")[D_METİN], g, EN, KAPAK_BOYU, 131)
+    oyuk = yer(EKRAN_BOYU)                     # gravürün siyah noktaları
+    Hedef = oyuk
+    p = g
+    döngü y = 0 .. KAPAK_BOYU
+        döngü x = 0 .. EN
+            eğer p{0} > 127: nokta(x, y)
+            # Mürekkebin buraya varacağı an: uzaklık, ama kâğıdın her lifi bir değil
+            dx = x - EN / 2; dy = y - DAMLA_Y
+            a = açı(dx, dy)
+            k = 256 + (sin(a * 5) + sin(a * 9 + 800) + sin(a * 16 + 300) >> 12)
+            p{0} = karekök(dx * dx + dy * dy << 8) * k >> 13
+            p += 1
+    Hedef = EKRAN
+    sil()
+    y = 0
+    hız = 0
+    döngü y < DAMLA_Y ve kare()                # damla düşer
+        sil()
+        hız += Geçen
+        y += hız * Geçen >> 9
+        daire(EN / 2, y, 5)
+    nota(8000, 150, 40)
+    t = 0
+    döngü t < 236 ve kare()                    # yayılır
+        t += (300 - t) * Geçen >> 9
+        p = g
+        döngü y = 0 .. KAPAK_BOYU
+            q = EKRAN + y * ENİNE
+            o = oyuk + y * ENİNE
+            döngü x = 0 .. EN / 32 + 1
+                ıslak = 0; kuru = 0
+                döngü i = 0 .. 32
+                    eğer p{i} < t: ıslak |= 1 << i
+                    eğer p{i} < t - 14: kuru |= 1 << i
+                q[x] = ıslak & (o[x] | ~kuru)
+                p += 32
+            p -= 24
+    yazı(Defter, EĞİK)
+    ortala("sayfayı çevir", 484)
+    döngü kare() ve değil Kalktı ve değil Tuş: geç

@@ -1,0 +1,89 @@
+# Ebru: suyun üstünde mürekkep. Dokun, damla düşsün;
+# basılı tut, büyüsün; çek, su karışsın. Dokunmazsan kendi
+# ebrusunu yapar.
+
+Su = yer(12000 * 12)    # kıyı noktaları: x, y, sonraki
+Son = Su
+
+iş nokta_koy(x, y, sonraki)
+    Son[0] = x; Son[1] = y; Son[2] = sonraki
+    Son += 12
+
+# Büyüyen damla: içinde kalan noktalar kıyısına çıkar,
+# ötekiler itilir.
+iş büyüt(x, y, r)
+    döngü p = Su .. Son adım 12
+        u = p[0] - x; v = p[1] - y
+        d = (u >> 4) * (u >> 4) + (v >> 4) * (v >> 4) + 1
+        k = r * 32
+        eğer d < r * r: d = karekök(d); k = r - d
+        p[0] += u * k / d; p[1] += v * k / d
+
+# Yakındaki noktalar parmakla gider, uzaktakiler kımıldar.
+iş çek(x, y, dx, dy)
+    döngü p = Su .. Son adım 12
+        u = p[0] - x >> 4; v = p[1] - y >> 4
+        k = 0x6000000 / (0x18000 + u * u + v * v)
+        p[0] += dx * k >> 10; p[1] += dy * k >> 10
+
+iş çiz()
+    doldur(ARKA, 0, EKRAN_BOYU)
+    p = Su
+    döngü p < Son
+        a = p; b = p[2]
+        k = mutlak(a[0] - b[0]) + mutlak(a[1] - b[1])
+        eğer k > 2048 ve Son < Boş      # gerilen kıyıya yeni nokta
+            p[2] = Son
+            nokta_koy(a[0] + b[0] >> 1, a[1] + b[1] >> 1, b)
+            b = p[2]
+        eğer a[1] > b[1]: a = b; b = p
+        # kıyı, geçtiği her satırda bir noktayı çevirir
+        y = büyüğü(a[1] + 255 >> 8, 22)
+        eğim = (b[0] - a[0] << 8) / (b[1] - a[1])
+        x = a[0] + ((y << 8) - a[1]) * eğim / 256
+        döngü y < küçüğü(b[1] + 255 >> 8, BOY)
+            k = arada(x >> 8, 0, EN)
+            (ARKA + y * ENİNE)[k >> 5] ^= 1 << k
+            x += eğim
+            y += 1
+        p += 12
+    # solunda tek sayıda kıyı olan nokta siyahtır
+    döngü p = ARKA + 22 * ENİNE .. ARKA + EKRAN_BOYU adım ENİNE
+        w = 0
+        döngü q = p .. p + ENİNE adım 4
+            w = q[0] ^ w >>> 31
+            w ^= w << 1; w ^= w << 2; w ^= w << 4; w ^= w << 8
+            w ^= w << 16
+            q[0] = w
+    kopyala(EKRAN + 22 * ENİNE, ARKA + 22 * ENİNE, EKRAN_BOYU - 22 * ENİNE)
+
+sayfa("ebru")
+x = 0; y = 0; r = 0; t = 0
+döngü kare()
+    damla = Dokundu
+    el = Tutuyor
+    eğer el: t = 9999
+    yoksa eğer t < 1000
+        t += 1
+        eğer t < 600
+            el = 1
+            damla = t % 16 == 1
+            eğer damla
+                Px = 60 + rastgele(3) * 120
+                Py = 80 + rastgele(4) * 120
+        yoksa eğer t < 660
+            döngü p = Su .. Son adım 12: p[0] += 256 *. sin(p[1] >> 3)
+        yoksa eğer t < 700
+            döngü p = Su .. Son adım 12: p[1] += mutlak(320 *. sin(p[0] >> 3)) - 200
+    eğer damla
+        x = Px << 8; y = Py << 8; r = 0
+        ilk = Son
+        döngü a = 0 .. 4096 adım 128: nokta_koy(x + 256 *. kos(a), y + 256 *. sin(a), Son + 12)
+        (Son - 12)[2] = ilk
+    eğer el
+        u = (Px << 8) - x; v = (Py << 8) - y
+        eğer mutlak(u) + mutlak(v) > 512
+            çek(x, y, u, v)
+            x += u; y += v; r = -1
+        yoksa eğer r >= 0: r += 32; büyüt(x, y, r)
+    çiz()

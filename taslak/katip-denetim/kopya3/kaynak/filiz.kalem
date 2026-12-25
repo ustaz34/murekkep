@@ -1,0 +1,24 @@
+# Filiz: tohumdan ilk çıkan, en küçük model.
+#
+# Kaynağı açan asıl model (model.kalem) uzunca bir programdır, kâğıtta o da sıkışık durur. Onu
+# açmaya bu birkaç satır yeter. Filiz her bitin yerinde, orada kaç kez 0, kaç kez 1 geldiğini
+# sayar; olasılık bu sayıların oranıdır. Bitin yeri, baytın komutun kaçıncı baytı olduğu ile o
+# ana kadarki bitleridir.
+#
+# karar(olasılık, p), p'deki baytın sıradaki bitini söyler; 1 olmasının olasılığı 65536'da
+# verilir. Tohumda biti kâğıttaki sayı bilir, matbaada baytın kendisi.
+
+iş filiz(t, p, son, karar)
+    birim = 0x200000
+    doldur(t, 1, 0x2000)
+    döngü p < son
+        d = 1                                    # baytın bitleri, başında bir 1
+        döngü değil (d >> 8)
+            x = t + ((p & 3) << 8 | d) * 8
+            bit = karar(x[1] / (x[0] + x[1] >>> 16), p)
+            x[bit] += birim
+            d = d * 2 + bit
+            bit ^= 1
+            x[bit] = (x[bit] >> 1) + birim       # ötekinin yarısı unutulur
+        p{0} = d
+        p += 1

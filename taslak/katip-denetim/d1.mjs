@@ -1,0 +1,10 @@
+import { derle, Okur, dolap, yanyana, kare, kaynak } from './okur.mjs';
+const d = derle();
+const o = new Okur(d, { klavyeBoyu: 300, saklanan: dolap({ selam: 'yaz "merhaba"\n', 'yılan yedek': kaynak('sayfa') }) });
+const k = [];
+k.push(kare(o)); 
+o.aç = (ad) => 0;
+o.değ(100, 60 + 0); o.bekle(3); k.push(kare(o));
+o.bas('çık'); o.bekle(2);
+o.sürü(200, 400, 200, 100); k.push(kare(o));
+yanyana('d1', k);
