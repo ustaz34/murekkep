@@ -17,6 +17,12 @@ jobs:
       - run: npm run yap
       - run: npm run site
       - run: cp yapim/site/index.html yapim/okuyucu.html
-      - run: gh release create "$GITHUB_REF_NAME" yapim/site/murekkep.pdf yapim/murekkep.img yapim/okuyucu.html --title "Mürekkep ${GITHUB_REF_NAME#v}" --notes-file .github/surum.md
+      # Sürüm GitHub sayfasından açıldıysa dosyalar ona eklenir, yoksa sürüm burada açılır.
+      - run: |
+          baslik="Mürekkep ${GITHUB_REF_NAME#v}"
+          sleep 20
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$baslik" --notes-file .github/surum.md
+          gh release edit "$GITHUB_REF_NAME" --title "$baslik" --notes-file .github/surum.md
+          gh release upload "$GITHUB_REF_NAME" yapim/site/murekkep.pdf yapim/murekkep.img yapim/okuyucu.html --clobber
         env:
           GH_TOKEN: ${{ github.token }}
