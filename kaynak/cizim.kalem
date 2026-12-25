@@ -1,15 +1,14 @@
 # Çizim: 1 bitlik ekrana mürekkep.
 #
-# Çizimler Hedef'e yapılır (olağan: EKRAN). Boyanan yerlerin tonu ton(0..64) ile seçilir:
-# 0 kâğıt, 64 düz mürekkep, arası nokta deseni. Kip boyamanın türüdür: ÖRTER altındakinin
-# üstüne boyar, EKLER yalnız mürekkep ekler, SİLER o noktalardan mürekkebi kaldırır, TERS çevirir.
+# Çizimler Hedef'e yapılır. ton(0) kâğıttır, ton(64) düz mürekkep, arası nokta deseni. Kip'e göre
+# boya altındakini ÖRTER, ona yalnız mürekkep EKLER, mürekkebini SİLER ya da TERS çevirir.
 
 sabit ÖRTER = 0, EKLER = 1, SİLER = 2, TERS = 3
 
 Hedef = EKRAN
 Kip = ÖRTER
 
-# 65 ton, her biri 8 satır; bir satır yan yana 32 noktadır (8 × 8 Bayer dizisi).
+# 65 ton, her biri 32 noktalık 8 satır (Bayer dizisi)
 Tonlar = yer(65 * 32)
 döngü y = 0 .. 8
     döngü x = 0 .. 8
@@ -20,7 +19,6 @@ döngü y = 0 .. 8
 iş ton(t): Desen = Tonlar + t * 32
 ton(64)
 
-# Maskedeki noktaları Kip'e göre boyar.
 iş boya(p, maske, desen)
     eğer Kip == ÖRTER: p[0] ^= (p[0] ^ desen) & maske
     yoksa eğer Kip == EKLER: p[0] |= desen & maske
@@ -36,19 +34,17 @@ iş yatay(x0, x1, y)
     d = Desen[y & 7]
     a = x0 >> 5
     b = x1 >> 5
-    m = -1 << (x0 & 31)
-    n = ~(-1 << (x1 & 31))
-    eğer a == b: m &= n
+    m = -1 << x0
+    n = ~(-1 << x1)
     eğer Kip
-        boya(p + a * 4, m, d)
-        eğer a == b: dön
-        döngü i = a + 1 .. b: boya(p + i * 4, -1, d)
-        eğer n: boya(p + b * 4, n, d)
+        döngü i = a .. b: boya(p + i * 4, m, d); m = -1
+        boya(p + b * 4, m & n, d)
         dön
-    p[a] ^= (p[a] ^ d) & m
-    eğer a == b: dön
-    döngü i = a + 1 .. b: p[i] = d
-    eğer n: p[b] ^= (p[b] ^ d) & n
+    eğer a < b
+        p[a] ^= (p[a] ^ d) & m
+        döngü i = a + 1 .. b: p[i] = d
+        m = -1
+    p[b] ^= (p[b] ^ d) & m & n
 
 iş kutu(x, y, g, b)
     döngü i = büyüğü(y, 0) .. küçüğü(y + b, BOY): yatay(x, x + g, i)
@@ -61,30 +57,30 @@ iş çerçeve(x, y, g, b)
 
 iş nokta(x, y)
     eğer x < 0 veya x >= EN veya y >>> 9: dön
-    boya(Hedef + y * ENİNE + (x >> 5) * 4, 1 << (x & 31), Desen[y & 7])
+    boya(Hedef + y * ENİNE + (x >> 5) * 4, 1 << x, Desen[y & 7])
 
 iş çizgi(x0, y0, x1, y1)
     eğer büyüğü(x0, x1) < 0 veya küçüğü(x0, x1) >= EN: dön
     eğer büyüğü(y0, y1) < 0 veya küçüğü(y0, y1) >= BOY: dön
     dx = mutlak(x1 - x0)
     dy = -mutlak(y1 - y0)
-    eğer dx > 5000 veya dy < -5000          # çok uzunsa ortasından böl
-        x = (x1 - x0) / 2 + x0; y = (y1 - y0) / 2 + y0
+    n = büyüğü(dx, -dy)
+    eğer n > 5000                # çok uzunsa ortasından böl
+        x = x0 + (x1 - x0) / 2; y = y0 + (y1 - y0) / 2
         çizgi(x0, y0, x, y); çizgi(x, y, x1, y1); dön
-    sx = 1; eğer x0 > x1: sx = -1
-    sy = 1; eğer y0 > y1: sy = -1
+    sx = (x0 < x1) * 2 - 1
+    sy = (y0 < y1) * 2 - 1
     h = dx + dy
-    döngü
+    döngü i = 0 .. n + 1
         nokta(x0, y0)
-        eğer x0 == x1 ve y0 == y1: dön
         k = h * 2
         eğer k >= dy: h += dy; x0 += sx
         eğer k <= dx: h += dx; y0 += sy
 
-# Dizinlerdeki seyrek noktalı çizgi; alt alta gelen çizgilerin noktaları hizalıdır.
+# Seyrek noktalı çizgi; alt alta gelenlerin noktaları hizalıdır.
 iş ince_nokta(x0, x1, y): döngü x = x0 + 3 & -4 .. x1 adım 4: nokta(x, y)
 
-# İçi dolu elips; r yarıçapları (ry en çok 2896)
+# İçi dolu elips; ry en çok 2896
 iş elips(x, y, rx, ry)
     döngü i = -ry .. ry + 1
         g = rx * karekök((ry * ry - i * i) << 8) / (ry << 4)
@@ -98,13 +94,13 @@ iş çember(x, y, r)
     h = 1 - r
     döngü b <= a
         nokta(x + a, y + b); nokta(x - b, y + a); nokta(x - a, y - b); nokta(x + b, y - a)
-        eğer b ve b < a             # aynadaki dört nokta başka yerdeyse
+        eğer b ve b < a             # aynadakiler başka yerdeyse
             nokta(x + b, y + a); nokta(x - a, y + b); nokta(x - b, y - a); nokta(x + a, y - b)
         b += 1
-        eğer h < 0: h += 2 * b + 1
-        yoksa: a -= 1; h += 2 * (b - a) + 1
+        eğer h >= 0: a -= 1; h -= a * 2
+        h += b * 2 + 1
 
-# p: n tane (x, y) çifti. Herhangi bir çokgenin içini boyar (kenarları çift-tek kuralıyla sayar).
+# p'deki n köşenin (x, y) çizdiği çokgenin içini çift-tek kuralıyla boyar.
 Kesişim = yer(256)
 iş çokgen(p, n)
     üst = BOY
@@ -120,7 +116,7 @@ iş çokgen(p, n)
         döngü i = 0 .. n
             c = p + i * 8
             eğer (a[1] <= y) != (c[1] <= y) ve k < 64
-                b = c; eğer b[1] <= y: b = a; a = c   # yukarıdan aşağıya: komşu çokgenler bitişsin
+                b = c; eğer b[1] <= y: b = a; a = c      # yukarıdan aşağıya ki komşular bitişsin
                 x = a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
                 j = k
                 döngü j > 0 ve Kesişim[j - 1] > x: Kesişim[j] = Kesişim[j - 1]; j -= 1
@@ -129,10 +125,8 @@ iş çokgen(p, n)
             a = c
         döngü i = 0 .. k - 1 adım 2: yatay(Kesişim[i], Kesişim[i + 1], y)
 
-# Satırı "enine" bayt olan (4'ün katı) bir resmin g × b noktasını (x, y)'ye, Kip'e göre basar.
+# Bir resmin g × b noktasını Kip'e göre basar; satırları enine bayttır (4'ün katı).
 iş damga(resim, enine, x, y, g, b)
-    d = Desen
-    ton(64)
     s = x & 31
     döngü j = 0 .. b
         eğer değil (y + j) >>> 9
@@ -140,18 +134,16 @@ iş damga(resim, enine, x, y, g, b)
             q = resim + j * enine
             döngü i = 0 .. g adım 32
                 w = q[0]
-                eğer g - i < 32: w &= ~(-1 << (g - i))
+                eğer g - i < 32: w &= ~(-1 << g)
                 k = x + i
-                eğer k >= 0 ve k < EN ve w: boya(p, w << s, w << s)
+                eğer k >= 0 ve k < EN ve w: boya(p, w << s, -1)
                 k += 32 - s
-                eğer s ve k >= 0 ve k < EN: boya(p + 4, w >>> (32 - s), w >>> (32 - s))
+                eğer s ve k >= 0 ve k < EN: boya(p + 4, w >>> (32 - s), -1)
                 p += 4
                 q += 4
-    Desen = d
 
 iş sil(): doldur(Hedef, 0, EKRAN_BOYU)
 
-# Bir bölgenin mürekkebiyle kâğıdını değiştirir.
 iş ters_çevir(x, y, g, b)
     d = Desen
     k = Kip

@@ -70,7 +70,7 @@ test('beynini kâğıdın arkasında bulur, numarası verilen şiiri söyler, sa
   b.senaryo('tuş sekme; tuş giriş');
   const ilk = o.şiir();
   assert.deepEqual([ilk.bicim, ilk.tohum], ['mani', 1206]);
-  assert.deepEqual(new Uint8Array(o.dosya('şair')), beyin);
+  assert.ok(Buffer.from(o.dosya('şair')).equals(Buffer.from(beyin)));
 
   o.düğme('Ayak ver');
   b.senaryo('yaz Zeynep; tuş giriş');                    // büyük harf küçülür

@@ -5,8 +5,8 @@ sabit KAPAK_BOYU = 474, DAMLA_Y = 190
 iş kapak()
     g = yer(EN * KAPAK_BOYU)
     gravür(dosya("gravür")[D_METİN], g, EN, KAPAK_BOYU, 131)
-    oyuk = yer(EKRAN_BOYU)                     # gravürün siyah noktaları
-    Hedef = oyuk
+    siyah = yer(EKRAN_BOYU)
+    Hedef = siyah
     p = g
     döngü y = 0 .. KAPAK_BOYU
         döngü x = 0 .. EN
@@ -21,27 +21,24 @@ iş kapak()
     sil()
     y = 0
     hız = 0
-    döngü y < DAMLA_Y ve kare()                # damla düşer
+    döngü y < DAMLA_Y ve kare()      # damla düşer
         sil()
         hız += Geçen
         y += hız * Geçen >> 9
         daire(EN / 2, y, 5)
     nota(8000, 150, 40)
     t = 0
-    döngü t < 236 ve kare()                    # yayılır
+    döngü t < 236 ve kare()      # yayılır
         t += (300 - t) * Geçen >> 9
-        p = g
         döngü y = 0 .. KAPAK_BOYU
-            q = EKRAN + y * ENİNE
-            o = oyuk + y * ENİNE
-            döngü x = 0 .. EN / 32 + 1
+            döngü x = 0 .. 12
+                p = g + y * EN + x * 32
                 ıslak = 0; kuru = 0
                 döngü i = 0 .. 32
                     eğer p{i} < t: ıslak |= 1 << i
                     eğer p{i} < t - 14: kuru |= 1 << i
-                q[x] = ıslak & (o[x] | ~kuru)
-                p += 32
-            p -= 24
+                w = y * 12 + x
+                EKRAN[w] = ıslak & (siyah[w] | ~kuru)
     yazı(Defter, EĞİK)
     ortala("sayfayı çevir", 484)
     döngü kare() ve değil Kalktı ve değil Tuş: geç

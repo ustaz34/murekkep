@@ -1,0 +1,79 @@
+# Sıkıştırma: tohumun tersi. Yazıyı upuzun tek bir sayıya çevirir.
+#
+# Sayının durduğu dilim her kararla daralır (tohum.kalem'e bak). Dilimin başına 24 bitlik bir
+# pencereden bakılır; pencerenin yukarısında kalan baytlar artık değişmez, yazılır. Modeller iki
+# yönde de aynıdır: açılırken kararı sayı söyler, sıkıştırılırken sıradaki harf.
+
+sabit MODEL_YERİ = 0x15C000
+
+Yollar = yer(1024)           # her harfin kararları, en üst bitten başlayarak
+Sıkışırken = 0               # bir iş: 2 KB'de bir, gelinen yerle çağrılır
+
+iş kaydır()
+    Akış{0} = Dilim_başı >> 16
+    Akış += 1
+    Dilim_başı = (Dilim_başı & 0xffff) << 8
+    Dilim <<= 8
+
+# Dilimin başını ileri alır; toplama taşarsa eldeki bir, yazılmış baytlara geçer.
+iş ilerle(pay)
+    Dilim_başı += pay
+    eğer Dilim_başı >> 24
+        Dilim_başı &= 0xffffff
+        p = Akış - 1
+        döngü p{0} == 255: p{0} = 0; p -= 1
+        p{0} += 1
+
+iş karar(olasılık, p)
+    eğer p != Sıradaki
+        Sıradaki = p
+        Kararlar = Yollar[p{0}]
+        eğer değil (p & 2047) ve Sıkışırken: Sıkışırken(p)
+    döngü değil (Dilim >> 16): kaydır()
+    pay = Dilim *. olasılık
+    bit = Kararlar < 0
+    Kararlar <<= 1
+    eğer bit: Dilim = pay; dön 1
+    Dilim -= pay
+    ilerle(pay)
+    dön 0
+
+# Modelin kovaları dolabın üstüne gelir. Bu yüzden dolap önce kenara alınır; iş bitince ya da
+# yarıda kesilince yerine konur.
+iş dolabı_indir(neden)
+    kopyala(DOLAP, Yedek, Yedek_boyu)
+    Kesilince = 0
+    dön neden
+
+# Tohumun açacağı üç şeyi hedefe sıkıştırır: modelin [m, yazı) arasındaki kodunu, yazıyı,
+# derleyicinin kodunu. Tuttuğu yeri döndürür; bellek yetmezse 0. Üçü de dolapta değil, yer() ile
+# alınmış yerde olmalı; komutlar 4'ün katı olan adreslerden başlamalıdır.
+iş sıkıştır(hedef, m, yazı, yazı_sonu, kod, kod_sonu)
+    Yedek_boyu = Kayıtlar + Kayıtlar[1] - DOLAP
+    eğer Boş + Yedek_boyu + MODEL_YERİ > TABLO: dön 0
+    eski = Boş
+    Yedek = yer(Yedek_boyu)
+    kopyala(Yedek, DOLAP, Yedek_boyu)
+    Kesilince = dolabı_indir
+    t = yer(MODEL_YERİ)
+    Akış = hedef
+    Sıradaki = 0
+    Dilim = 0x10000
+    Dilim_başı = 0
+    döngü h = 0 .. 256: Yollar[h] = h << 24
+    filiz(t, m, yazı, karar)
+    döngü h = 0 .. 256: Yollar[h] = (0xE00 | h) << 20
+    döngü i = 8 .. 56: Yollar[TÜRLER{i}] = i << 26
+    Yollar[' '] = 0
+    model(t, yazı, yazı_sonu, 0, karar)
+    döngü h = 0 .. 256: Yollar[h] = h << 23
+    model(t, kod, kod_sonu, 7, karar)
+    döngü değil (Dilim >> 16): kaydır()
+    ilerle(255)                                  # dilimin içinde, iki baytla yazılabilen bir sayı
+    kaydır(); kaydır()
+    dolabı_indir(0)
+    Boş = eski
+    boy = Akış - hedef - 1
+    kopyala(hedef, hedef + 1, boy)               # ilk bayt hep 0'dır
+    hedef{boy} = 0
+    dön boy

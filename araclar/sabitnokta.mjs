@@ -3,6 +3,7 @@
 import { Başsız, birleştir, sıra, kaynağıOku } from './ortak.mjs';
 import { Derleyici } from '../js/derleyici.js';
 import { bayta, metne } from '../js/harfler.js';
+import { basename } from 'node:path';
 
 const KAYNAK = 0x500000, KAYMA = 0x200000;
 
@@ -16,7 +17,7 @@ iş başla()
     eğer Hata
         eğer Hata_adı: günlüğe(Hata_adı + S_AD); aygıt(10, ' ')
         günlüğe(Hata); aygıt(10, ' ')
-        tampona(0x4fe000); yaz "satır {Hata_satırı}",; tampondan(); günlüğe(0x4fe000)
+        tampona(0x4fe000); yaz "{Hata_yeri - ${KAYNAK}}. harfte",; tampondan(); günlüğe(0x4fe000)
     aygıt(1, EKRAN)
     aygıt(0)
 iş günlüğe(m)
@@ -41,7 +42,7 @@ export function içeridenDerle(kaynak, derleyenSistem) {
 }
 
 export function sistemKaynağı() { return birleştir(sıra().sistem); }
-export function derleyenKaynak() { return birleştir(sıra().sistem.filter((d) => /cekirdek|sayilar|cizim|yazi|derleyici/.test(d.yol))); }
+export function derleyenKaynak() { return birleştir(sıra().sistem.filter((d) => /^(cekirdek|sayilar|cizim|yazi|derleyici)/.test(basename(d.yol)))); }
 
 export function karşılaştır(kaynak) {
   const d = new Derleyici();

@@ -24,7 +24,8 @@ npm run site                     # okuyucu: yapim/site/index.html
 - Kaynak kod kâğıda basılıyor ve okunuyor. Kısa, açık, güzel olsun; her dosyanın başında ne işe
   yaradığı yazar.
 - Adlar ve açıklamalar Türkçedir. Bir satır en çok 100 harftir.
-- Kâğıtta yer dardır: `npm run yap` son satırında kaç bayt kaldığını söyler.
+- Kâğıtta yer dardır: `npm run yap` son satırında kaç bayt kaldığını, `node araclar/bedel.mjs`
+  hangi dosyanın, hangi işin, hangi satırın kaç bayt tuttuğunu söyler.
 - Derleyici iki kez yazılmıştır: `js/derleyici.js` ve `kaynak/derleyici.kalem`. İkisi aynı girdiden
   bayt bayt aynı çıktıyı üretmelidir; birini değiştiren ötekini de değiştirir, sonra ikisini rastgele
   programlarla karşılaştırır: `node testler/derleyici-bulanik.mjs 2000`, bir de `--boz 4000` ile.

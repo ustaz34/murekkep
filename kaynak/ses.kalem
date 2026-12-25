@@ -1,10 +1,9 @@
-# Ses: saniyede 22.050 örnek.
+# Ses: nota() hazır bir çalgıdır.
 #
-# Ses çıkarmak isteyen, Çalan'a örnek üreten bir iş koyar: çalan(t, n), t'den başlayan n
-# sözcüğe -32768 .. 32767 arasında n örnek yazar. kare() kuyruğu hep dolu tutar.
-# nota() her uygulamanın kullanabileceği hazır, küçük bir çalgıdır.
+# Başka ses isteyen Çalan'a bir iş koyar: çalan(t, n), t'den başlayan n sözcüğe -32768 .. 32767
+# arasında birer örnek yazar.
 
-sabit ÖRNEKLEME = 22050
+sabit ÖRNEKLEME = 22050      # saniyede
 
 Çalan = 0
 Örnekler = yer(4096)
@@ -20,20 +19,17 @@ iş üs2(x)
 
 iş sesi_besle()
     eğer değil Çalan: dön
-    n = küçüğü(2205 - aygıt(4, 0, 0), 1024)      # kuyrukta 0,1 saniye dursun
-    eğer n < 64: dön
-    f = Çalan
-    f(Örnekler, n)
-    aygıt(4, Örnekler, n)
+    n = küçüğü(ÖRNEKLEME / 10 - aygıt(4, 0, 0), 1024)
+    eğer n > 63: Çalan(Örnekler, n); aygıt(4, Örnekler, n)
 
 iş sus(): Çalan = 0; doldur(Notalar, 0, 128)
 
-# Bir ses vurur. perde: yarım sesin yüzde biri (orta la 6900); süre milisaniye; şiddet 0 .. 100
+# perde yarım sesin yüzde biridir (orta la 6900), süre milisaniye, şiddet 0 .. 100
 iş nota(perde, süre, şiddet)
     n = Notalar
-    döngü i = 1 .. 8: eğer (Notalar + i * 16)[2] < n[2]: n = Notalar + i * 16
+    döngü p = Notalar .. Notalar + 128 adım 16: eğer p[2] < n[2]: n = p
     n[0] = 0
-    n[1] = üs2((perde - 6900 << 12) / 75) * 1308           # 440 Hz × 2^32 / 22050 / 65536
+    n[1] = üs2((perde - 6900 << 12) / 75) * 1308           # 440 * 65536 / ÖRNEKLEME
     n[2] = şiddet << 20
     n[3] = 9000 / süre
     Çalan = notaları_çal
@@ -48,4 +44,3 @@ iş notaları_çal(t, n)
                 e += a
                 g -= (g >> 16) * s
             p[0] = e; p[2] = g
-    döngü q = t .. t + n * 4 adım 4: q[0] = arada(q[0], -32768, 32767)

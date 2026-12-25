@@ -21,12 +21,13 @@ export function yazdıkları(metin) {
   return new Set([...yalın.matchAll(ATAMA)].map((e) => e[1]));
 }
 
+// istanbul ile hezarfen tek uygulamadır: biri şehri, öteki uçuşu anlatır.
 test('uygulamalar birbirinin genel adlarını ezmiyor', () => {
   const { çekirdek, uygulamalar } = sıra(), çekirdeğin = new Set(), yazan = new Map();
   for (const { yol } of çekirdek) for (const ad of yazdıkları(kaynağıOku(yol))) çekirdeğin.add(ad);
   assert.ok(çekirdeğin.has('Hedef') && çekirdeğin.has('Tuş') && çekirdeğin.has('Kip'), 'adlar okunamadı');
   for (const { yol, ad: dosya } of uygulamalar) for (const ad of yazdıkları(kaynağıOku(yol))) if (!çekirdeğin.has(ad)) yazan.set(ad, [...(yazan.get(ad) ?? []), dosya]);
-  const çakışan = [...yazan].filter(([ad, d]) => d.length > 1 && !ORTAK[ad]).map(([ad, d]) => `${ad}: ${d.join(', ')}`);
+  const çakışan = [...yazan].filter(([ad, d]) => d.length > 1 && !ORTAK[ad] && `${d}` !== 'istanbul,hezarfen').map(([ad, d]) => `${ad}: ${d.join(', ')}`);
   assert.deepEqual(çakışan, []);
 });
 

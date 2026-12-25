@@ -1,30 +1,28 @@
 # Dolap: dosyalar.
 #
-# Kâğıttan gelen dosyalar DOLAP'tan başlayan iki uzun metindir (ilki sistemin kendisi); her
-# dosya "#: adı" satırıyla başlar. Bunlar hiç değişmez. Okurun yazdıkları ardına kayıt kayıt
-# dizilir; aynı adlı kayıt kâğıttaki dosyanın önüne geçer, silinince eskisi yeniden görünür.
+# Kâğıttan gelenler iki uzun metindir, ilki sistemin kendisi; her dosya "#: adı" satırıyla başlar.
+# Ardından okurun kayıtları gelir; bunlar kâğıttaki adaşlarının önüne geçer.
 #
-# Kayıt: kaydın boyu, metnin boyu, 24 baytlık ad, metin, sonunda en az bir 0
+# Kayıt: kaydın boyu, metnin boyu, 24 baytlık ad, metin, en az bir 0
 
 sabit D_AD = 0, D_METİN = 1, D_BOY = 2, D_TÜR = 3
-sabit SİSTEM = 0, KÂĞITTAN = 1, DEĞİŞTİ = 2, OKURUN = 4       # D_TÜR; DEĞİŞTİ ötekilere eklenir
+sabit SİSTEM = 0, KÂĞITTAN = 1, DEĞİŞTİ = 2, OKURUN = 4      # tür; DEĞİŞTİ ötekilere eklenir
 sabit DOLAP_İMİ = 0x6B72754D
 
 Asıllar = yer(2048)          # kâğıttakiler
-Dosyalar = yer(4096)         # şu anki dosyalar: ad, metin, boy, tür
+Dosyalar = yer(4096)
 
 iş dosya_ekle(ad, metin, boy, tür)
     d = Dosyalar + Dosya_sayısı * 16
     d[D_AD] = ad; d[D_METİN] = metin; d[D_BOY] = boy; d[D_TÜR] = tür
     Dosya_sayısı += 1
 
-# Adı verilen dosyanın tablodaki satırı; yoksa 0
+# Dosyanın tablodaki satırı; yoksa 0
 iş dosya(ad)
     döngü d = Dosyalar .. Dosyalar + Dosya_sayısı * 16 adım 16
         eğer aynı(d[D_AD], ad): dön d
     dön 0
 
-# Tabloyu kâğıttakilerle okurun kayıtlarından yeniden kurar.
 iş dolabı_tazele()
     kopyala(Dosyalar, Asıllar, 2048)
     Dosya_sayısı = Asıl_sayısı
@@ -37,7 +35,7 @@ iş dolabı_tazele()
 
 iş dolabı_sakla(): aygıt(7, Kayıtlar, Kayıtlar[1])
 
-# Okurun kaydını atar; kâğıttan gelen bir dosyaysa eski hâline döner.
+# Okurun kaydını atar; kâğıttaki adaşı yeniden görünür.
 iş dosya_sil(ad)
     r = Kayıtlar + 8
     son = Kayıtlar + Kayıtlar[1]
@@ -48,7 +46,7 @@ iş dosya_sil(ad)
         Kayıtlar[1] -= n
     dolabı_tazele()
 
-# Dosyayı yazar ve saklar. Yer yoksa 0 döndürür. (Eski adresleri geçersiz kılar.)
+# Yer yoksa 0 döndürür. Metinlerin yeri değişebilir.
 iş dosya_yaz(ad, metin, boy)
     n = boy + 36 & -4
     eğer Kayıtlar + Kayıtlar[1] + n > ÖZ veya Dosya_sayısı == 256: dön 0
@@ -64,8 +62,7 @@ iş dosya_yaz(ad, metin, boy)
     dolabı_sakla()
     dön 1
 
-# Kâğıttaki dosyaları yeniden uç uca dizer: önce sistem, bir 0, ötekiler, bir 0. Değişmiş
-# dosyaların yeni hâlini koyar; hiçbiri değişmemişse sonuç kâğıttan gelenin tıpkısıdır.
+# Kâğıttaki dosyaları geldikleri gibi uç uca dizer; değişenlerin yeni hâlini koyar.
 iş dosyaları_diz(hedef)
     döngü tür = SİSTEM .. KÂĞITTAN + 1
         döngü d = Dosyalar .. Dosyalar + Asıl_sayısı * 16 adım 16
@@ -77,20 +74,17 @@ iş dosyaları_diz(hedef)
         hedef += 1
     dön hedef
 
-# Açılışta bir kez: kâğıttan gelen metni dosyalara böler, saklananları getirir.
+# Kâğıttan gelen metni dosyalara böler, saklananları getirir.
 iş dolabı_aç()
     p = DOLAP
     döngü tür = SİSTEM .. KÂĞITTAN + 1
-        sürer = p{0}
-        döngü sürer
+        döngü p{1} == ':'
             ad = p + 3
-            p = ad
-            döngü p{0} >= ' ': p += 1
+            p = satır_sonu(ad)
             p{0} = 0
             p += 1
             metin = p
             döngü p{0} ve (p{0} != '#' veya p{1} != ':' veya p{-1} != 10): p += 1
-            sürer = p{1} == ':'
             p{0} = 0
             dosya_ekle(ad, metin, p - metin, tür)
         p += 1

@@ -1,92 +1,80 @@
 // Taksimi mürekkeple çizer: her mızrap vuruşu bir fırça izidir; yüksekliği perdesi, kalınlığı
-// sesinin gücüdür. Alttaki noktalar dem telleri, üstteki yazılar taksimin bölümleridir.
+// sesinin gücüdür. Alttaki noktalar dem telleri, üstteki yazılar taksimin bölümleridir. Sazende
+// sayfasında dereceler eşit aralıklı durur, burada perdelerin arası gerçek ölçüsündedir.
 //
 //   node veri/saz/resim.mjs hicaz 3 ud hicaz.svg
 
 import { writeFileSync } from 'node:fs';
-import { sazKur, sazDoldur, makamAdları, makamPerdesi, perdeAdı, sınama } from './saz.mjs';
-import { yalın } from './dinlet.mjs';
+import { Saz, ÇALGILAR, yalın, istenenMakam } from './makinede.mjs';
 
-const BÖLÜM = {
-  a: 'açılış', Z: 'zemin', c: 'zemin', Q: 'asma karar', G: 'güçlü', M: 'meyan', m: 'meyan',
-  N: 'geçki', Y: 'dönüş', r: 'karar',
-};
-const EN = 1280, SOL = 128, SAĞ = 24, SATIR = 216, SANİYE = 16, ÖRNEKLEME = 22050;
+const EN = 1280, SOL = 128, SAĞ = 24, SATIR = 216;
 const MÜREKKEP = '#1d1a16', KÂĞIT = '#f7f2e6', KIRMIZI = '#a3281c';
-const komaya = (ince) => ince / 256 - sınama.RAST;
 const s = (x) => x.toFixed(1);
 
-// Taksimi çalar; izler: her vuruşun [an, perde, tepe] noktaları
-function dinle(makam, tohum, çalgı) {
-  sazKur(makam, tohum, çalgı);
-  const ses = new Int32Array(sınama.ÖBEK), izler = [], demler = [], bölümler = [];
-  let iz = null, n = 0, bölüm = '';
-  sınama.izle((ne, ince) => {
-    const an = n / ÖRNEKLEME, b = BÖLÜM[String.fromCharCode(sınama.bölüm())];
-    if (ne !== 3 && b !== bölüm) { bölümler.push([an, b]); bölüm = b; }
-    if (ne === 1) izler.push(iz = []);
-    if (ne === 3) demler.push([an, ince]);
-  });
-  for (let sürüyor = 1; sürüyor; n += ses.length) {
-    sürüyor = sazDoldur(ses, ses.length);
-    const [ince, tepe] = sınama.tel(0);
-    if (iz && tepe > 6e5) iz.push([n / ÖRNEKLEME, komaya(ince), tepe]);
+// Taksimi çalar; iz: ezgi telinin [an, perde (rasttan koma), genlik, yeni bir vuruş mu] noktaları
+function dinle(saz, makam, tohum, çalgı) {
+  const iz = [], demler = [], bölümler = [];
+  let bölüm = '', süre = 0;
+  for (const { an, vurulan } of saz.adımla(makam, tohum, çalgı)) {
+    const ad = saz.metin(saz.dizi('Bölüm_adları', 12)[saz.oku('Bölüm')]), ezgide = vurulan.includes(0);
+    if (vurulan.length) süre = an + 2;                // son çınlamanın başı da görünsün
+    if (ezgide && ad !== bölüm) bölümler.push([an, bölüm = ad]);
+    for (const t of vurulan) if (t) demler.push([an, t - 1]);
+    if (!ezgide && !iz.length) continue;
+    const tel = saz.dizi('Teller', 200, saz.sabit('TEL_BOYU') / 4 - 200);
+    iz.push([an, saz.oku('Duyulan') / 256, tel.reduce((a, b) => Math.max(a, Math.abs(b)), 0), ezgide]);
   }
-  sınama.izle(null);
-  const süre = 1 + Math.max(iz.at(-1)[0], demler.at(-1)[0]);           // son çınlama çizilmez
-  return { süre, izler: izler.filter((i) => i.length > 2), demler, bölümler };
+  return { süre, iz: iz.filter(([an]) => an < süre), demler, bölümler };
 }
 
-export function çiz(makam, tohum, çalgı) {
-  const { süre, izler, demler, bölümler } = dinle(makam, tohum, çalgı);
-  const satır = Math.ceil(süre / SANİYE), boy = 92 + satır * SATIR;
-  const çalınan = izler.flat().map((i) => i[1]);
-  const enPes = Math.min(...çalınan) - 5, enTiz = Math.max(...çalınan) + 5;
+export function çiz(saz, makam, tohum, çalgı) {
+  const { süre, iz, demler, bölümler } = dinle(saz, makam, tohum, çalgı);
+  const satır = Math.round(süre / 16), SANİYE = süre / satır, boy = 92 + satır * SATIR;
+  const uçta = (hangi, i) => iz.reduce((a, b) => hangi(a, b[i]), iz[0][i]);
+  const enGür = uçta(Math.max, 2), enPes = uçta(Math.min, 1) - 5, enTiz = uçta(Math.max, 1) + 5;
+  const satırı = (an) => Math.floor(an / SANİYE);
   const X = (an) => SOL + (an % SANİYE) / SANİYE * (EN - SOL - SAĞ);
-  const Y = (an, koma) => 106 + Math.floor(an / SANİYE) * SATIR
-    + (enTiz - koma) / (enTiz - enPes) * (SATIR - 70);
+  const Y = (an, koma) => 106 + satırı(an) * SATIR + (enTiz - koma) / (enTiz - enPes) * (SATIR - 70);
 
   const çıktı = [];
-  const metin = (x, y, yazı, ek = '') => {
-    çıktı.push(`<text x="${s(x)}" y="${s(y)}"${ek}>${yazı}</text>`);
-  };
+  const metin = (x, y, yazı, ek = '') => çıktı.push(`<text x="${s(x)}" y="${s(y)}"${ek}>${yazı}</text>`);
+  const inen = [...saz.dizi('İnen', 16, -4)];
   for (let r = 0; r < satır; r++) {                   // perdelerin çizgileri ve adları
-    const an = r * SANİYE, uç = r === satır - 1 ? X(süre) : EN - SAĞ;
+    const an = (r + 0.5) * SANİYE;
     let önceki = 1e9, kenar = 0;
-    for (let d = -4; d < 12; d++) {
-      const koma = komaya(makamPerdesi(d)), y = Y(an, koma);
-      if (koma < enPes || koma > enTiz) continue;
-      çıktı.push(`<path class="${d ? 'perde' : 'durak'}" d="M${SOL} ${s(y)}H${s(uç)}"/>`);
+    inen.forEach((ince, i) => {
+      const koma = ince / 256, y = Y(an, koma);
+      if (koma < enPes || koma > enTiz) return;
+      çıktı.push(`<path class="${i === 4 ? 'durak' : 'perde'}" d="M${SOL} ${s(y)}H${EN - SAĞ}"/>`);
       kenar = önceki - y < 10 && !kenar ? 58 : 0;     // sık perdelerin adları iki sütuna dağılır
       önceki = y;
-      metin(SOL - 8 - kenar, y + 3, perdeAdı(makamPerdesi(d)), d ? ' class="ad"' : ' class="ana"');
-    }
-  }
-  for (const iz of izler) {
-    const üst = [], alt = [], r = Math.floor(iz[0][0] / SANİYE);
-    let sx = -9, sy = -9, sw = -9;
-    iz.forEach(([an, koma, tepe], j) => {
-      if (Math.floor(an / SANİYE) !== r) return;
-      const x = X(an), y = Y(an, koma);
-      let w = 0.35 + 3.6 * Math.min(1, tepe / 1.1e7) ** 0.7;
-      w *= Math.min(1, (j + 2) / 7);                  // fırçanın ucu yumuşak değer
-      const durgun = x - sx < 7 && Math.abs(y - sy) < 0.35 && Math.abs(w - sw) < 0.25;
-      if (durgun && j < iz.length - 1) return;
-      sx = x; sy = y; sw = w;
-      üst.push(`${s(x)} ${s(y - w)}`);
-      alt.unshift(`${s(x)} ${s(y + w)}`);
+      metin(SOL - 8 - kenar, y + 3, saz.metin(saz.çağır('perde_adı', ince)), i === 4 ? ' class="ana"' : ' class="ad"');
     });
-    çıktı.push(`<path d="M${üst.join('L')}L${alt.join('L')}Z"/>`);
   }
+  let üst = [], alt = [], j = 0, sx, sy, sw;
+  const iziBitir = () => {
+    if (üst.length > 1) çıktı.push(`<path d="M${üst.join('L')}L${alt.reverse().join('L')}Z"/>`);
+    üst = []; alt = [];
+  };
+  iz.forEach(([an, koma, genlik, yeni], i) => {
+    const dönüş = i && satırı(an) !== satırı(iz[i - 1][0]);      // satır bitti, iz sürüyor
+    if (yeni || dönüş) { iziBitir(); sx = -99; }
+    if (yeni) j = 0;
+    const x = X(an), y = Y(an, koma), sonu = iz[i + 1]?.[3] ?? true;
+    const w = (0.4 + 6 * (genlik / enGür) ** 0.8) * Math.min(1, ++j / 6);    // fırça yumuşak değer
+    if (x - sx < 7 && Math.abs(y - sy) < 0.35 && Math.abs(w - sw) < 0.25 && !sonu) return;
+    sx = x; sy = y; sw = w;
+    üst.push(`${s(x)} ${s(y - w)}`);
+    alt.push(`${s(x)} ${s(y + w)}`);
+  });
+  iziBitir();
   for (const [an, tel] of demler) {
-    const y = Y(an, enPes) + 8 + tel * 5;
-    çıktı.push(`<circle cx="${s(X(an))}" cy="${s(y)}" r="${tel ? 1.5 : 2.1}"/>`);
+    çıktı.push(`<circle cx="${s(X(an))}" cy="${s(Y(an, enPes) + 8 + tel * 5)}" r="${tel ? 1.5 : 2.1}"/>`);
   }
   for (const [an, b] of bölümler) metin(X(an), Y(an, enTiz) - 9, b, ' class="bölüm"');
 
-  const dakika = `${süre / 60 | 0} dakika ${süre % 60 | 0} saniye`;
-  metin(SOL, 50, `${makamAdları()[makam]} taksim`, ' font-size="30"');
-  metin(EN - SAĞ, 50, `${çalgı ? 'ud' : 'tanbur'}, tohum ${tohum}, ${dakika}`, ' class="künye"');
+  metin(SOL, 50, `${saz.makamlar[makam]} taksim`, ' font-size="30"');
+  metin(EN - SAĞ, 50, `${ÇALGILAR[çalgı]}, tohum ${tohum}, ${süre / 60 | 0} dakika ${süre % 60 | 0} saniye`, ' class="künye"');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${EN} ${boy}">
 <style>
   svg { font: 10.5px Georgia, 'Times New Roman', serif; fill: ${MÜREKKEP} }
@@ -104,12 +92,13 @@ ${çıktı.join('\n')}
 }
 
 if (import.meta.filename === process.argv[1]) {
-  const [ad = '', tohum = '1', çalgı = 'tanbur', hedef = 'taksim.svg'] = process.argv.slice(2);
-  const m = makamAdları().findIndex((a) => yalın(a) === yalın(ad));
-  if (m < 0) {
+  const [ad, tohum = '1', çalgı = 'tanbur', hedef = 'taksim.svg'] = process.argv.slice(2);
+  const saz = new Saz(), m = istenenMakam(saz, ad), ç = ÇALGILAR.indexOf(çalgı);
+  if (m < 0 || ç < 0) {
     console.log('kullanım: node resim.mjs <makam> [tohum] [tanbur|ud] [dosya.svg]');
+    console.log('makamlar: ' + saz.makamlar.map(yalın).join(', '));
     process.exit(1);
   }
-  writeFileSync(hedef, çiz(m, +tohum, çalgı === 'ud' ? 1 : 0));
+  writeFileSync(hedef, çiz(saz, m, +tohum, ç));
   console.log(hedef);
 }

@@ -20,10 +20,13 @@ iş düşür(üst, eğik)
         s = EKRAN + y * ENİNE
         maske = 255         # görünmeyen sütunlar duvardır
         döngü p = s + 44 .. s - 4 adım -4
-            rastgele(1)     # hep birlikte düşmesinler
-            t = p[0] & maske & Tohum
+            t = p[0] & maske
             maske = -1
-            eğer t
+            # çevresi dolu olan uyur
+            eğer t ve (p[-1] & p[0] & p[1]
+                & p[11] & p[12] & p[13]) != -1
+                rastgele(1)     # hep birlikte düşmesinler
+                t &= Tohum
                 k = t & ~p[12]
                 p[0] ^= k; p[12] |= k
                 t = kay(p, p + ENİNE, t ^ k)
@@ -31,13 +34,12 @@ iş düşür(üst, eğik)
 
 sayfa("kum")
 döngü y = 22 .. BOY: (EKRAN + y * ENİNE)[11] = -256
-hat("Mal sahibi, mülk sahibi,", 28, 100, 15)
-hat("Hani bunun ilk sahibi?", 28, 150, 15)
-hat("Mal da yalan, mülk de yalan;", 28, 200, 15)
-hat("Var biraz da sen oyalan.", 28, 250, 15)
+dizeler = ["Gelin tanış olalım,", "işi kolay kılalım,",
+    "sevelim, sevilelim;", "dünya kimseye kalmaz."]
+döngü i = 0 .. 4: hat(dizeler[i], 34, 110 + i * 56, 19)
 Kip = EKLER
 ton(12)
-üst = BOY + 200
+üst = BOY + 100
 döngü kare()
     eğer üst > 22: üst -= 2
     eğer Tutuyor: daire(Px, Py, 12)
