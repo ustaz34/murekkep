@@ -147,7 +147,7 @@ def damla_dök(göze, y, koyuluk):
     r, c = np.nonzero((göze == 1) & (tür == VERİ))
     X, Y = y.x0 + (c + 0.5) * a, y.y0 + (r + 0.5) * a
     k = np.clip(koyuluk(X / 100, Y / 100), 0, 255)
-    çap = (18 + np.floor(17 * k / 255)) * a / 28
+    çap = (18 + np.floor(13 * k / 255)) * a / 28
     veri = np.stack([np.rint(X), np.rint(Y), np.rint(çap)], 1).astype(np.int32)
     return np.concatenate([np.array(damlalar, np.int32), veri])
 

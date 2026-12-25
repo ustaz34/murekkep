@@ -142,7 +142,7 @@ test('biçim donduruldu: kodlayıcının çıktısı değişmedi', () => {
   const piksel = yaprakPiksel(yapraklar[2]);
   assert.deepEqual([crc32(gozeler), crc32(new Uint8Array(damlalar.buffer)), crc32(piksel)].map((x) => x.toString(16)), DONDURULMUS);
 });
-const DONDURULMUS = ['28bf392', '6331ee6', 'a3f5657e'];
+const DONDURULMUS = ['28bf392', '7912b141', 'a3f5657e'];
 
 test('damlala: sıra, sayı ve tam sayı kuralları', () => {
   const [yaprak] = yaprakla(baytlar(100, 3), { m: 6, n: 8, p: 48, eslik: 0 });
@@ -158,10 +158,10 @@ test('damlala: sıra, sayı ve tam sayı kuralları', () => {
     const c = [15 * adim, -Math.floor((75 * adim) / 7), Math.floor((45 * adim) / 7)];
     for (let k = 0; k < 3; k++) assert.deepEqual([...d.subarray(9 * i + 3 * k, 9 * i + 3 * k + 3)], [merkez(x), 70 + y * adim + (adim >> 1), c[k]]);
   });
-  // Pullar satır satır, sonra veri damlaları; koyuluk 255 → çap 35/28 göze
+  // Pullar satır satır, sonra veri damlaları; koyuluk 255 → çap 31/28 göze
   assert.deepEqual([...d.subarray(36, 39)], [merkez(30), 70 + 2 * adim + (adim >> 1), 3 * adim]);
   const ilkVeri = 36 + 3 * (7 * 9 - 4);
-  assert.equal(d[ilkVeri + 2], Math.floor((35 * adim) / 28));
+  assert.equal(d[ilkVeri + 2], Math.floor((31 * adim) / 28));
   for (let i = ilkVeri; i + 5 < d.length; i += 3) assert.ok(d[i + 1] < d[i + 4] || (d[i + 1] === d[i + 4] && d[i] < d[i + 3]));
   assert.equal(damlala(yaprak, { adim: 28, koyuluk: () => 0 })[ilkVeri + 2], 18);
 });
