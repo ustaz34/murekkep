@@ -46,7 +46,8 @@ struct Makine {
 impl Makine {
     fn yeni(görüntü: &[u8], aygıtlar: Aygıtlar) -> Makine {
         let mut m = Bellek(vec![0; BELLEK]);
-        m.0[..görüntü.len()].copy_from_slice(görüntü);
+        let n = görüntü.len().min(BELLEK);
+        m.0[..n].copy_from_slice(&görüntü[..n]);
         Makine { m, r: vec![0; 65536], yığın: vec![], pc: 0, f: 0, sayaç: 0, aygıtlar }
     }
 

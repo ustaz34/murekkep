@@ -86,7 +86,7 @@ Bellek, yazmaçlar, f ve pc sıfırken veriyi belleğin başına koy, yürüt. H
 
 Son ikisinde uzunluk 0 ya da eksiyse bir şey olmaz; bellekten taşan kısım yapılmaz.
 
-Yığın 4096 çifti ya da f 65 024'ü aşarsa 4 adresindeki w sözcüğüne bak: 0 ise dur; değilse yığını boşalt, f = 0, r[0] = 2, pc = 4w.
+Yığın 4096 çifti ya da f 65 024'ü aşarsa 4 adresindeki w sözcüğüne bak: 0 ise dur; değilse yığını boşalt, f = 0, r[0] = 2, pc = 4 × (w mod 65536). Okur durdurma tuşuna basınca da böyle yap, ama r[0] = 1; yoksa takılan bir program durdurulamaz.
 
 _7. Aygıtlar._ AYGIT'ın soruları r[b], r[b + 1], r[b + 2]'dedir; onlara s, t, v diyelim. Bilinmeyen aygıt 0 der. Yalnız 1 ve 3'le de bilgisayar açılır.
 
@@ -97,8 +97,9 @@ _7. Aygıtlar._ AYGIT'ın soruları r[b], r[b + 1], r[b + 2]'dedir; onlara s, t,
                1970'ten beri gün; 2: gün içinde
                milisaniye (yerel saat)
      3 OLAY    bekleyen ilk olay, yoksa 0
-     4 SES     s adresindeki t sözcüğü çal, 16 bit,
-               saniyede 22 050; kuyrukta bekleyen
+     4 SES     s adresindeki t sözcüğü çal: her sözcük
+               bir örnek, -32 768..32 767; saniyede
+               22 050. Yanıt, kuyrukta bekleyen örnek
      5 DAMLA   kâğıda, (s, t) noktasına v çaplı damla;
                birim 1/100 mm, eksi çap ak; v = 0:
                s × t boyundaki kâğıdı çıkar
@@ -110,6 +111,6 @@ _7. Aygıtlar._ AYGIT'ın soruları r[b], r[b + 1], r[b + 2]'dedir; onlara s, t,
      9 KLAVYE  s = 1 ekran klavyesini aç, 0 kapa;
                açıkta kalan ekran satırı sayısı
 
-Ekran 360 × 512 noktadır. Her satır 48 bayttır (son üçü görünmez), her bit bir nokta, küçük bit solda; 1 mürekkeptir. Olay, tür × 16 777 216 + değerdir. Tür 1 tuşa basıldı, 2 bırakıldı (değer Windows-1254 harfi; 1 sol, 2 sağ, 3 yukarı, 4 aşağı, 8 geri sil, 9 sekme, 10 satır sonu, 27 çıkış). Tür 3 parmak değdi, 4 kaydı, 5 kalktı (değer 4096x + y).
+Ekran 360 × 512 noktadır. Her satır 48 bayttır (son üçü görünmez), her bit bir nokta, küçük bit solda; 1 mürekkeptir. Olay, tür × 16 777 216 + değerdir. Tür 1 tuşa basıldı, 2 bırakıldı (değer Windows-1254 harfi; 1 sol, 2 sağ, 3 yukarı, 4 aşağı, 5 çalıştır, 8 geri sil, 9 sekme, 10 satır sonu, 27 çıkış, 127 ileri sil). Tür 3 parmak değdi, 4 kaydı, 5 kalktı (değer 4096x + y).
 
 _8. Uyanış._ Önce küçük bir program uyanır, sıkışmış metni açar; sonra derleyici bütün bilgisayarı kaynağından derler. İlk sayfa bir milyar komut kadar sonra gelir. Gelmezse bir komutun yanlıştır: önce KESİR'e, BÖL'e, kaydırmalara bak. Gerisini bilgisayar anlatır; içinde bu yüz de vardır, makinenin her satırı da.

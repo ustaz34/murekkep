@@ -100,6 +100,8 @@ bildiğiniz gibi çalışır. Şunlar makinenindir:
 
 Dolaba kaldırılanlar görüntünün yanındaki `ham.img.dolap` dosyasında durur. Matbaanın bastığı
 yapraklar da oraya SVG olarak düşer; gerçek yazıcıdan gerçek boyutta alınabilir.
+GÜNLÜK aygıtına yazılan her şey olduğu gibi hata çıktısına gider: tanımadığınız birinin görüntüsünü
+uçbirimde açarken `2> gunluk.txt` ekleyin.
 (x86-64 makinesi bu ikincisini yapmaz, saati de Greenwich'e göredir.)
 
 ## Mürekkep'in içinde Mürekkep

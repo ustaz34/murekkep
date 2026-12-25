@@ -3,6 +3,8 @@
 //
 // Ekran hep tam sayı katlarıyla büyütülür: makinenin bir noktası, aygıtın k × k noktasıdır ve
 // tuvalin köşesi aygıt noktalarına oturur. Bulanıklık yoktur; yer yetmezse k küçülür.
+// Tek ayrıklık küçük ve sık noktalı telefonlardır: k = 1 orada pul kadar kalır, ekran yere sığdığı
+// kadar büyütülüp yumuşatılır.
 import { EKRAN_ENİ, EKRAN_BOYU } from '../js/makine.js';
 import { Bilgisayar } from './bilgisayar.js';
 import { Tuşlar } from './tuslar.js';
@@ -56,6 +58,7 @@ export class MakineSayfası {
 
   göster() {
     this.kap.hidden = false;
+    this.klavye.tazele();
     this.yerleştir();
     this.odaklan();
   }
@@ -81,7 +84,10 @@ export class MakineSayfası {
   yerleşim() {
     const d = devicePixelRatio || 1, g = this.#güvenliAlan();
     const W = innerWidth - g.sol - g.sağ, H = innerHeight - g.üst - g.alt;
-    const kat = (en, boy) => Math.max(1, Math.floor(Math.min(en * d / EKRAN_ENİ, boy * TAŞMA * d / EKRAN_BOYU) + 1e-3));
+    const kat = (en, boy) => {
+      const k = Math.min(en * d / EKRAN_ENİ, boy * TAŞMA * d / EKRAN_BOYU) + 1e-3;
+      return k < 2 && d >= 1.5 ? Math.max(1, Math.floor(k * 100) / 100) : Math.max(1, Math.floor(k));
+    };
     const altta = kat(W, H - ARAÇ_BOYU), yanda = kat(W - 2 * ARAÇ_ENİ, H);
     const y = yanda > altta || (yanda === altta && W > H), k = Math.max(altta, yanda);
     const en = k * EKRAN_ENİ / d, boy = k * EKRAN_BOYU / d, artan = H - boy, geniş = y || W - en > 48;
@@ -107,6 +113,7 @@ export class MakineSayfası {
     const y = this.y = this.yerleşim(), px = (v) => `${v}px`;
     this.kap.classList.toggle('geniş', y.geniş);
     this.kap.classList.toggle('yanda', y.yanda);
+    this.kap.classList.toggle('ara', y.k % 1 > 0);
     Object.assign(this.kâğıt.style, { left: px(y.sol), top: px(y.üst), width: px(y.en), height: px(y.boy) });
     Object.assign(this.araçlar.style, y.yanda
       ? { left: px(y.sol + y.en), top: px(Math.max(0, y.üst)), height: '' }

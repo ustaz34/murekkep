@@ -76,7 +76,7 @@ async function bilgisayarıAç(veri, sahne) {
   const sayfa = Promise.all([bilgisayar.kur(veri), dolap.aç()]).then(() => bilgisayar.uyandır({ akıt: !hareketAz(), iptal }));
   const başlarken = () => {
     // Okuma sayfası kapağın önündedir: o kalkarken arkasından kapak görünmesin.
-    if (okuma.açık) { kapak.gizle(); okuma.kapat(); } else kapak.kap.classList.add('soluyor');
+    if (okuma.açık) { kapak.gizle(); okuma.kapat(); } else { kapak.kap.inert = true; kapak.kap.classList.add('soluyor'); }
     requestAnimationFrame(() => kap.classList.remove('geliyor'));
   };
   try {
@@ -95,7 +95,7 @@ async function bilgisayarıAç(veri, sahne) {
 
 // Kapaktaki kâğıttan açılış. al(): bilgisayarın baytları
 async function kapaktanAç(al) {
-  if (açılıyor || makine.açık) return;
+  if (açılıyor || makine.açık || okuma.açık) return;
   açılıyor = true;
   ses.başlat();                             // tarayıcı sesi ancak dokunuşun içinde açar
   try {
@@ -121,8 +121,11 @@ async function kâğıdıOku(dosyalar) {
   if (okuma.açık) return;
   ses.başlat();
   git('okuma');
+  const önceki = document.activeElement;
+  kapak.kap.inert = true;                   // arkada kalan kapağa klavyeyle ulaşılmasın
   const sonuç = await okuma.oku({ dosyalar });
-  if (!sonuç) { okuma.kapat(); if (history.state?.yer === 'okuma') history.back(); return; }
+  kapak.kap.inert = false;
+  if (!sonuç) { okuma.kapat(); if (history.state?.yer === 'okuma') history.back(); önceki?.focus({ preventScroll: true }); return; }
   yaz('bilgisayar', sonuç.veri);
   kapak.sonuncu.hidden = false;
   history.replaceState({ yer: 'makine' }, '');
@@ -211,14 +214,23 @@ function pusulalarıKur() {
   });
   bul('#diğer input').addEventListener('change', async (e) => {
     const d = e.target.files[0];
-    if (d) { dolap.sakla(new Uint8Array(await d.arrayBuffer())); kapat(); yenidenAç(); }
     e.target.value = '';
+    if (!d) return;
+    // Dolap dosyası "Mürk" imiyle başlar, ardından kendi boyu gelir (kaynak/dolap.kalem). Başka
+    // bir dosya, yazılanların üstüne yazılmasın.
+    const b = new Uint8Array(await d.arrayBuffer()), g = new DataView(b.buffer);
+    if (b.length < 8 || g.getInt32(0, true) !== 0x6B72754D || g.getInt32(4, true) !== b.length) {
+      bul('#diğer input').parentElement.querySelector('i').textContent = sözcük('diğer.yükle.değil');
+      return;
+    }
+    dolap.sakla(b); kapat(); yenidenAç();
   });
   // Silmek için iki kez dokunmak gerekir.
   const boşalt = bul('[data-iş="boşalt"]'), açıklama = boşalt.querySelector('i');
   let eminMi = false;
   const vazgeç = () => { eminMi = false; açıklama.textContent = sözcük('diğer.boşalt.ne'); };
   bul('#diğer').addEventListener('close', vazgeç);
+  bul('#diğer').addEventListener('close', () => { bul('#diğer input').parentElement.querySelector('i').textContent = sözcük('diğer.yükle.ne'); });
   boşalt.addEventListener('click', async () => {
     if (!eminMi) { eminMi = true; açıklama.textContent = sözcük('diğer.boşaltSor'); setTimeout(vazgeç, 5000); return; }
     await dolap.boşalt();
@@ -231,7 +243,8 @@ function pusulalarıKur() {
 function dosyalarıDinle() {
   const perde = bul('#bırak'), resimler = (l) => [...l ?? []].filter((d) => !d.type || d.type.startsWith('image/'));
   const al = (l) => {
-    const d = resimler(l);
+    // Hiç resim yoksa dosyalar yine okumaya verilir: "açamadım" densin, sessiz kalınmasın.
+    const d = resimler(l).length ? resimler(l) : [...l ?? []];
     if (!d.length) return;
     if (okuma.açık) okuma.dosyalar(d); else if (!makine.açık) kâğıdıOku(d);
   };

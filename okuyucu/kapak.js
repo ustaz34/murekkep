@@ -27,6 +27,7 @@ export class Kapak {
 
   göster(ilk) {
     this.kap.hidden = false;
+    this.kap.inert = false;
     this.kap.classList.remove('soluyor');
     this.#başlığıYaz(!ilk || hareketAz());
     this.#bas(ilk && !hareketAz());

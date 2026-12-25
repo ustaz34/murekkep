@@ -56,6 +56,9 @@ export class Klavye {
     kap.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   }
 
+  // Dil değişince gözlerin okunuşları da değişir.
+  tazele() { this.#diz(); }
+
   #diz() {
     const göz = (t) => {
       const [ad, kod] = Array.isArray(t) ? t : [t, 0], d = document.createElement('button');

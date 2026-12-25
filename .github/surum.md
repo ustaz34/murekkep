@@ -8,3 +8,7 @@
 
 *Print `murekkep.pdf` on A4 at 100 %, both sides, then photograph it: the computer boots.
 `okuyucu.html` is the reader in a single offline file; `murekkep.img` is the bytes on the paper.*
+
+Bu kâğıt şimdiye dek yalnız benzetilmiş fotoğraflardan açıldı; bastığın ilk kâğıt açılırsa da
+açılmazsa da [yaz](../../issues/new/choose). *So far the sheet has only been booted from simulated
+photos; if you print one, please [tell us](../../issues/new/choose) how it went.*

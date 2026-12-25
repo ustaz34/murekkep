@@ -22,8 +22,8 @@ README'de kullanılabilecek tümceler:
 | Öncesi | Bizden önceki en yakın fikir, Long Tien Nguyen ile Alan Kay'in “The Cuneiform Tablets of 2015” yazısındadır: geleceğe, bir sayfada anlatılan basit bir makine ile onun programını bırakmak. | The closest earlier idea is “The Cuneiform Tablets of 2015” by Long Tien Nguyen and Alan Kay: leave the future a one-page description of a simple machine, and a program for it. |
 | Okuyucu | Telefon, okuyucuyu bir web sayfasından alır. Arka yüzdeki tarif, o sayfa kaybolursa yenisini yazmak içindir. | The phone gets its reader from a web page. The recipe on the back is there so that someone can write another if that page disappears. |
 
-**Koşul.** “Fotoğrafını çek, açılsın” tümcesi, gerçek bir baskı gerçek bir telefonla açıldıktan sonra
-kullanılır. Bu belge yazılırken depoda yalnız benzetimle yapılmış sınamalar vardı (H).
+**Koşul.** “Fotoğrafını çek, açılsın” tümcesinin yanında, kâğıdın şimdiye dek yalnız benzetilmiş
+fotoğraflardan açıldığı da yazılır. Gerçek bir baskı gerçek bir telefonla açılınca bu not kalkar (H).
 
 | Deme | Neden |
 |---|---|
