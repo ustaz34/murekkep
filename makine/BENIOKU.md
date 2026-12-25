@@ -16,20 +16,24 @@ sistemi açar, ekrana aynı sayfayı çizer.
 
 | dil | makinenin kendisi | bütünü | milyon komut/sn | sistemin açılışı |
 |:--|--:|--:|--:|--:|
-| [C](c/cekirdek.h) | 96 satır | 361 satır | 391 | 0,03 sn |
-| [x86-64](x86-64/makine.asm) | 217 satır | 1109 satır | 539 | 0,02 sn |
-| [Rust](rust/makine.rs) | 106 satır | 366 satır | 328 | 0,02 sn |
-| [Go](go/makine.go) | 142 satır | 444 satır | 288 | 0,04 sn |
-| [Java](java/Makine.java) | 85 satır | 313 satır | 96 | 0,27 sn |
-| [JavaScript](../js/makine.js) | 175 satır | 309 satır | 206 | 0,13 sn |
-| [Python](python/makine.py) | 92 satır | 247 satır | 2,7 | 2,1 sn |
-| [Ruby](ruby/makine.rb) | 94 satır | 252 satır | 4,7 | 1,3 sn |
-| [PHP](php/makine.php) | 116 satır | 298 satır | 13 | 0,6 sn |
-| [Perl](perl/makine.pl) | 86 satır | 253 satır | 2,4 | 2,5 sn |
-| [Lua](lua/makine.lua) | 92 satır | 286 satır | 7,9 | 0,9 sn |
-| [AWK](awk/makine.awk) | 108 satır | 323 satır | 1,7 | 3,6 sn |
-| [Bash](bash/makine.sh) | 91 satır | 279 satır | 0,08 | 70 sn |
-| [Kalem](kalem/makine.kalem) | 167 satır | 208 satır | 3,5 | 2,0 sn |
+| [C](c/cekirdek.h) | 100 satır | 375 satır | 100 | 0,28 sn |
+| [x86-64](x86-64/makine.asm) | 217 satır | 1112 satır | 468 | 0,21 sn |
+| [Rust](rust/makine.rs) | 107 satır | 368 satır | 143 | 0,41 sn |
+| [Zig](zig/makine.zig) | 111 satır | 392 satır | 143 | 0,42 sn |
+| [Go](go/makine.go) | 142 satır | 443 satır | 113 | 0,44 sn |
+| [Swift](swift/makine.swift) | 78 satır | 305 satır | 130 | 0,66 sn |
+| [C#](csharp/Makine.cs) | 89 satır | 323 satır | 123 | 0,48 sn |
+| [Java](java/Makine.java) | 85 satır | 318 satır | 52 | 1,47 sn |
+| [Dart](dart/makine.dart) | 77 satır | 256 satır | 38 | 1,03 sn |
+| [JavaScript](../js/makine.js) | 177 satır | 312 satır | 148 | 0,84 sn |
+| [Python](python/makine.py) | 92 satır | 249 satır | 2,3 | 55 sn |
+| [Ruby](ruby/makine.rb) | 94 satır | 254 satır | 4,2 | 24 sn |
+| [PHP](php/makine.php) | 116 satır | 298 satır | 10 | 9,79 sn |
+| [Perl](perl/makine.pl) | 86 satır | 253 satır | 1,7 | 50 sn |
+| [Lua](lua/makine.lua) | 92 satır | 286 satır | 7,7 | 13 sn |
+| [AWK](awk/makine.awk) | 108 satır | 322 satır | 1,5 | 69 sn |
+| [Bash](bash/makine.sh) | 91 satır | 279 satır | 0,08 | 1416 sn |
+| [Kalem](kalem/makine.kalem) | 167 satır | 208 satır | 2,7 | 35 sn |
 
 *Makinenin kendisi* bellek, yazmaçlar ve otuz iki komuttur; *bütünü*ne aygıtlar, uçbirim ve
 komut satırı da girer. Boş satırlarla açıklamalar sayılmadı; C'nin penceresi ayrı bir dosyadır,
