@@ -46,6 +46,7 @@ const matbaa = new Matbaa(bul('#baskı'), { kapanınca: () => makine.odaklan() }
 const makine = new MakineSayfası(bul('#makine'), {
   wasm: baytlar(gömülü.wasm), ses, dolap,
   damla: (x, y, çap) => matbaa.damla(x, y, çap),
+  kesilince: () => matbaa.vazgeç(),
   tara: yaprakTara,
   durunca,
   diğer: () => bul('#diğer').showModal(),

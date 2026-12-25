@@ -56,16 +56,16 @@ is there or it is not.
 
 There is almost no compiled code on the paper. There is a 496-byte seed, a small model that
 the seed unpacks, a compiler that can compile itself, and everything else is **source code**, comments
-included. The computer recompiles all 6,486 lines every time it boots.
+included. The computer recompiles all 6,495 lines every time it boots.
 
 | | bytes |
 |---|---:|
-| Source of the whole system, with comments | 288,850 |
-| the same after a compressor written for this job | 64,122 |
+| Source of the whole system, with comments | 289,442 |
+| the same after a compressor written for this job | 64,251 |
 | the compiler's machine code and word list, compressed | 3,412 |
-| the model that unpacks the source, compressed | 1,170 |
+| the model that unpacks the source, compressed | 1,171 |
 | the seed that starts it all, as it is | 496 |
-| **total on the paper** | **69,200** |
+| **total on the paper** | **69,328** |
 | what the paper can hold | 70,446 |
 
 This is what happens when you take the photo:
@@ -124,17 +124,22 @@ Mürekkep. They are compared in [`makine/`](makine/BENIOKU.md).
 
 ## What has been tested, and what has not
 
-Run on every change (`npm test`):
+`npm test` runs these:
 
 - A quarter of the sheet that the printing press made is thrown away, and a new computer is booted from a simulated
   photo of the rest. If something was changed inside, its grandchild has the change too.
 - The two compilers (the one in JavaScript and the one on the paper) turn the whole system into the same code, byte
-  for byte. They were also compared on three thousand random and broken programs, and never disagreed.
-- The versions of the machine, where their languages are installed, finish the same 296 programs with the same
-  result. Bash, which is very slow, runs a selection of them (all with `HEPSI=1`).
+  for byte. They are also compared on a few hundred random and broken programs; before release that was three
+  thousand, and they never disagreed.
+- The versions of the machine whose languages are installed finish the same 296 programs with the same result
+  (the run on GitHub does not have all of them). Bash, which is very slow, runs a selection of them (all with `HEPSI=1`).
 - The reader page is opened in Chromium with one photo, with several photos and with a fake camera.
 
-FOTO
+There are also simulated photos: a program lays the sheet on a table, lights it, and takes the whole page
+once with an ordinary 12-megapixel phone. In the last run the computer booted from 14 of 15 carefully taken
+photos, and from only one of 15 that were tilted, harshly lit, curled or stained. A bad shot is not wasted: the reader
+collects photos, and asks for the leaf it could not read again, from closer up. The same photos can be made
+again with [`testler/foto/`](testler/foto/).
 
 Not done yet:
 

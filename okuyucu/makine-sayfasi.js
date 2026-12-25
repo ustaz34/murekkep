@@ -74,6 +74,7 @@ export class MakineSayfası {
   kes() {
     this.dış.ses.boşalt();
     this.bilgisayar.kes();
+    this.dış.kesilince();
   }
 
   // ---------------------------------------------------------------- yerleşim

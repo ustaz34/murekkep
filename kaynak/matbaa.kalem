@@ -23,6 +23,8 @@ iş ayrı_derle(adlar, n, kod, veri, genel, hedef)
     değişkenler = yer(g + s)
     kopyala(değişkenler, 0x40, g)
     kopyala(değişkenler + g, SİMGELER, s)
+    Ayrı = değişkenler; Ayrı_g = g; Ayrı_s = s
+    Kesilince = ayrıyı_topla                                    # derlerken DUR'a basılabilir
     m = yer(0x20000)
     p = m
     döngü i = 0 .. n
@@ -36,9 +38,14 @@ iş ayrı_derle(adlar, n, kod, veri, genel, hedef)
     hedef[1] = Veri - veri
     kopyala(hedef + 8, b, hedef[0])
     kopyala(hedef + 8 + hedef[0], b + veri - kod, hedef[1])
-    kopyala(SİMGELER, değişkenler + g, s)
-    kopyala(0x40, değişkenler, g)
+    ayrıyı_topla(0)
     Boş = değişkenler
+    Kesilince = 0
+
+iş ayrıyı_topla(neden)
+    kopyala(SİMGELER, Ayrı + Ayrı_g, Ayrı_s)
+    kopyala(0x40, Ayrı, Ayrı_g)
+    dön neden
 
 # Kâğıda basılacak açılış belleğini dolaptaki kaynaklardan kurar, adresini döndürür; boyu üçüncü
 # sözcüğündedir. Baştaki sözcükleri tohum.kalem anlatır. Bellek yetmezse 0 döner.

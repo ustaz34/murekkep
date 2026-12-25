@@ -6,7 +6,7 @@ belgesine bir bağlantı var.
 
 ## 1. Nokta
 
-Kâğıtta 503.282 nokta var. Hepsi görünmez bir ızgaranın 0,22 milimetrelik gözelerine oturur. Bir
+Kâğıtta 504.146 nokta var. Hepsi görünmez bir ızgaranın 0,22 milimetrelik gözelerine oturur. Bir
 gözede nokta ya vardır ya yoktur: varsa 1, yoksa 0. Yan yana sekiz göze bir bayttır.
 
 Noktaların büyüklüğü hiçbir şey söylemez. Gravür oradan çıkar: koyu yerlere iri, açık yerlere ufak
@@ -32,8 +32,8 @@ yırtılıp atılabilir.
 
 ## 3. Tek bir sayı
 
-Üç yaprağın baytları yan yana konunca 69.200 baytlık bir dizi çıkar. Baştaki 496 bayt küçük
-bir programdır: tohum. Gerisi tek bir sayıdır. 0 ile 1 arasında, ikilik yazılışı 549.632 basamak
+Üç yaprağın baytları yan yana konunca 69.328 baytlık bir dizi çıkar. Baştaki 496 bayt küçük
+bir programdır: tohum. Gerisi tek bir sayıdır. 0 ile 1 arasında, ikilik yazılışı 550.656 basamak
 süren bir kesir.
 
 O sayıda bilgisayarın bütün kaynak kodu durur. Nasıl durduğunu görmek için bir oyun kuralım. Elinde
@@ -57,7 +57,7 @@ işe hiçbir şey bilmeden başlar: Türkçeyi de Kalem'i de açtıkları harfle
 
 Harflerin altındaki çubuklar, o harfin kâğıtta kaç nokta tuttuğudur. Sözcüklerin başı pahalı, gerisi
 ucuzdur; “döngü”nün “n”sinden sonrası neredeyse bedava. Ortalaması harf başına 1,8 nokta. Kaynak
-kodun 288.850 harfi böyle 64.122 bayta iner; açıklamalar da dahil.
+kodun 289.442 harfi böyle 64.251 bayta iner; açıklamalar da dahil.
 *Kaynağı: [`kaynak/model.kalem`](../kaynak/model.kalem).*
 
 ## 5. Tohum
@@ -67,7 +67,7 @@ başlar. Orada tohum var. Bütün işi yukarıdaki oyunu tersinden oynamaktır: 
 düştüğünü bulur, harfi yazar.
 
 Ama tohum usta bir tahminci değildir; on üç uzman 496 bayta sığmaz. O yüzden iki adımda uyanır.
-Önce kendi basit tahminiyle sayının başını açar; oradan çıkan 1.170 baytlık parça, on üç uzmanın
+Önce kendi basit tahminiyle sayının başını açar; oradan çıkan 1.171 baytlık parça, on üç uzmanın
 programıdır. Gerisini artık onlar açar. Hepsi 1,3 milyar komut sürer: bir dizüstünde dört beş saniye.
 Beklerken açılan belleğin ekrandan aktığını görürsün.
 
@@ -77,7 +77,7 @@ model, derleyici. Üçünün kaynağı da kâğıttadır.
 ## 6. Derleyici
 
 Derleyici, dolapta duran bütün kaynağı baştan sona okur ve makine koduna çevirir: yazı tipleri, çizim,
-ses, sayfalar, uygulamalar. 6.486 satır, bir saniyenin altında. Sonra son satırı yürütür ve kapağa
+ses, sayfalar, uygulamalar. 6.495 satır, bir saniyenin altında. Sonra son satırı yürütür ve kapağa
 bir damla düşer.
 
 Derleyicinin kendi kaynağı da o satırların içindedir. Yani açılan sistem, kendi derleyicisini de
