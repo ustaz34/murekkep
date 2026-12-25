@@ -79,8 +79,8 @@ ve sabit, kullanılmadan önce tanımlanır; `ve`, `veya`, `/.` ile çağrılar 
 ## yaz
 
 `yaz` sayfaya yazar. Metnin içindeki `{ifade}` sayı olarak, `{ifade:biçim}` ise `yaz_biçim`
-işiyle yazılır; hazır biçimler `metin`, `harf`, `kesir`, `onaltılık`. Kendi biçimini eklemek
-için `yaz_ad(değer)` işini tanımlamak yeter. Virgülle birden çok şey yazılabilir; sonda virgül
+işiyle yazılır; hazır biçimler `metin`, `harf`, `kesir`, `onaltılık`, `roma`. Kendi biçimini
+eklemek için `yaz_ad(değer)` işini tanımlamak yeter. Virgülle birden çok şey yazılabilir; sonda virgül
 kalırsa alt satıra geçilmez. Ayraçların içindeki ifadede tırnaklı metin olamaz.
 
 ```

@@ -28,7 +28,8 @@ follow a program.
 
 - The source is printed on paper and read by people. Keep it short, clear and beautiful; the head of
   every file says what the file is for. A line has at most 100 letters.
-- Paper is scarce: the last line of `npm run yap` says how many bytes are left.
+- Paper is scarce: the last line of `npm run yap` says how many bytes are left, and
+  `node araclar/bedel.mjs` tells how many each file, job and line takes.
 - The compiler exists twice, `js/derleyici.js` and `kaynak/derleyici.kalem`, and both must produce
   the same output byte for byte. If you change one, change the other, then compare them on random
   programs: `node testler/derleyici-bulanik.mjs 2000`, and once more with `--boz 4000`.

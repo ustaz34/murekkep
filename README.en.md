@@ -50,7 +50,7 @@ is there or it is not.
 |---|---|---|
 | ![](belgeler/resim/katip.png) **Kâtip**, the scribe<br>An editor, for your own programs and for the running system itself. | ![](belgeler/resim/hattat.png) **Hattat**, the calligrapher<br>Reed pen, brush, symmetry, and a hand that writes your words stroke by stroke. | ![](belgeler/resim/sazende.png) **Sazende**, the musician<br>A stringed instrument that knows its makams. It improvises, or you play. |
 | ![](belgeler/resim/hezarfen.png) **Hezarfen**<br>The flight Evliya Çelebi wrote about: from the Galata Tower to Üsküdar, on wings. | ![](belgeler/resim/mangala.png) **Mangala**<br>The old board game: forty-eight stones, three opponents. | ![](belgeler/resim/meddah.png) **Meddah**, the storyteller<br>A poet whose brain is printed on the back of the sheet. Turn the paper over, show it, and it makes up verse. |
-| ![](belgeler/resim/matbaa.png) **Matbaa**, the press<br>Prints this computer, or one of your files, on paper. | ![](belgeler/resim/ornekler.png) **Örnekler**, examples<br>9 programs, each shorter than a page. | ![](belgeler/resim/kilavuz.png) **Kılavuz**, the guide<br>A small book that teaches the language from the start. |
+| ![](belgeler/resim/matbaa.png) **Matbaa**, the press<br>Prints this computer, or one of your files, on paper. | ![](belgeler/resim/ornekler.png) **Örnekler**, examples<br>9 short programs. | ![](belgeler/resim/kilavuz.png) **Kılavuz**, the guide<br>A small book that teaches the language from the start. |
 
 ## How it fits on a sheet
 
@@ -130,7 +130,8 @@ Run on every change (`npm test`):
   photo of the rest. If something was changed inside, its grandchild has the change too.
 - The two compilers (the one in JavaScript and the one on the paper) turn the whole system into the same code, byte
   for byte. They were also compared on three thousand random and broken programs, and never disagreed.
-- Every version of the machine finishes the same 296 programs with the same result.
+- The versions of the machine, where their languages are installed, finish the same 296 programs with the same
+  result. Bash, which is very slow, runs a selection of them (all with `HEPSI=1`).
 - The reader page is opened in Chromium with one photo, with several photos and with a fake camera.
 
 FOTO

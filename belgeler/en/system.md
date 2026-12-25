@@ -93,6 +93,7 @@ underlined, and paper-coloured for dark ground).
 | `X Y Sol Sağ Üst Alt Aralık` | the tip of the pen, the borders, the height of a line |
 | `en(m)` `ortala(m, y)` `sağa_yasla(m, x, y)` | width of a text, centre it, align it right |
 | `paragraf(m, x, y, g)` | justified; `*italic*`, `_bold_`, blank line; returns the y where it ended |
+| `yaz_harf(h)` `yaz_metin(m)` `yaz_sayı(n)` | writes a letter, a text, a number from the tip of the pen on |
 | `harf_bas(h, x, y)` | a single letter, without moving the pen |
 | `tampona(t)` … `tampondan()` | what `yaz` writes in between goes to address `t`, not to the screen |
 
