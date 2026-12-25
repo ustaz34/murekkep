@@ -1,14 +1,14 @@
 // Sayfanın başlangıcı: kapak, okuma ve makine arasındaki yollar.
 import { sayfayıÇevir, sözcük } from './diller.js';
-import { ölçüleriKur } from './olcu.js';
+import { hareketAz, ölçüleriKur } from './olcu.js';
 import { dikdörtgen } from './izdusum.js';
-import { KÂĞIT_ENİ, KÂĞIT_BOYU, haritaBoyu, yaprakYeri } from './kagit.js';
+import { KÂĞIT_ENİ, KÂĞIT_BOYU, haritaBoyu, yaprakYeri, yaprakKöşeleri } from './kagit.js';
 import { İşçi } from './isci.js';
 import { Kapak } from './kapak.js';
 import { Okuma } from './okuma.js';
 import { MakineSayfası } from './makine-sayfasi.js';
 import { Matbaa } from './matbaa.js';
-import { geçiş, gözeNoktaları, yaprakKöşeleri } from './gecis.js';
+import { geçiş, gözeNoktaları } from './gecis.js';
 import { Dolap, yaz, oku } from './saklama.js';
 import { Ses } from './ses.js';
 
@@ -60,30 +60,37 @@ addEventListener('popstate', () => {
 
 // ---------------------------------------------------------------- açılış
 
-// Bilgisayarı perde arkasında açar, kâğıdın noktalarından ekranını yapar. sahne(): geçişte uçacak
-// levhalar ve noktalar (gecis.js)
+let açılış = null;                          // sürmekte olan açılıştan vazgeçirecek AbortController
+
+// Bilgisayarı açar; kâğıdın noktalarından ilk sayfası olur. sahne(): geçişte uçacak levhalar ve
+// kalkacak noktalar (gecis.js)
 async function bilgisayarıAç(veri, sahne) {
+  açılış?.abort();
+  const { signal: iptal } = açılış = new AbortController();
   sonGörüntü = veri;
   git('makine');
-  const kap = bul('#makine');
-  kap.classList.add('geliyor');
+  const kap = bul('#makine'), { bilgisayar } = makine;
+  if (kap.hidden) kap.classList.add('geliyor');
+  kap.classList.add('uyuyor');
   makine.göster();
-  const hazır = (async () => {
-    await dolap.aç();
-    await makine.bilgisayar.kur(veri);
-    return makine.bilgisayar.ilkResim();
-  })();
-  const başlarken = () => { kapak.kap.classList.add('soluyor'); requestAnimationFrame(() => kap.classList.remove('geliyor')); if (okuma.açık) okuma.kapat(); };
+  const sayfa = Promise.all([bilgisayar.kur(veri), dolap.aç()]).then(() => bilgisayar.uyandır({ akıt: !hareketAz(), iptal }));
+  const başlarken = () => {
+    // Okuma sayfası kapağın önündedir: o kalkarken arkasından kapak görünmesin.
+    if (okuma.açık) { kapak.gizle(); okuma.kapat(); } else kapak.kap.classList.add('soluyor');
+    requestAnimationFrame(() => kap.classList.remove('geliyor'));
+  };
   try {
-    await geçiş({ ...await sahne(), hazır, yer: makine.y, başlarken });
+    await geçiş({ ...await sahne(), yer: makine.y, bilgisayar, sayfa, başlarken, iptal });
   } catch (e) {
     // Geçiş bir süstür: aksarsa bilgisayar yine açılır.
     console.error(e);
     başlarken();
-    await hazır;
+    await sayfa;
   }
+  if (iptal.aborted) return;
   kapak.gizle();
-  makine.bilgisayar.başlat();
+  kap.classList.remove('uyuyor');
+  bilgisayar.başlat();
 }
 
 // Kapaktaki kâğıttan açılış. al(): bilgisayarın baytları
@@ -140,7 +147,8 @@ async function kâğıdıOku(dosyalar) {
 async function yaprakTara() {
   git('okuma');
   makine.kap.inert = true;
-  const sonuç = await okuma.oku({ tür: 1 });
+  // Kâğıdı olmayan, arkasındaki şairi sayfadan alabilir.
+  const sonuç = await okuma.oku({ tür: 1, hazır: dolap.içinde('şair') ? null : baytlar(gömülü.şair) });
   okuma.kapat();
   makine.kap.inert = false;
   if (history.state?.yer === 'okuma') history.back();
@@ -152,8 +160,9 @@ function kapağaDön() {
   if (kapak.açık && !makine.açık) return;
   for (const p of document.querySelectorAll('dialog[open]')) p.close();
   makine.klavyeyi(false);
+  açılış?.abort();
   makine.gizle();
-  bul('[data-iş="sürdür"]').hidden = false;
+  bul('[data-iş="sürdür"]').hidden = !makine.bilgisayar.uyanık;
   kapak.göster(false);
 }
 
@@ -164,11 +173,9 @@ function sürdür() {
   makine.bilgisayar.başlat();
 }
 
+// Bilgisayarı kapatıp açar: bu kez uçacak bir kâğıt yoktur.
 async function yenidenAç() {
-  makine.bilgisayar.duraklat();
-  await dolap.aç();
-  await makine.bilgisayar.kur(sonGörüntü);
-  makine.bilgisayar.başlat();
+  await bilgisayarıAç(sonGörüntü, () => ({ levhalar: [], noktalar: () => [] }));
   makine.odaklan();
 }
 
