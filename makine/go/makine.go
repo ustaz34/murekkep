@@ -312,7 +312,7 @@ func (u *Uçbirim) çiz(resim []byte, temizle bool) {
 	if u.bakış > 0 {
 		u.en = 360
 	}
-	u.en = min(360, 2*sütun, u.en) &^ 1
+	u.en = max(2, min(360, 2*sütun, u.en)&^1)
 	boy := 512 * u.en / 360
 	u.üst = max(0, min((u.bakış-1)*2*satır, boy-4*satır)) &^ 3
 	u.sol = (sütun - u.en/2) / 2
@@ -350,9 +350,9 @@ func (u *Uçbirim) çiz(resim []byte, temizle bool) {
 }
 
 var (
-	tuşDizisi = regexp.MustCompile(`\x1b\[[<\d;]*[A-Za-z~]|[\s\S]`)
-	sayılar   = regexp.MustCompile(`\d+`)
-	özelTuş   = map[string]int32{"\x1b[D": 1, "\x1b[C": 2, "\x1b[A": 3, "\x1b[B": 4, "\x1b[15~": 5, "\x1b[3~": 127, "\x7f": 8, "\r": 10}
+	tuşDizisi  = regexp.MustCompile(`\x1b\[[<\d;]*[A-Za-z~]|[\s\S]`)
+	fareDizisi = regexp.MustCompile(`^\x1b\[<(\d+);(\d+);(\d+)([Mm])$`)
+	özelTuş    = map[string]int32{"\x1b[D": 1, "\x1b[C": 2, "\x1b[A": 3, "\x1b[B": 4, "\x1b[15~": 5, "\x1b[3~": 127, "\x7f": 8, "\r": 10}
 	// Windows-1254, Türkçenin altı harfini Latin-1'in şu harflerinin yerine koyar:
 	türkçe = strings.NewReplacer("Ğ", "Ð", "İ", "Ý", "Ş", "Þ", "ğ", "ð", "ı", "ý", "ş", "þ")
 )
@@ -365,18 +365,17 @@ func (u *Uçbirim) tuşlaraBak() {
 		return
 	}
 	for _, t := range tuşDizisi.FindAllString(türkçe.Replace(girdi), -1) {
-		harf := []rune(t)
+		harf, fare := []rune(t), fareDizisi.FindStringSubmatch(t)
 		h, özel := özelTuş[t]
 		switch {
-		case strings.HasPrefix(t, "\x1b[<"): // fare: düğme; sütun; satır, sonra bastıysa M
-			s := sayılar.FindAllString(t, -1)
-			düğme, _ := strconv.Atoi(s[0])
-			x, _ := strconv.Atoi(s[1])
-			y, _ := strconv.Atoi(s[2])
+		case fare != nil: // düğme; sütun; satır, sonra bastıysa M, kalktıysa m
+			düğme, _ := strconv.Atoi(fare[1])
+			x, _ := strconv.Atoi(fare[2])
+			y, _ := strconv.Atoi(fare[3])
 			x = max(0, min(((x-1-u.sol)*2+1)*360/u.en, 359))
 			y = max(0, min(((y-1)*4+2+u.üst)*360/u.en, 511))
 			tür := 3 + düğme>>5&1
-			if t[len(t)-1] == 'm' {
+			if fare[4] == "m" {
 				tür = 5
 			}
 			if düğme < 64 {
@@ -445,7 +444,7 @@ func başsız(yol string, kare int, çıktı string) {
 
 func uçbirimde(yol string) {
 	m := aç(yol)
-	u := &Uçbirim{dolap: yol + ".dolap", tuşlar: make(chan string, 64), açılış: time.Now()}
+	u := &Uçbirim{dolap: yol + ".dolap", tuşlar: make(chan string, 64), en: 2, açılış: time.Now()}
 	m.aygıtlar.uç = u
 	m.aygıtlar.saklanan, _ = os.ReadFile(u.dolap)
 	eski := stty("-g")

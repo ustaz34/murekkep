@@ -1,0 +1,9 @@
+<!-- Makine.cs'yi derler. Başka hiçbir pakete gerek yoktur; elinizdeki .NET hangi sürümse (8 ve sonrası) o kullanılır. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

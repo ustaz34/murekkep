@@ -247,7 +247,7 @@ impl Uçbirim {
         let fark: i64 = kabuk("date +%z").parse().unwrap_or(0); // +0300 gibi
         let saat_farkı = (fark / 100 * 60 + fark % 100) * 60000;
         Uçbirim {
-            dolap, girdi, saat_farkı, olaylar: VecDeque::new(), bakış: 0, satır: 0, sütun: 0, en: 1, üst: 0, sol: 0,
+            dolap, girdi, saat_farkı, olaylar: VecDeque::new(), bakış: 0, satır: 0, sütun: 0, en: 2, üst: 0, sol: 0,
             eski: (vec![], 0, 0, 0), kare: 0, açılış: Instant::now(), sıra: Instant::now(), kes: false, kapat: false,
         }
     }
@@ -273,10 +273,10 @@ impl Uçbirim {
     fn çiz(&mut self, resim: &[u8], temizle: bool) {
         const BRAILLE: [[u32; 2]; 4] = [[1, 8], [2, 16], [4, 32], [64, 128]];
         let görünen = 4 * self.satır;
-        let en = (2 * self.sütun).min(if self.bakış > 0 { 360 } else { görünen * 360 / 512 }).min(360) & !1;
+        let en = (2 * self.sütun).min(if self.bakış > 0 { 360 } else { görünen * 360 / 512 }).clamp(2, 360) & !1;
         let boy = 512 * en / 360;
         let üst = ((self.bakış - 1) * görünen / 2).min(boy - görünen).max(0) & !3;
-        (self.en, self.üst, self.sol) = (en.max(1), üst, (self.sütun - en / 2) / 2);
+        (self.en, self.üst, self.sol) = (en, üst, (self.sütun - en / 2) / 2);
         let mut artık = vec![0.0; en as usize];
         let mut çıktı = String::from(if temizle { "\x1b[0m\x1b[2J" } else { "" });
         çıktı += "\x1b[38;2;30;28;26;48;2;244;240;230m";
@@ -352,7 +352,7 @@ impl Uçbirim {
 
     /// Farenin yazısı: düğme; sütun; satır, sonra bastıysa M, kalktıysa m.
     fn fare(&mut self, t: &str) {
-        let sayılar: Vec<i32> = t[..t.len() - 1].split(';').flat_map(str::parse).collect();
+        let sayılar: Vec<i32> = t.trim_end_matches(['m', 'M']).split(';').flat_map(str::parse::<u16>).map(i32::from).collect();
         let &[düğme @ ..64, x, y] = &sayılar[..] else { return };
         let x = (((x - 1 - self.sol) * 2 + 1) * 360 / self.en).clamp(0, 359);
         let y = (((y - 1) * 4 + 2 + self.üst) * 360 / self.en).clamp(0, 511);

@@ -188,7 +188,7 @@ sub dosyaya {
 my %TUŞLAR = ("\e[D" => 1, "\e[C" => 2, "\e[A" => 3, "\e[B" => 4, "\e[15~" => 5, "\e[3~" => 127, "\x7f" => 8, "\r" => 10);
 my @BRAILLE = ([1, 8], [2, 16], [4, 32], [64, 128]);        # bir harf 2 × 4 noktadır
 my $bakış = 0;                              # 0: bütün sayfa; 1, 2 …: yakından, aşağı doğru
-my ($en, $üst, $sol) = (1, 0, 0);           # sayfanın nokta olarak eni, görünen ilk satırı; soldaki boşluk
+my ($en, $üst, $sol) = (2, 0, 0);           # sayfanın nokta olarak eni, görünen ilk satırı; soldaki boşluk
 my ($boyut, $eski_resim, $eski_görünüş, $sıradaki) = ('', '', '', 0);
 my ($kes, $kapat);
 
@@ -205,7 +205,7 @@ sub göster {
 # Sayfayı uçbirime sığdırıp çizer.
 sub çiz {
     my ($satır, $sütun) = split ' ', $boyut;
-    $en = min(360, 2 * $sütun, $bakış ? 360 : 4 * $satır * 360 / 512) & -2;
+    $en = max 2, min(360, 2 * $sütun, $bakış ? 360 : 4 * $satır * 360 / 512) & -2;
     my $boy = 512 * $en / 360;
     $üst = max(0, min(($bakış - 1) * 2 * $satır, $boy - 4 * $satır)) & -4;
     $sol = ($sütun - $en / 2) / 2;

@@ -165,6 +165,7 @@ public class Makine {
         static final PrintStream ÇIKTI = new PrintStream(new FileOutputStream(FileDescriptor.out), false, UTF_8);
         static final int[][] BRAILLE = {{1, 8}, {2, 16}, {4, 32}, {64, 128}};    // bir harf 2 × 4 noktadır
         static final Pattern TUŞ = Pattern.compile("\u001b\\[[<\\d;]*[A-Za-z~]|[\\s\\S]");
+        static final Pattern FARE = Pattern.compile("\u001b\\[<(\\d{1,4});(\\d{1,4});(\\d{1,4})([Mm])");
         static final Map<String, Integer> ÖZEL = Map.of("\u001b[D", 1, "\u001b[C", 2, "\u001b[A", 3, "\u001b[B", 4,
                 "\u001b[15~", 5, "\u001b[3~", 127, "\u007f", 8, "\r", 10);
 
@@ -174,7 +175,7 @@ public class Makine {
         final StringBuilder damlalar = new StringBuilder();
         int bakış;                                      // 0: bütün sayfa; 1, 2 …: yakından, aşağı doğru
         int satır, sütun;                               // uçbirimin boyu, eni
-        int en = 1, üst, sol;                           // sayfanın nokta olarak eni, görünen ilk satırı; soldaki boşluk
+        int en = 2, üst, sol;                           // sayfanın nokta olarak eni, görünen ilk satırı; soldaki boşluk
         List<Integer> eskiGörünüş;
         byte[] eskiResim;
         long sıradaki;
@@ -195,9 +196,12 @@ public class Makine {
         }
 
         @Override boolean göster() {
-            if (kare % 30 == 1 && stty("size").split(" ") instanceof String[] b && b.length == 2) {
-                satır = Integer.parseInt(b[0]);
-                sütun = Integer.parseInt(b[1]);
+            if (kare % 30 == 1) {
+                String[] boyut = stty("size").split(" ");
+                if (boyut.length == 2) {
+                    satır = Integer.parseInt(boyut[0]);
+                    sütun = Integer.parseInt(boyut[1]);
+                }
             }
             var görünüş = List.of(bakış, satır, sütun);
             boolean yeni = !görünüş.equals(eskiGörünüş);
@@ -246,7 +250,7 @@ public class Makine {
 
         /** Sayfayı uçbirime sığdırıp çizer. */
         void çiz(boolean temizle) {
-            en = Math.min(360, Math.min(2 * sütun, bakış > 0 ? 360 : 4 * satır * 360 / 512)) & -2;
+            en = Math.max(2, Math.min(360, Math.min(2 * sütun, bakış > 0 ? 360 : 4 * satır * 360 / 512)) & -2);
             int boy = 512 * en / 360;
             üst = Math.max(0, Math.min((bakış - 1) * 2 * satır, boy - 4 * satır)) & -4;
             sol = (sütun - en / 2) / 2;
@@ -288,7 +292,8 @@ public class Makine {
                     case "\u001b[6~" -> bakış++;
                     case "\u001b[5~" -> bakış = Math.max(0, bakış - 1);
                     default -> {
-                        if (t.startsWith("\u001b[<")) fare(t);
+                        var p = FARE.matcher(t);
+                        if (p.matches()) fare(p);
                         else if (ÖZEL.containsKey(t)) bas(ÖZEL.get(t));
                         else if (t.length() > 1) {}
                         else if (ilk < 27 && "\b\t\n".indexOf(ilk) < 0) olaylar.add(7 << 24 | ilk + 96);
@@ -305,12 +310,12 @@ public class Makine {
         void bas(int harf) { olaylar.addAll(List.of(1 << 24 | harf, 0, 2 << 24 | harf)); }
 
         /** Farenin yazısı: düğme; sütun; satır, sonra bastıysa M, kalktıysa m. */
-        void fare(String t) {
-            var s = Pattern.compile("\\d+").matcher(t).results().mapToInt(e -> Integer.parseInt(e.group())).toArray();
-            int x = Math.clamp(((s[1] - 1 - sol) * 2 + 1) * 360 / en, 0, 359);
-            int y = Math.clamp(((s[2] - 1) * 4 + 2 + üst) * 360 / en, 0, 511);
-            int tür = t.endsWith("m") ? 5 : 3 + (s[0] >> 5 & 1);
-            if (s[0] < 64) olaylar.add(tür << 24 | x << 12 | y);
+        void fare(Matcher p) {
+            int düğme = Integer.parseInt(p.group(1));
+            int x = ((Integer.parseInt(p.group(2)) - 1 - sol) * 2 + 1) * 360 / en;
+            int y = ((Integer.parseInt(p.group(3)) - 1) * 4 + 2 + üst) * 360 / en;
+            int tür = p.group(4).equals("m") ? 5 : 3 + (düğme >> 5 & 1);
+            if (düğme < 64) olaylar.add(tür << 24 | Math.max(0, Math.min(x, 359)) << 12 | Math.max(0, Math.min(y, 511)));
         }
     }
 
