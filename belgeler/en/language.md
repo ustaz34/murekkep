@@ -95,8 +95,8 @@ constant expressions.
 ## yaz
 
 `yaz` writes on the page. Inside its text, `{expression}` is written as a number and `{expression:format}` by
-the job `yaz_format`; the ready-made formats are `metin` (text), `harf` (letter), `kesir` (fixed-point) and
-`onaltılık` (hexadecimal). To add a format of your own, define a job `yaz_name(value)`. Several things can be
+the job `yaz_format`; the ready-made formats are `metin` (text), `harf` (letter), `kesir` (fixed-point),
+`onaltılık` (hexadecimal) and `roma` (Roman numerals). To add a format of your own, define a job `yaz_name(value)`. Several things can be
 written, separated by commas; a comma at the end keeps the pen on the same line. The expression inside the braces
 cannot contain a quoted text.
 

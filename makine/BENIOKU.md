@@ -33,7 +33,7 @@ sistemi açar, ekrana aynı sayfayı çizer.
 
 *Makinenin kendisi* bellek, yazmaçlar ve otuz iki komuttur; *bütünü*ne aygıtlar, uçbirim ve
 komut satırı da girer. Boş satırlarla açıklamalar sayılmadı; C'nin penceresi ayrı bir dosyadır,
-170 satır da o tutar. *Sistemin açılışı*nda makine beş milyon komut yürütür: kâğıttaki bütün
+170 satır da o tutar. *Sistemin açılışı*nda makine yüz milyon kadar komut yürütür: kâğıttaki bütün
 kaynağı derler, ilk sayfayı çizer. Süreler işlemci süresidir, başka işlerin de çalıştığı dört
 çekirdekli bir Linux makinesinde ölçüldü; `node makine/olc.mjs` sizin bilgisayarınızda yeniden ölçer.
 

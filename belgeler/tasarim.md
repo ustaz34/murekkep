@@ -76,7 +76,7 @@ araclar/    komut satırı araçları ve yapım betikleri
 okuyucu/    tarayıcıda çalışan okuyucu (GitHub Pages'te yayımlanan tek dosyalık site)
 testler/    sınamalar
 veri/       yazı tipi, ses, model gibi ham veriler ve üretim betikleri
-baski/      baskıya hazır A4 kâğıt (ön ve arka yüz), görseller
+baski/      baskıya hazır A4 kâğıt (ön ve arka yüz)
 belgeler/   tarifler
 yapim/      üretilen dosyalar
 ```

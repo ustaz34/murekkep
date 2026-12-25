@@ -31,8 +31,8 @@ Three kinds of marks occupy some of the cells:
 - **Stud** (alignment mark). Their centres are the cells `(2 + 28i, 2 + 28j)`, `i = 0..m`, `j = 0..n`; the four in
   the corners are missing, the eyes stand there. A stud occupies 5 × 5 cells: a black drop 3 cells across in the
   middle, emptiness around it.
-- All remaining cells are **data cells**, numbered from 0 row by row, left to right, top to bottom. Let there be
-  `N` of them.
+- All remaining cells are **data cells**, numbered from 0 row by row, left to right, top to bottom. There are
+  `N = S·T − 4·256 − 25·((m+1)(n+1) − 4)` of them.
 
 A **drop** printed in the middle of a data cell means 1, emptiness means 0.
 
@@ -42,6 +42,14 @@ The size of a drop does not touch the data; a reader looks only at the middle of
 **picture**: where the picture is dark the drop grows, where it is light the drop shrinks, between 18/28 and 35/28
 of a cell: `diameter = (18 + ⌊17 · darkness / 255⌋) · step / 28` (darkness 0..255). A leaf carries data and is an
 engraving at the same time; the four leaves of the sheet form one picture.
+
+Drops are printed one over another in this order: the four eyes (top left, top right, bottom left, bottom right; each
+a black drop `15a` across, a white one `⌊75a/7⌋` and a black one `⌊45a/7⌋`, where `a` is the step), the studs row by
+row (`3a`), the data drops row by row. A white drop has the colour of the paper.
+
+On a screen a cell is one pixel, or a whole number of them. A data cell is black if it is 1; a pixel at `(dx, dy)` from
+the centre of an eye is black if `d = 196·(dx² + dy²) ≤ 2025` or `5625 < d ≤ 11025`; the middle 3 × 3 pixels of a stud
+are black.
 
 ## 3. The imprint
 
@@ -80,7 +88,8 @@ which al-Jazari finished his book of machines.)
 
 **Reed–Solomon.** GF(256) with the reduction polynomial `x^8 + x^4 + x^3 + x^2 + 1` (0x11D) and the generator
 `α = 2`. The generator polynomial is `(x − α^0)(x − α^1)…(x − α^(p−1))`. The first byte of a word is the coefficient
-of the highest power.
+of the highest power; the repair bytes are `data(x)·x^p mod g(x)`. Check: for `20 5B 0B 78 D1 72 DC 4D 43 40 EC 11 EC
+11 EC 11` with `p = 10` the repair bytes are `C4 23 27 77 EB D7 E7 E2 5D 17`.
 
 ## 5. Joining leaves
 
@@ -98,6 +107,6 @@ So the whole data comes back even if `E` leaves are lost.
 2. From the four centres build a rough projection; look for the studs one by one and correct their places. Paper
    does not lie flat, it bends; the studs measure the bend.
 3. Measure the brightness in the middle of every cell and compare it with the average around it: dark means 1.
-4. Read the imprint (the page may be upside down: try all four directions), collect the body, take off the mask,
-   repair the blocks, join the leaves, check the CRC.
+4. Read the imprint (the page may be upside down or mirrored: try all eight orientations), collect the body, take
+   off the mask, repair the blocks, join the leaves, check the CRC.
 5. If the kind is 0, put the data at address 0 of the memory and start the [machine](machine.md).

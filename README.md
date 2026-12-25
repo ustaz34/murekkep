@@ -46,7 +46,7 @@ var; sayfadan sayfaya yaprak çevirerek geçilir. Renk yok; mürekkep ya var ya 
 |---|---|---|
 | ![](belgeler/resim/katip.png) **Kâtip**<br>Düzenleyici. Kendi programını da yazarsın, çalışan sistemin kendisini de değiştirirsin. | ![](belgeler/resim/hattat.png) **Hattat**<br>Kamış kalem, fırça, simetri; yazdığını çizgi çizgi yazan bir el. | ![](belgeler/resim/sazende.png) **Sazende**<br>Makam bilen bir saz. Taksim eder, istersen sen çalarsın. |
 | ![](belgeler/resim/hezarfen.png) **Hezarfen**<br>Evliya Çelebi'nin anlattığı uçuş: Galata Kulesi'nden Üsküdar'a, kanatla. | ![](belgeler/resim/mangala.png) **Mangala**<br>Kırk sekiz taş, üç rakip: çırak, kalfa, usta. | ![](belgeler/resim/meddah.png) **Meddah**<br>Beyni kâğıdın arkasında duran bir şair. Kâğıdı çevirip göster, mani söylesin. |
-| ![](belgeler/resim/matbaa.png) **Matbaa**<br>Bu bilgisayarı ya da senin bir dosyanı kâğıda basar. | ![](belgeler/resim/ornekler.png) **Örnekler**<br>Her biri bir sayfadan kısa 9 program. | ![](belgeler/resim/kilavuz.png) **Kılavuz**<br>Kalem dilini baştan öğreten küçük kitap. |
+| ![](belgeler/resim/matbaa.png) **Matbaa**<br>Bu bilgisayarı ya da senin bir dosyanı kâğıda basar. | ![](belgeler/resim/ornekler.png) **Örnekler**<br>9 kısa program. | ![](belgeler/resim/kilavuz.png) **Kılavuz**<br>Kalem dilini baştan öğreten küçük kitap. |
 
 ## Bir kâğıda nasıl sığdı
 
@@ -124,7 +124,8 @@ Her değişiklikte koşanlar (`npm test`):
   açılıyor; içinde bir şey değiştirilince değişiklik torununa da geçiyor.
 - İki derleyici (JavaScript'teki ile kâğıttaki) bütün sistemi bayt bayt aynı koda çeviriyor. Ayrıca üç
   bin rastgele ve bozuk programda karşılaştırıldılar; ayrıldıkları olmadı.
-- Makinenin bütün yazılışları 296 programı aynı sonuçla bitiriyor.
+- Makinenin yazılışları, dilleri kurulu olduğu yerde, 296 programı aynı sonuçla bitiriyor. Çok yavaş olan
+  Bash bunların bir seçkisiyle sınanıyor (hepsi için `HEPSI=1`).
 - Okuyucu sayfası Chromium'da fotoğrafla, birkaç fotoğrafla ve sahte bir kamerayla açılıyor.
 
 FOTO

@@ -88,6 +88,7 @@ zemine kâğıt rengi).
 | `X Y Sol Sağ Üst Alt Aralık` | kalemin ucu, sınırlar, satır yüksekliği |
 | `en(m)` `ortala(m, y)` `sağa_yasla(m, x, y)` | |
 | `paragraf(m, x, y, g)` | iki yana yaslı; `*eğik*`, `_kalın_`, boş satır; bittiği y'yi döndürür |
+| `yaz_harf(h)` `yaz_metin(m)` `yaz_sayı(n)` | kalemin ucundan sürerek tek harf, metin, sayı yazar |
 | `harf_bas(h, x, y)` | tek harf, konumu değiştirmez |
 | `tampona(t)` … `tampondan()` | aradaki `yaz`lar ekrana değil `t` adresine yazar |
 
