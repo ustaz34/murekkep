@@ -1,8 +1,9 @@
 // Çevrimdışı: sayfa bir kez açıldıktan sonra internet olmadan da açılır.
 //
-// Dosyalar açılışta saklanır ve hep saklanandan verilir. Site yenilenince bu dosyanın sürümü
-// (dosyaların özeti) değişir; tarayıcı yenisini arkada indirir, bir sonraki açılışta o görünür.
-const SÜRÜM = 'murekkep-{sürüm}', DOSYALAR = ['{dosyalar}'];
+// Dosyalar açılışta saklanır ve hep saklanandan verilir; yazdırılacak kâğıt büyükçedir, ancak
+// istenince indirilip saklanır. Site yenilenince bu dosyanın sürümü (dosyaların özeti) değişir;
+// tarayıcı yenisini arkada indirir, bir sonraki açılışta o görünür.
+const SÜRÜM = 'murekkep-{sürüm}', DOSYALAR = ['{dosyalar}'], İSTENİNCE = ['{istenince}'];
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const d = await caches.open(SÜRÜM);
@@ -19,6 +20,10 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith((async () => {
     const d = await caches.open(SÜRÜM), aranan = e.request.url.replace(/index\.html(?=$|[?#])/, '');
-    return await d.match(aranan, { ignoreSearch: true }) ?? fetch(e.request);
+    const saklanan = await d.match(aranan, { ignoreSearch: true });
+    if (saklanan) return saklanan;
+    const yanıt = await fetch(e.request);
+    if (yanıt.status === 200 && İSTENİNCE.some((ad) => aranan.endsWith(`/${ad}`))) e.waitUntil(d.put(aranan, yanıt.clone()));
+    return yanıt;
   })());
 });

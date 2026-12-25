@@ -4,15 +4,22 @@
 // yürütülür. Bir kareye sığmayan uzun işler kısa dilimlere bölünür, arada tarayıcı nefes alır:
 // sayfa hiçbir zaman donmaz, DUR tuşu her zaman çalışır. Sayfa görünmezken makine de uyur ve
 // uyuduğu süre saatinden düşülür.
-import { EKRAN_ENİ, EKRAN_BOYU, SATIR_BAYTI, BÜTÇE, EKRAN, DURDU, TARA } from '../js/makine.js';
+import { EKRAN_ENİ, EKRAN_BOYU, SATIR_BAYTI, BELLEK_BOYU, BÜTÇE, EKRAN, DURDU, TARA } from '../js/makine.js';
 import { metne } from '../js/harfler.js';
 import { makineKur } from './makine-wasm.js';
 
 const ADIM = 200_000;         // bir seferde yürütülen komut
 const DİLİM = 9;              // tarayıcıya dönmeden en çok bu kadar milisaniye
-const EN_UZUN_AÇILIŞ = 30_000;  // ms
+const SABIR = 30_000;         // uyanan makineden bu kadar ms ses çıkmazsa beklenmez
 const EN_KISA_KARE = 10;      // 120 Hz ekranlarda iki tazelenmede bir kare
 const RESİM_BOYU = SATIR_BAYTI * EKRAN_BOYU;
+
+// Tarayıcıya nefes aldırır (setTimeout burada en az 4 ms bekletirdi)
+const nefes = () => new Promise((tamam) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => { port1.close(); tamam(); };
+  port2.postMessage(0);
+});
 
 export class Bilgisayar {
   // aygıtlar: ses, damla, tara, sakla, getir, klavye (hepsi seçimlik); biçimleri bu dosyanın
@@ -43,13 +50,20 @@ export class Bilgisayar {
     this.olaylar = [];
     this.günlük = [];
     this.adres = 0;
+    // Kâğıttaki görüntünün içinden önce bir yazı, sonra derleyicinin kodu açılır; bellekte nereden
+    // nereye konacakları görüntünün başında yazar (kaynak/tohum.kalem). açılan: ikisinin o ana
+    // kadar açılmış bölümü, 0 … 1; bilinmiyorsa null
+    const baştaki = veri.length > 28 ? new Int32Array(veri.slice(0, 28).buffer) : [];
+    this.açılacak = [[baştaki[4], baştaki[5]], [0x38000, baştaki[6]]];
+    this.açılan = this.açılacak.every(([baş, son]) => baş > 0 && son > baş && son <= BELLEK_BOYU) ? 0 : null;
+    this.sordu = this.uyanık = false;
     this.basılı.fill(0);
     this.#hepsiniBoya();
     const D = this.dış, m = () => this.makine;
     this.makine = await makineKur(this.wasm, {
       ekran: (adres) => { this.adres = adres; },
       saat: (soru) => this.#saat(soru),
-      olay: () => this.olaylar.shift() ?? 0,
+      olay: () => { this.sordu = true; return this.olaylar.shift() ?? 0; },
       ses: (yer, n) => D.ses?.(n > 0 ? m().sözcük.subarray(yer, yer + n) : null) ?? 0,
       damla: (x, y, çap) => D.damla?.(x, y, çap),
       tara: D.tara && ((adres, n) => {
@@ -79,24 +93,50 @@ export class Bilgisayar {
     this.uyku = document.hidden ? this.doğum : 0;
   }
 
-  // Makineyi, ekranda gösterilecek bir şey çıkana kadar perde arkasında yürütür: geçiş
-  // canlandırmasının varacağı resim budur. İlk resim küçük bir lekeyse büyümesi durana kadar
-  // bakılır. Açılamayan bir bilgisayar sonsuza kadar beklenmez.
-  async ilkResim() {
-    const son = performance.now() + EN_UZUN_AÇILIŞ;
-    let önceki = 0;
-    for (let kare = 0; kare < 40; kare++) {
-      let d;
-      while ((d = this.#dilim()) === BÜTÇE && performance.now() < son) await new Promise((r) => setTimeout(r));
-      if (d !== EKRAN) break;
-      const leke = this.mürekkep();
-      if (leke > 400 || (leke && leke === önceki)) break;
-      önceki = leke;
-      this.makine.yanıtla(this.ms());
+  // Makineyi ilk sayfasını gösterene kadar yürütür; sayfayı tuvale koymadan döndürür. Makine
+  // olay sormaya başlayınca uyanmıştır. Kâğıttan uyanan bilgisayar önce kendini açar, bu sırada
+  // dolan belleği ekranından akar; akıt denmişse tuvalden de akar. İlk sayfa küçük bir lekeyse
+  // büyümesi durana kadar bakılır. iptal: AbortSignal
+  async uyandır({ akıt = true, iptal } = {}) {
+    const { makine } = this;
+    let son = performance.now() + SABIR;
+    for (let akan = 0, sayfa = 0, önceki = 0; sayfa < 60 && performance.now() < son;) {
+      const d = this.#dilim();
+      if (d === EKRAN) {
+        const bölüm = this.sordu ? null : this.#açılanBölüm();
+        son = performance.now() + SABIR;
+        if (bölüm > this.açılan) {
+          this.açılan = bölüm;
+          if (akıt && this.adres > akan) { akan = this.adres; this.#boya(); }
+        } else {
+          const leke = this.mürekkep();
+          if (this.sordu && (leke > 400 || (leke && leke === önceki))) break;
+          önceki = leke;
+          sayfa++;
+        }
+        makine.yanıtla(this.ms());
+      } else if (d !== BÜTÇE) break;
+      await nefes();
+      if (iptal?.aborted || this.makine !== makine) return null;
     }
+    this.uyanık = true;
     this.#uyu();
     return this.ekran();
   }
+
+  // Bir şey açılırken ekran, belleğin dolan yerinin hemen ardına bakar.
+  #açılanBölüm() {
+    const uç = this.adres + RESİM_BOYU;
+    let toplam = 0, biten = null;
+    for (const [baş, son] of this.açılacak) {
+      if (uç > baş && uç <= son) biten = toplam + uç - baş;
+      toplam += son - baş;
+    }
+    return biten && biten / toplam;
+  }
+
+  // Sırası gelmiş sayfayı tuvale koyar.
+  göster() { this.#boya(); }
 
   başlat() {
     if (this.çalışıyor) return;
@@ -122,7 +162,7 @@ export class Bilgisayar {
   }
 
   olay(tür, değer) {
-    if (!this.makine) return;
+    if (!this.uyanık) return;
     // Yetişemeyen makineye hareket yığılmaz; basmak ve bırakmak hiç atılmaz.
     if ((tür === 4 || tür === 6) && this.olaylar.length > 200) return;
     this.olaylar.push(tür << 24 | değer & 0xffffff);

@@ -32,9 +32,10 @@ export class Eğim {
     this.son = undefined;
   }
 
-  // Aygıt yan çevrilmişse eksenler de ekranla birlikte döner.
+  // Aygıt yan çevrilmişse eksenler de ekranla birlikte döner. Önce eski ad sorulur: yenisi, dik
+  // tutulan bir iPad'de 90 diyebilir, oysa eğim orada da dik duruşa göre ölçülür.
   #döndür(sağa, öne) {
-    switch (screen.orientation?.angle ?? window.orientation ?? 0) {
+    switch (window.orientation ?? screen.orientation?.angle ?? 0) {
       case 90: return [-öne, sağa];
       case 180: return [-sağa, -öne];
       case 270: case -90: return [öne, -sağa];

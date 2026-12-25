@@ -6,13 +6,15 @@
 //       canlı çerçeve; ölçüler resmin enine oranladır
 //   { iş: 'baştan', tür }             → {}                  yeni bir okumaya başlar
 //   { iş: 'oku', resim, en, boy, canlı, boylar } → { yapraklar, ilerleme, veri }
-//       yaprakları çözer, biriktirir; her yaprakta { ara: true, … } olarak ara haber de verir
+//       yaprakları çözer, biriktirir; her yaprakta { ara: true, … } olarak ara haber de verir;
+//       veri tamamlanınca durur
+//   { iş: 'kalanlar', biçim }         → { yapraklar }       okunmasına gerek kalmayan yapraklar
 //
 // resim bir ImageBitmap ya da RGBA baytlarıdır. İletideki "no" yanıtta geri döner.
 import { yapraklariBul, Toplayici, _ic } from '../js/yaprak-oku.js';
 import { izgara, kapasite, maske, kunyeYaz, yaprakPiksel } from '../js/yaprak-yaz.js';
 import { rsKodla } from '../js/gf.js';
-import { kâğıdıDiz, kâğıdıÇiz } from './kagit.js';
+import { kâğıdıDiz, kâğıdıÇiz, yapraklarıDiz, yaprakYeri } from './kagit.js';
 import { izdüşüm, uygula, dikdörtgen } from './izdusum.js';
 
 let tuval = null, çizer = null;
@@ -200,8 +202,13 @@ function küçült(gri, en, boy, y) {
     }
     v[j * w + i] = t / 36;
   }
+  return { en: w, boy: h, koyu: koyult(v) };
+}
+
+// Işık ölçülerini 0 … 255 koyuluğa çevirir; en açık yer kâğıt, en karanlık yer mürekkeptir.
+function koyult(v) {
   const sıralı = Float32Array.from(v).sort(), ak = sıralı[sıralı.length * 0.97 | 0], kara = sıralı[sıralı.length * 0.02 | 0];
-  return { en: w, boy: h, koyu: Uint8Array.from(v, (p) => Math.max(0, Math.min(255, 255 * (ak - p) / Math.max(8, ak - kara)))) };
+  return Uint8Array.from(v, (p) => Math.max(0, Math.min(255, 255 * (ak - p) / Math.max(8, ak - kara))));
 }
 
 // Çözücünün bulduğu bir yaprağı biriktirir, sayfanın göstereceği hâle getirir.
@@ -229,21 +236,43 @@ function yarımYaprak({ kafes, bulgu, m, n, govde: { B, obekler, cozulen } }) {
 }
 
 // canlı: hız titizlikten önemlidir, bir sonraki kare zaten gelecek. ilet: yapraklar tek tek
-// çözüldükçe çağrılır; okur bilgisayarın yaprak yaprak okunduğunu görür.
+// çözüldükçe çağrılır; okur bilgisayarın yaprak yaprak okunduğunu görür. Veri tamamlanınca kalan
+// yaprağa bakılmaz: dört yaprağın herhangi üçü yeter.
 function oku(gri, en, boy, canlı, boylar, ilet) {
-  let süren = null;
+  const YETTİ = {};
+  let süren = null, bulunan = [];
   const biri = () => {
     if (!süren) return;
     const s = süren;
     süren = null;
-    try { ilet({ yapraklar: [işle(yarımYaprak(s), gri, en, boy)], ilerleme: toplayıcı.ilerleme() }); } catch { /* sonunda hepsi zaten bildirilecek */ }
+    try { ilet({ yapraklar: [işle(yarımYaprak(s), gri, en, boy)], ilerleme: toplayıcı.ilerleme() }); } catch { return; /* sonunda hepsi zaten bildirilecek */ }
+    if (toplayıcı.bitti()) throw YETTİ;
   };
   const izle = (ad, x) => {
     if (ad === 'aile' || ad === 'ilk' || ad === 'kunyesiz') biri();
     if (ad === 'ilk') süren = x;
   };
-  const bulunan = yapraklariBul(gri, en, boy, { hizli: canlı, toplayici: toplayıcı, boylar, izle });
+  try { bulunan = yapraklariBul(gri, en, boy, { hizli: canlı, toplayici: toplayıcı, boylar, izle }); } catch (e) { if (e !== YETTİ) throw e; }
   return { yapraklar: bulunan.map((y) => işle(y, gri, en, boy)), ilerleme: toplayıcı.ilerleme(), veri: toplayıcı.bitti() };
+}
+
+// Bilgisayar tamamlanınca okunmamış yaprak da bilinir: matbaanın bastığı gibi yeniden dizilir.
+// Başka düzende basılmış bir kâğıtsa boş döner.
+function kalanlar(biçim) {
+  const { kunye: k, yapraklar: l } = toplayıcı.ilerleme(), { m, n, p, göze, sol, üst } = biçim;
+  const benzer = [...yapraklar.values()].some((y) => y.kunye.crc === k.crc && y.m === m && y.n === n);
+  if (tür || !benzer || k.p !== p || k.D !== 3 || k.E !== 1 || l.every((y) => y.oran === 1)) return [];
+  const S = 28 * m + 5, T = 28 * n + 5, w = Math.floor(S / 3), h = Math.floor(T / 3), dizi = yapraklarıDiz(toplayıcı.bitti(), biçim);
+  return l.filter((y) => y.oran < 1).map(({ no, B }) => {
+    const [x0, y0] = yaprakYeri(biçim, no), d = dizi[no], ışık = new Float32Array(w * h);
+    const gözeler = yaprakPiksel({ S, T, gozeler: new Uint8Array(S * T) }).map((v) => v + 1);
+    for (let i = 36; i < d.length; i += 3) {                       // ilk 12 damla gözlerindir
+      const x = (d[i] - sol) / göze - x0, y = (d[i + 1] - üst) / göze - y0, a = Math.floor(x / 3), b = Math.floor(y / 3);
+      gözeler[y * S + x] = 2;
+      if (a < w && b < h) ışık[b * w + a] -= d[i + 2] ** 2;
+    }
+    return { m, n, no, uygun: true, B, çözülen: B, gözeler, küçük: { en: w, boy: h, koyu: koyult(ışık) } };
+  });
 }
 
 let kâğıt = null, biçim = null;
@@ -257,6 +286,7 @@ self.onmessage = ({ data: d }) => {
       yanıt = { çap: kâğıt.çap, adet: kâğıt.adet };
     } else if (d.iş === 'çiz') yanıt = { resim: kâğıdıÇiz(kâğıt, biçim, d.görünüş) };
     else if (d.iş === 'baştan') { toplayıcı = new Toplayici(); yapraklar = new Map(); tür = d.tür; }
+    else if (d.iş === 'kalanlar') yanıt = { yapraklar: kalanlar(d.biçim) };
     else {
       const gri = griyeÇevir(d.resim, d.en, d.boy);
       yanıt = d.iş === 'izle' ? izle(gri, d.en, d.boy, d) : oku(gri, d.en, d.boy, d.canlı, d.boylar, (ara) => self.postMessage({ no: d.no, ara: true, ...ara }));

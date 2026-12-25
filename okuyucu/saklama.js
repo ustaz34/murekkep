@@ -2,6 +2,7 @@
 // aygıtları) ve en son okunan bilgisayar. Makine yanıtı hemen istediği için dolap açılışta bir
 // kez okunur, yazmalar arkadan gider. IndexedDB kapalıysa localStorage, o da yoksa sayfa açık
 // kaldığı sürece bellek kullanılır.
+import { metne } from '../js/harfler.js';
 
 const VT = 'murekkep', MASA = 'saklanan';
 
@@ -64,6 +65,15 @@ export class Dolap {
     return true;
   }
   async boşalt() { this.veri = null; await yaz('dolap', null); }
+  // Dolapta bu adla bir dosya var mı? Kayıtların biçimini kaynak/dolap.kalem anlatır.
+  içinde(ad) {
+    const v = this.veri, boylar = v && new DataView(v.buffer, v.byteOffset, v.byteLength);
+    for (let i = 8, boy; v && i + 32 <= v.length; i += boy) {
+      if (metne(v.subarray(i + 8, i + 32)).split('\0')[0] === ad) return true;
+      if ((boy = boylar.getInt32(i, true)) < 32) break;
+    }
+    return false;
+  }
 }
 
 // Küçük tercihler (dil, negatif, ses)

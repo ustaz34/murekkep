@@ -47,7 +47,8 @@ input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height
 .düğme:active::before, .düğme[aria-pressed=true]::before { background: var(--mürekkep); border-color: var(--mürekkep); z-index: -1; }
 .düğme.dolu:active { color: var(--mürekkep); }
 .düğme.dolu:active::before { background: var(--kâğıt); }
-:focus-visible, label:has(:focus-visible) { outline: calc(2 * var(--n2)) solid currentColor; outline-offset: calc(2 * var(--n2)); }
+/* :is(), içindeki tanımadığı seçiciyi atlar: :has() bilmeyen tarayıcıda da odak görünür kalır. */
+:is(:focus-visible, label:has(:focus-visible)) { outline: calc(2 * var(--n2)) solid currentColor; outline-offset: calc(2 * var(--n2)); }
 .düğme.dolu:focus-visible { outline-color: var(--mürekkep); }
 
 /* ------------------------------------------------------------------ kapak */
@@ -166,6 +167,9 @@ input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height
 .araçlar .öner { font-style: normal; font-weight: 700; }
 #makine { transition: opacity .35s; }
 #makine.geliyor { opacity: 0; }
+/* Bilgisayar uyanana kadar araçların işi yoktur. */
+.araçlar { transition: opacity .5s; }
+.uyuyor .araçlar { opacity: 0; visibility: hidden; }
 
 /* Klavye: hurufat kasası */
 .klavye { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom); background: var(--kâğıt); border-top: var(--nokta) solid; transform: translateY(101%); visibility: hidden; transition: transform .16s ease-out, visibility 0s .16s; }
@@ -200,8 +204,8 @@ dialog::backdrop { background: var(--ton50, none) 0 0 / var(--desen, 8px); }
 .liste b { display: block; }
 .liste i { font-size: calc(16 * var(--n1)); line-height: calc(17 * var(--n1)); display: block; }
 .liste [aria-pressed=true] b::after { content: ' \e007'; }
-.liste > :focus-visible, .liste > :has(:focus-visible) { outline: 0; }
-.liste > :focus-visible b::before, .liste > :has(:focus-visible) b::before, .liste > :active b::before { content: '\e00b'; position: absolute; left: calc(-16 * var(--n2)); }
+.liste > :is(:focus-visible, :has(:focus-visible)) { outline: 0; }
+.liste > :is(:focus-visible, :has(:focus-visible), :active) b::before { content: '\e00b'; position: absolute; left: calc(-16 * var(--n2)); }
 @media (hover: hover) { .liste > :hover b::before { content: '\e00b'; position: absolute; left: calc(-16 * var(--n2)); } }
 #diğer .düğme { width: 100%; }
 #durdu pre { font: calc(16 * var(--n1)) / calc(17 * var(--n1)) Daktilo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 10px; padding-left: 12px; border-left: calc(2 * var(--n2)) solid; max-height: 40svh; overflow-y: auto; }
@@ -212,8 +216,11 @@ dialog::backdrop { background: var(--ton50, none) 0 0 / var(--desen, 8px); }
 
 /* Geçiş canlandırmasının tuvali */
 #geçiş { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+#geçiş div { position: absolute; inset: 0; }
+#geçiş div div { background: var(--kâğıt); }
 #geçiş canvas { position: absolute; left: 0; top: 0; }
 #geçiş .levha { transform-origin: 0 0; }
-.cetvel { position: absolute; padding: 7px 0 8px; background: var(--kâğıt); border-block: var(--n2) solid; font-style: italic; text-align: center; }
+.cetvel { position: absolute; inset: 0 0 auto; height: 40px; background: var(--kâğıt); border-block: var(--n2) solid; font-style: italic; text-align: center; line-height: 36px; }
+#geçiş .pencere { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

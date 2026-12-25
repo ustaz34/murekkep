@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--{baş}-->
+<style>
+/*{hurufat}*/
+/*{stil}*/
+</style>
+</head>
+<body>
+
+<main id="röntgen">
+  <header>
+    <a class="bağ ad" lang="tr" href="./">mürekkep</a>
+    <button type="button" class="bağ" data-iş="dil" data-söz="öteki.dil"></button>
+  </header>
+
+  <!-- Levha: kâğıt, üstünde büyüteç; iki yanında, eski anatomi levhalarındaki gibi adlar -->
+  <section class="levha">
+    <canvas class="ipler" aria-hidden="true"></canvas>
+    <nav class="adlar" data-etiket="röntgen.yerler"></nav>
+    <div class="a4" tabindex="0" role="application" data-etiket="röntgen.kâğıt">
+      <canvas class="baskı"></canvas>
+      <canvas class="işaret"></canvas>
+      <canvas class="büyüteç"></canvas>
+    </div>
+  </section>
+
+  <section class="bulgu">
+    <h1><span class="saklı" data-söz="röntgen.başlık"></span><canvas aria-hidden="true"></canvas></h1>
+    <p class="alt" data-söz="röntgen.alt"></p>
+    <div class="kaynak">
+      <p class="yer"><b></b> <i></i></p>
+      <div class="satırlar"><canvas aria-hidden="true"></canvas><pre lang="tr"></pre></div>
+    </div>
+    <p class="ne" data-söz="röntgen.sürüyor"></p>
+    <p class="saklı" role="status"></p>
+    <ol class="yol"></ol>
+    <p class="işler">
+      <button type="button" class="düğme" data-iş="rastgele" data-söz="röntgen.rastgele"></button>
+      <a class="düğme" href="./" data-söz="röntgen.kapak"></a>
+    </p>
+  </section>
+
+  <section class="dizin">
+    <h2 data-söz="röntgen.yerler"></h2>
+    <div></div>
+  </section>
+  <noscript><p>Bu sayfa için tarayıcıda JavaScript açık olmalı.</p></noscript>
+</main>
+
+<script type="text/plain" id="röntgen-işçisi">/*{rontgen-isci}*/</script>
+<script type="application/json" id="gömülü">/*{gömülü}*/</script>
+<script>
+/*{betik}*/
+</script>
+</body>
+</html>

@@ -1,10 +1,10 @@
 // Diller: sayfanın hangi dilde konuşacağı. Tarayıcısı Türkçe olmayana İngilizcesi gösterilir;
-// köşedeki düğme ikisi arasında geçer. Makinenin kendisi hep Türkçe konuşur.
+// köşedeki düğme ikisi arasında geçer; adresin sonundaki ?dil=en de seçer. Makinenin kendisi hep Türkçe konuşur.
 import { TR, EN } from './sozler.js';
 import { tercih } from './saklama.js';
 
 const DİLLER = { tr: TR, en: EN };
-let şimdiki = tercih.al('dil');
+let şimdiki = new URLSearchParams(location.search).get('dil') ?? tercih.al('dil');
 if (!DİLLER[şimdiki]) şimdiki = (navigator.languages ?? [navigator.language]).some((d) => /^tr\b/i.test(d)) ? 'tr' : 'en';
 
 export const dil = () => şimdiki;
@@ -15,7 +15,9 @@ export function sözcük(ad, değerler = {}) {
   return typeof s === 'string' ? s.replace(/\{([^}]+)\}/g, (_, d) => değerler[d]) : s;
 }
 
-export const sayı = (n) => n.toLocaleString(şimdiki === 'tr' ? 'tr-TR' : 'en-US');
+const yerel = () => (şimdiki === 'tr' ? 'tr-TR' : 'en-US');
+export const sayı = (n) => n.toLocaleString(yerel());
+export const yüzde = (oran) => oran.toLocaleString(yerel(), { style: 'percent' });
 
 // _kalın_ yazıyı <b> yapar; sözlükten başka bir yerden metin almaz.
 export function süslü(metin) {
