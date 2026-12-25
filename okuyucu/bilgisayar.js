@@ -71,7 +71,7 @@ export class Bilgisayar {
         const makine = this.makine;
         D.tara().then((yaprak) => {
           if (this.makine !== makine) return;
-          const boy = Math.min(yaprak?.length ?? 0, n);
+          const boy = Math.min(yaprak?.length ?? 0, n, BELLEK_BOYU - adres);
           if (boy > 0) makine.bayt.set(yaprak.subarray(0, boy), adres);
           makine.yanıtla(Math.max(0, boy));
           this.#sürdür();
@@ -81,7 +81,7 @@ export class Bilgisayar {
       getir: (adres, n) => {
         const b = D.getir?.();
         if (!b || n <= 0) return 0;
-        const boy = Math.min(n, b.length);
+        const boy = Math.min(n, b.length, BELLEK_BOYU - adres);
         m().bayt.set(b.subarray(0, boy), adres);
         return boy;
       },

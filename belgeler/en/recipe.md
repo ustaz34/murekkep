@@ -119,7 +119,8 @@ In the last two nothing happens if the length is 0 or negative; the part that ru
 done.
 
 If the stack goes past 4096 pairs or f past 65 024, look at the word w at address 4: if it is 0, stop; if not, empty
-the stack, f = 0, r[0] = 2, pc = 4w.
+the stack, f = 0, r[0] = 2, pc = 4 × (w mod 65536). Do the same when the reader presses the stop key, but with r[0] = 1; otherwise a
+program that hangs can never be stopped.
 
 **7. Devices.** The questions of AYGIT are in r[b], r[b + 1], r[b + 2]; let us call them s, t, v. An unknown device
 says 0. The computer opens with 1 and 3 alone.
@@ -129,7 +130,8 @@ says 0. The computer opens with 1 and 3 alone.
      2 SAAT      s = 0: the same milliseconds; 1: days since 1 January 1970;
                  2: milliseconds within the day (local time)
      3 OLAY      the first waiting event, or 0
-     4 SES       play the t words at address s, 16 bits, 22 050 per second; how many are waiting
+     4 SES       play the t words at address s: every word is one sample, −32 768..32 767;
+                 22 050 per second; how many samples are waiting
      5 DAMLA     on the paper, a drop v wide at the point (s, t); unit 1/100 mm, a negative
                  width is white; v = 0: put out the sheet, which is s × t
      6 TARA      read a single-file leaf to address s (at most t bytes); its length
@@ -139,7 +141,7 @@ says 0. The computer opens with 1 and 3 alone.
 
 The screen has 360 × 512 dots. Every row is 48 bytes (the last three are not visible), every bit a dot, small bit on
 the left; 1 is ink. An event is kind × 16 777 216 + value. Kind 1 is a key pressed, 2 released (the value is a
-Windows-1254 character; 1 left, 2 right, 3 up, 4 down, 8 backspace, 9 tab, 10 enter, 27 escape). Kind 3 is a finger
+Windows-1254 character; 1 left, 2 right, 3 up, 4 down, 5 run, 8 backspace, 9 tab, 10 enter, 27 escape, 127 delete forward). Kind 3 is a finger
 touching, 4 moving, 5 leaving (the value is 4096x + y).
 
 **8. Waking.** First a small program wakes up and opens the compressed text; then the compiler compiles the whole

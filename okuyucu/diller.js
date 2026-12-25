@@ -40,5 +40,8 @@ export function sayfayıÇevir(kök = document) {
 export function dilDeğiştir() {
   şimdiki = şimdiki === 'tr' ? 'en' : 'tr';
   tercih.koy('dil', şimdiki);
+  // Adresteki ?dil= seçimin önüne geçmesin: yenileyince okurun son seçtiği dil kalsın.
+  const a = new URL(location.href);
+  if (a.searchParams.has('dil')) { a.searchParams.delete('dil'); history.replaceState(history.state, '', a); }
   sayfayıÇevir();
 }

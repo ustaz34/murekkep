@@ -64,8 +64,8 @@ input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height
 .giriş h1 { font-size: inherit; margin-inline: calc(-2 * var(--n2)); }
 .giriş h1 canvas { display: block; }
 .giriş .alt { margin-top: 2px; }
-.kapılar { display: flex; gap: 12px; margin-top: 18px; }
-.kapılar .düğme { flex: 1 1 0; }
+.kapılar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.kapılar .düğme { flex: 1 1 0; min-width: max-content; }
 .yollar { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: 8px; }
 
 .a4 { position: relative; aspect-ratio: 210 / 297; width: 100%; margin-top: 16px; background: var(--kâğıt); cursor: none; touch-action: pan-y; }
@@ -128,7 +128,7 @@ input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height
 .kamerasız .vizör { background: var(--masa) var(--ton12) 0 0 / var(--desen); }
 .tezgâh { position: relative; background: var(--kâğıt); border-top: var(--n2) solid; padding: 12px var(--kenar) calc(12px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; }
 .özet { height: 72px; image-rendering: pixelated; }
-.işler { grid-column: 1 / -1; display: flex; gap: 10px; }
+.işler { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
 .işler .düğme { flex: 1 1 auto; min-height: 46px; padding-inline: calc(5 * var(--n2)); }
 @media (min-width: 900px) {
   .tezgâh { grid-template-columns: auto 1fr auto; gap: 24px; padding: 18px 32px; }
@@ -153,12 +153,14 @@ input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height
 #makine.geniş { background: var(--masa); }
 #makine .kâğıt { position: absolute; }
 #makine .kâğıt canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; }
+#makine.ara .kâğıt canvas { image-rendering: auto; }
 #makine.geniş .kâğıt::before { content: ''; position: absolute; z-index: -1; left: calc(6 * var(--n2)); top: calc(6 * var(--n2)); right: calc(-7 * var(--n2)); bottom: calc(-7 * var(--n2)); background: var(--ton50) 0 0 / var(--desen); }
 #makine.geniş .kâğıt { outline: var(--n2) solid; z-index: 0; }
 #makine textarea { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; font-size: 16px; resize: none; }
 .araçlar { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 var(--kenar); font-style: italic; white-space: nowrap; }
 .araçlar.sık { font-size: calc(16 * var(--n1)); }
 .geniş .araçlar { justify-content: center; gap: 30px; }
+.geniş .araçlar.sık { gap: 8px; padding-inline: 8px; }
 .araçlar .bağ { background-image: none; }
 @media (hover: hover) { .araçlar .bağ:hover { background-image: linear-gradient(currentColor, currentColor); } }
 .araçlar [data-araç="ses"][aria-pressed="false"], .araçlar [data-araç="eğim"][aria-pressed="false"] { background-image: linear-gradient(currentColor, currentColor); background-position: left center; }

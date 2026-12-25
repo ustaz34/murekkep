@@ -110,6 +110,7 @@ export class Okuma {
       e.currentTarget.setAttribute('aria-pressed', !!this.yanan);
     });
     this.dokunmatik = matchMedia('(pointer: coarse)').matches;
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.açık) { e.preventDefault(); this.vazgeç(); } });
     for (const d of [this.dosya, this.telefon]) d.addEventListener('change', () => { this.dosyalar([...d.files]); d.value = ''; });
     addEventListener('resize', () => { if (!kap.hidden) { this.#ölçüAl(); this.#tazele(); } });
     // Telefon yan çevrilince görüntünün eni boyu değişir.
@@ -146,6 +147,7 @@ export class Okuma {
     const söz = new Promise((bitti) => { this.bitti = bitti; });
     if (dosyalar) this.dosyalar(dosyalar); else this.#kamerayıAç();
     this.#canlandır(performance.now());
+    this.düğmeler.vazgeç.focus({ preventScroll: true });
     return söz;
   }
 
