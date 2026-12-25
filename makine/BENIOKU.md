@@ -1,8 +1,8 @@
-# Aynı makine, on dört dilde
+# Aynı makine, on sekiz dilde
 
 Bir bilgisayarı yıllar sonra yeniden kurabilmek için ne kadar bilgi gerekir? Mürekkep'in
 yanıtı bir sayfadır: [belgeler/makine.md](../belgeler/makine.md). Bu dizin o yanıtın
-sağlamasıdır. Aynı sayfaya bakılarak on dört dilde on dört makine yazıldı; hiçbiri dışarıdan
+sağlamasıdır. Aynı sayfaya bakılarak on sekiz dilde on sekiz makine yazıldı; hiçbiri dışarıdan
 kitaplık istemez, çoğu tek dosyadır. Hepsi aynı 296 sınamadan bit bit aynı sonuçla çıkar, aynı
 sistemi açar, ekrana aynı sayfayı çizer.
 
@@ -39,7 +39,7 @@ kaynağı derler, ilk sayfayı çizer. Süreler işlemci süresidir, başka işl
 
 ## Yan yana
 
-Bir komutun on dört dildeki hâli, her birinin kendi dosyasından. `KESİR`, 16 biti virgülden
+Bir komutun on sekiz dildeki hâli, her birinin kendi dosyasından. `KESİR`, 16 biti virgülden
 sonraya ayrılmış iki sayıyı çarpar: sonuç 64 bite taşar, kesri aşağı yuvarlanır, düşük 32 biti
 kalır. Her dil burada kendi huyunu belli eder.
 
@@ -48,8 +48,12 @@ C           *a = (int32_t)((int64_t)x * y >> 16);
 x86-64      imul ecx
             shrd eax, edx, 16
 Rust        r[a] = (x as i64 * y as i64 >> 16) as i32,
+Zig         a.* = @truncate(@as(i64, x) * y >> 16)
 Go          r[a] = int32(int64(x) * int64(y) >> 16)
+Swift       R[a] = Int32(truncatingIfNeeded: (Int64(x) * Int64(y)) >> 16)
+C#          a = (int)((long)x * y >> 16);
 Java        R[a] = (int) ((long) x * y >> 16);
+Dart        r[a] = x * y >> 16;
 JavaScript  R[a] = Math.imul(x >> 16, y) + Math.floor((x & 65535) * y / 65536);
 Python      R[a] = kırp(x * y >> 16)
 Ruby        r[a] = kırp(x * y >> 16)
