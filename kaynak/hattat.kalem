@@ -55,6 +55,7 @@ iş tuval(): dön Tuvaller + Geri_n % 49 * EKRAN_BOYU
 iş yeni_kopya()
     t = tuval()
     Geri_n += 1
+    En_eski = büyüğü(En_eski, Geri_n - 48)                # halkada 48 öncesi durur
     kopyala(tuval(), t, EKRAN_BOYU)
 
 # Başlık 22 satırdır.
@@ -77,7 +78,7 @@ iş araçlar(söz)
     tampona(TAMPONLAR); yaz "×{Kat}",; tampondan()
     eğer seçenek(TAMPONLAR, 236, 40, Kat > 1)
         Kat = Kat % 12 + 1 + (Kat == 6) + (Kat == 8) * 3
-    eğer seçenek("˜", 280, 36, 0) ve Geri_n: Geri_n -= 1
+    eğer seçenek("˜", 280, 36, 0) ve Geri_n > En_eski: Geri_n -= 1
     eğer seçenek("\H", 318, 36, 0): yeni_kopya(); doldur(tuval(), 0, EKRAN_BOYU)
     döngü i = 1 .. 6
         x = i * 26 - 18
@@ -94,7 +95,7 @@ iş araçlar(söz)
 
 iş hattat()
     Tuvaller = yer(EKRAN_BOYU * 49)
-    Geri_n = 0
+    Geri_n = 0; En_eski = 0
     söz = yer(64)
     d = dosya("resim")
     eğer d: kopyala(Tuvaller, d[D_METİN], küçüğü(d[D_BOY], EKRAN_BOYU))

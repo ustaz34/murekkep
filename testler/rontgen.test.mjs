@@ -70,7 +70,7 @@ test('çevre: satır numarası, dosyadaki satırın numarasıdır', () => {
   const metinler = new Map(film.dosyalar.map((f) => [f.ad, film.metin.slice(f.baş, f.son).split('\n')]));
   for (let i = 0; i < 200; i++) {
     const adres = film.akış + rasgele(g.length - film.akış), b = bak(film, Math.floor(adres / film.yük), ...gözesi(adres)), ç = çevre(film, b);
-    if (b.tür !== 'kaynak') continue;
+    if (b.tür !== 'kaynak' || film.metin[b.harf] === '\0') continue;       // arşivin son baytı satır değil
     ç.satırlar.forEach((s, n) => assert.equal(s.metin, metinler.get(ç.ad)[ç.no + n], `${ç.ad} ${ç.no + n}`));
     assert.ok(ç.satırlar.some((s) => b.harf >= s.yer && b.harf <= s.yer + s.metin.length), 'seçilen harf gösterilen satırlarda yok');
   }

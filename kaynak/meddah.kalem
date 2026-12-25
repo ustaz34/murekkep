@@ -372,7 +372,7 @@ iş meddah()
     t = yer(0x8000)
     söz = "Kafam boş."
     no = 0
-    İstek = 0
+    İstek = 0; Örtü = 0                                    # uyanırken DUR'a basılmış olabilir
     döngü değil dosya("şair")
         Aşama = 0
         sahneyi_kur()

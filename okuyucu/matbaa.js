@@ -43,6 +43,9 @@ export class Matbaa {
     if (this.kâğıtlar.length) this.saat = setTimeout(() => this.göster(), BİRİKTİRME);
   }
 
+  // DUR'a basıldı: yarım kalan kâğıdın damlaları sonrakine karışmasın.
+  vazgeç() { this.#yeniKâğıt(); }
+
   göster() {
     const { pusula, kâğıtlar } = this;
     if (!pusula.open) pusula.showModal();

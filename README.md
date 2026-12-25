@@ -52,16 +52,16 @@ var; sayfadan sayfaya yaprak çevirerek geçilir. Renk yok; mürekkep ya var ya 
 
 Kâğıtta derlenmiş program neredeyse yoktur. 496 baytlık bir tohum, onun açtığı küçük bir model,
 kendini derleyen bir derleyici ve gerisi, açıklamalarına kadar, **kaynak kod**. Bilgisayar her açılışta
-6.486 satırın hepsini baştan derler.
+6.495 satırın hepsini baştan derler.
 
 | | bayt |
 |---|---:|
-| Sistemin bütün kaynağı, açıklamalarıyla | 288.850 |
-| aynısı, bu iş için yazılmış sıkıştırıcıdan geçince | 64.122 |
+| Sistemin bütün kaynağı, açıklamalarıyla | 289.442 |
+| aynısı, bu iş için yazılmış sıkıştırıcıdan geçince | 64.251 |
 | derleyicinin makine kodu ile sözcükleri, sıkışmış | 3.412 |
-| kaynağı açan model, sıkışmış | 1.170 |
+| kaynağı açan model, sıkışmış | 1.171 |
 | hepsini başlatan tohum, olduğu gibi | 496 |
-| **kâğıttaki toplam** | **69.200** |
+| **kâğıttaki toplam** | **69.328** |
 | kâğıdın alabildiği | 70.446 |
 
 Uyanış şöyle olur:
@@ -118,17 +118,23 @@ Karşılaştırması [`makine/`](makine/BENIOKU.md) içinde.
 
 ## Ne sınandı, ne sınanmadı
 
-Her değişiklikte koşanlar (`npm test`):
+`npm test` şunları koşar:
 
 - Matbaa'nın bastığı kâğıdın bir çeyreği atılıyor, kalanının benzetilmiş fotoğrafından yeni bir bilgisayar
   açılıyor; içinde bir şey değiştirilince değişiklik torununa da geçiyor.
-- İki derleyici (JavaScript'teki ile kâğıttaki) bütün sistemi bayt bayt aynı koda çeviriyor. Ayrıca üç
-  bin rastgele ve bozuk programda karşılaştırıldılar; ayrıldıkları olmadı.
-- Makinenin yazılışları, dilleri kurulu olduğu yerde, 296 programı aynı sonuçla bitiriyor. Çok yavaş olan
+- İki derleyici (JavaScript'teki ile kâğıttaki) bütün sistemi bayt bayt aynı koda çeviriyor. Birkaç
+  yüz rastgele ve bozuk programda da karşılaştırılıyorlar; yayından önce bir kez üç bininde denendiler,
+  ayrıldıkları olmadı.
+- Makinenin yazılışlarından dili kurulu olanlar 296 programı aynı sonuçla bitiriyor (GitHub'daki sınamada
+  hepsi kurulu değildir). Çok yavaş olan
   Bash bunların bir seçkisiyle sınanıyor (hepsi için `HEPSI=1`).
 - Okuyucu sayfası Chromium'da fotoğrafla, birkaç fotoğrafla ve sahte bir kamerayla açılıyor.
 
-FOTO
+Bir de benzetilmiş fotoğraflar var: bir program kâğıdı masaya koyuyor, aydınlatıyor ve 12 megapiksellik
+sıradan bir telefonla bütün sayfayı bir kez çekiyor. Son ölçümde, dikkatlice çekilmiş 15 fotoğrafın 14'ünden
+bilgisayar açıldı; eğik, sert ışıklı, kıvrık ya da lekeli 15 fotoğrafın yalnız birinden. Kötü bir çekim boşa gitmez:
+okuyucu fotoğrafları biriktirir, okunmayan yaprağı yakından yeniden ister. Aynı fotoğraflar
+[`testler/foto/`](testler/foto/) ile yeniden üretilebilir.
 
 Şunlar henüz yapılmadı:
 

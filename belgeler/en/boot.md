@@ -6,7 +6,7 @@ the real specification for those who want it. ([Türkçesi](../uyanis.md))
 
 ## 1. A dot
 
-There are 503,282 dots on the paper. All of them sit in the 0.22 mm cells of an invisible grid. A cell
+There are 504,146 dots on the paper. All of them sit in the 0.22 mm cells of an invisible grid. A cell
 either has a dot or it does not: 1 if it does, 0 if it does not. Eight cells in a row make a byte.
 
 The size of a dot says nothing. That is where the engraving comes from: large dots are printed in the
@@ -34,9 +34,9 @@ be torn off and thrown away.
 
 ## 3. A single number
 
-Put side by side, the bytes of three leaves make a sequence of 69,200 bytes. The first 496 of
+Put side by side, the bytes of three leaves make a sequence of 69,328 bytes. The first 496 of
 them are a small program: the seed. The rest is a single number, a fraction between 0 and 1 with
-549,632 binary digits.
+550,656 binary digits.
 
 The whole source code of the computer is in that number. To see how, let us play a game. You have a
 strip of paper. The next letter is either an “a” or it is not; you cut the strip somewhere, giving the
@@ -59,8 +59,8 @@ start out knowing nothing: they learn both Turkish and Kalem from the letters th
 <img src="../resim/bedel.png" alt="A few lines of the source code; under each letter is a bar as long as the room the letter takes on paper.">
 
 The bars under the letters show how many dots each letter takes on the paper. The beginning of a word is
-expensive and the rest is cheap. On average a letter takes 1.8 dots. This is how the 288,850
-letters of the source, comments included, come down to 64,122 bytes.
+expensive and the rest is cheap. On average a letter takes 1.8 dots. This is how the 289,442
+letters of the source, comments included, come down to 64,251 bytes.
 *Source: [`kaynak/model.kalem`](../../kaynak/model.kalem), in Turkish.*
 
 ## 5. The seed
@@ -71,7 +71,7 @@ at the number, finds which part it falls in and writes the letter.
 
 But the seed is no great guesser; thirteen experts do not fit in 496 bytes. So it wakes up in two
 steps. First it unpacks the beginning of the number with a simple guess of its own, and what comes out,
-1,170 bytes on paper, is the program of the thirteen experts. They unpack all the rest. The whole
+1,171 bytes on paper, is the program of the thirteen experts. They unpack all the rest. The whole
 thing takes 1.3 billion instructions, four or five seconds on a laptop. While you wait, you can see the
 unpacked memory streaming down the screen.
 
@@ -81,7 +81,7 @@ already compiled: the seed, the model and the compiler. The source of all three 
 ## 6. The compiler
 
 The compiler reads all the source from beginning to end and turns it into machine code: fonts, drawing,
-sound, pages, apps. 6,486 lines, in less than a second. Then it runs the last line, and a drop of ink
+sound, pages, apps. 6,495 lines, in less than a second. Then it runs the last line, and a drop of ink
 falls on the cover.
 
 The source of the compiler itself is among those lines. So the running system has compiled its own

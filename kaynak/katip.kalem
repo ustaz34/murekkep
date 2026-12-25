@@ -331,13 +331,13 @@ iş yanlışı_anlat(m)
 # Metni derleyip çalıştırır. Yanlışın yerini, yoksa -1 döndürür.
 iş çalıştır(metin, uzun)
     anı_al()
+    Kesilince = yarıda_kal
     katman_aç()
     program = derle(metin, uzun)
     yanlış = -1
     kaldı = 0
     eğer program < 0: yanlış = yanlışı_anlat(metin)
     yoksa
-        Kesilince = yarıda_kal
         Tohum += Zaman
         sayfa(Açılan)
         Üst = 30; Alt = 510                                 # tam otuz satır

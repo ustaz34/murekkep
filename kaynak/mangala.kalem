@@ -279,7 +279,7 @@ iş tıkla(n, şiddet): nota(7200 + n * 12 / 5 * 100, 90, şiddet)
 iş taşları_uydur()
     yan = Tahta{0}
     m = 1
-    döngü k = 1 .. 16
+    döngü k = 0 .. 16
         döngü Duran{k} > Tahta{k ^ yan}
             döngü Duran{m} >= Tahta{m ^ yan}: m += 1
             taşı_geçir(k, m)
