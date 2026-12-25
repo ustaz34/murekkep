@@ -4,7 +4,7 @@
 
 **Bu kâğıt bir bilgisayardır.** Fotoğrafını çek, açılsın.
 
-<img src="belgeler/resim/kagit.jpg" alt="Masada duran bir A4 kâğıt. Üstünde 'Bu kâğıt bir bilgisayardır.' yazıyor; altında yüz binlerce noktadan oluşan bir mürekkep balığı gravürü var.">
+<img src="belgeler/resim/kagit.jpg" alt="Masada duran bir A4 kâğıt. Üstünde 'Bu kâğıt bir bilgisayardır.' yazıyor; altında yüz binlerce noktadan oluşan bir mürekkep balığı gravürü var. Yanındaki telefonda aynı gravür açılmış. Resim benzetimdir.">
 
 Resimdeki tek A4 kâğıtta bir bilgisayarın tamamı duruyor: makinesi, programlama dili, derleyicisi,
 işletim sistemi, yazı tipleri, sazı, uçuş oyunu, şairi, kılavuzu ve hepsinin kaynak kodu. Telefonla
