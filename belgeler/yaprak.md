@@ -42,8 +42,9 @@ basılır: dört göz (sol üst, sağ üst, sol alt, sağ alt; her biri çapı `
 satır). Beyaz damla, kâğıt renginde boyanır.
 
 Damlanın çapı veriyi etkilemez; okuyucu gözenin ortasına bakar. Çap sayfada bir **resim**
-gösterir: `çap = ⌊(18 + ⌊17·k/255⌋)·a / 28⌋`; `k`, resmin o gözedeki koyuluğudur (0 kâğıt …
-255 en koyu). Kâğıttaki dört yaprak birlikte tek bir gravür olur. Küçük damlalar okumayı
+gösterir: `çap = ⌊(18 + ⌊13·k/255⌋)·a / 28⌋`; `k`, resmin o gözedeki koyuluğudur (0 kâğıt …
+255 en koyu). Kâğıttaki dört yaprak birlikte tek bir gravür olur. Bir gözeden çok taşan damla
+boş komşusunu kapatır; en büyüğü bu yüzden 31/28 gözedir. Çok küçük damlalar da okumayı
 zorlaştırır: resmin en açık yeri `k = 60` dolayında tutulmalıdır.
 
 Ekranda bir göze bir (ya da tam sayı kat) pikseldir: veri gözesi 1 ise siyah; göz merkezine

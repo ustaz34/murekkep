@@ -7,7 +7,7 @@ import { yaprakla, damlala } from '../js/yaprak-yaz.js';
 
 function makinedeBas({ m, n, p, uzun, d, e, adım }) {
   const b = new Başsız(sistemiDerle({ sessiz: true, uygulama: 'sınama', ekMetin: `
-iş göz_bas(x, y): aygıt(5, ${adım >> 1} + x * ${adım}, ${adım >> 1} + y * ${adım}, 26 * ${adım} / 28)
+iş göz_bas(x, y): aygıt(5, ${adım >> 1} + x * ${adım}, ${adım >> 1} + y * ${adım}, 24 * ${adım} / 28)
 iş im_bas(x, y, ç): aygıt(5, ${adım >> 1} + x * ${adım}, ${adım >> 1} + y * ${adım}, ç * ${adım} / 7)
 iş sınama()
     yaprak_kur(${m}, ${n}, ${p})

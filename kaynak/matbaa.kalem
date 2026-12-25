@@ -108,7 +108,7 @@ iş göze_bas(x, y)
         Baskı_sırası = y
         eğer değil (y & 3): baskıyı_göster((Kenar_y + y * GÖZE) / 100 - 1)
         eğer değil (y & 15): kare()
-    çap = 18 + 17 * Resim{y * Resim_eni + x} / 255
+    çap = 18 + 13 * Resim{y * Resim_eni + x} / 255
     damla(Kenar_x + x * GÖZE, Kenar_y + y * GÖZE, çap * GÖZE / 28)
 iş işaret_bas(x, y, çap): damla(Kenar_x + x * GÖZE, Kenar_y + y * GÖZE, çap * GÖZE / 7)
 

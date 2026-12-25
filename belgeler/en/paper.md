@@ -39,8 +39,8 @@ A **drop** printed in the middle of a data cell means 1, emptiness means 0.
 ## 2. The size of a drop, and the picture on the page
 
 The size of a drop does not touch the data; a reader looks only at the middle of the cell. So it is free to show a
-**picture**: where the picture is dark the drop grows, where it is light the drop shrinks, between 18/28 and 35/28
-of a cell: `diameter = (18 + ⌊17 · darkness / 255⌋) · step / 28` (darkness 0..255). A leaf carries data and is an
+**picture**: where the picture is dark the drop grows, where it is light the drop shrinks, between 18/28 and 31/28
+of a cell: `diameter = (18 + ⌊13 · darkness / 255⌋) · step / 28` (darkness 0..255). A leaf carries data and is an
 engraving at the same time; the four leaves of the sheet form one picture.
 
 Drops are printed one over another in this order: the four eyes (top left, top right, bottom left, bottom right; each

@@ -195,7 +195,7 @@ export function damlala(yaprak, { adim = 28, koyuluk = () => 128, ox = 0, oy = 0
   for (let y = 0; y < T; y++) {
     for (let x = 0; x < S; x++) {
       if (gozeler[y * S + x] !== 1) continue;
-      const cap = 18 + Math.floor((17 * koyuluk(x, y)) / 255);
+      const cap = 18 + Math.floor((13 * koyuluk(x, y)) / 255);
       damla(x, y, Math.floor((cap * adim) / 28));
     }
   }
