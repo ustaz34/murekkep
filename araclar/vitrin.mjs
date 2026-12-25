@@ -42,6 +42,8 @@ const sahneler = {
     b.senaryo('dokun 256 472; dokun 148 498; dokun 212 472; bekle 4; yaz hiç; tuş giriş; bekle 4; dokun 180 254; bekle 240');
     return b;
   },
+  sazende: () => { const b = aç(3); b.senaryo('bekle 620'); return b; },
+  hezarfen: () => { const b = aç(4); b.senaryo('bekle 100; dokun 180 480; bekle 80; dokun 180 300; bekle 40'); return b; },
   mangala: () => { const b = aç(5); b.senaryo('bekle 180'); return b; },
   meddah: () => { const b = aç(6, existsSync(beyin) ? { şair: readFileSync(beyin) } : {}); b.senaryo('bekle 900'); return b; },
   matbaa: () => { const b = aç(7); b.senaryo('tuş sekme; tuş giriş'); for (let i = 0; i < 105; i++) b.kareYürüt(); return b; },
