@@ -61,6 +61,7 @@ addEventListener('popstate', () => {
 
 // ---------------------------------------------------------------- açılış
 
+let kâğıtsız = false;                       // "Kâğıtsız dene" ile mi açıldı?
 let açılış = null;                          // sürmekte olan açılıştan vazgeçirecek AbortController
 
 // Bilgisayarı açar; kâğıdın noktalarından ilk sayfası olur. sahne(): geçişte uçacak levhalar ve
@@ -127,6 +128,7 @@ async function kâğıdıOku(dosyalar) {
   const sonuç = await okuma.oku({ dosyalar });
   kapak.kap.inert = false;
   if (!sonuç) { okuma.kapat(); if (history.state?.yer === 'okuma') history.back(); önceki?.focus({ preventScroll: true }); return; }
+  kâğıtsız = false;
   yaz('bilgisayar', sonuç.veri);
   kapak.sonuncu.hidden = false;
   history.replaceState({ yer: 'makine' }, '');
@@ -148,7 +150,9 @@ async function kâğıdıOku(dosyalar) {
 }
 
 // TARA aygıtı: makine ek bir yaprak istedi. Okunan veri döner; vazgeçilirse null.
-async function yaprakTara() {
+// n: makinenin en çok alacağı bayt. Meddah yalnız kendi beynini bekler, ona 32 KB yer ayırır.
+async function yaprakTara(n) {
+  if (kâğıtsız && n === 0x8000) return baytlar(gömülü.şair);     // arkasını çevirecek kâğıt yok
   git('okuma');
   makine.kap.inert = true;
   // Kâğıdı olmayan, arkasındaki şairi sayfadan alabilir.
@@ -274,8 +278,8 @@ async function başla() {
     gömülü, veri: gömülüGörüntü, işçi: new İşçi(okumaMetni),
     işler: {
       oku: () => kâğıdıOku(null),
-      dene: () => kapaktanAç(gömülüGörüntü),
-      sonuncu: () => kapaktanAç(() => oku('bilgisayar')),
+      dene: () => { kâğıtsız = true; kapaktanAç(gömülüGörüntü); },
+      sonuncu: () => { kâğıtsız = false; kapaktanAç(() => oku('bilgisayar')); },
       sürdür,
     },
   });

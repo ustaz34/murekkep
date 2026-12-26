@@ -69,7 +69,7 @@ export class Bilgisayar {
       tara: D.tara && ((adres, n) => {
         // Yanıt sonra gelir; o zamana kadar makine TARA durumunda bekler.
         const makine = this.makine;
-        D.tara().then((yaprak) => {
+        D.tara(n).then((yaprak) => {
           if (this.makine !== makine) return;
           const boy = Math.min(yaprak?.length ?? 0, n, BELLEK_BOYU - adres);
           if (boy > 0) makine.bayt.set(yaprak.subarray(0, boy), adres);

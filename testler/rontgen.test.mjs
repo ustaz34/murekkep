@@ -39,7 +39,7 @@ test('bayt ile harf: bozulan bir baytın öncesindeki harfler değişmez, kendi 
   for (let i = 0; i < 6; i++) {
     const adres = film.akış + 100 + rasgele(g.length - film.akış - 200), b = bak(film, Math.floor(adres / film.yük), ...gözesi(adres));
     assert.equal(b.adres, adres);
-    if (b.harf === undefined || b.harf >= film.metin.length) continue;
+    if (b.tür !== 'kaynak' || b.harf >= film.metin.length) continue;       // kaynaktan önce derleyicinin verisi gelir
     const bozuk = g.slice(), basamak = (adres - film.akış) * 8;
     bozuk[adres] ^= 128;                                        // baytın en değerli basamağı
     const öteki = filmÇek(bozuk, biçim).metin;
