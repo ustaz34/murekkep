@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { join } from 'node:path';
-import { KÖK, sıra, sistemiDerle, dolapYap, Başsız } from '../../araclar/ortak.mjs';
+import { KÖK, sıra, sistemiDerle, dolapYap, meddahınAklı, Başsız } from '../../araclar/ortak.mjs';
 import { yapraklarıDiz } from '../kagit.js';
 
 // Matbaanın kâğıdı nasıl dizdiği, kendi kaynağından okunur. boylar: bastığı ya da ekranda
@@ -46,12 +46,11 @@ export function bölümler() {
   return liste.map(([, ad, ne, iş]) => ({ ad, ne, iş }));
 }
 
-// Görüntünün kendi matbaası. Dolabında şair de durur; kâğıdın arkasına onu da basar.
+// Görüntünün kendi matbaası. Dolabında Meddah'ın aklı da durur; kâğıdın arkasına onu da basar.
 function matbaasınıAç(görüntü) {
   const kaçıncı = bölümler().findIndex(({ ad, iş }) => ad === 'Matbaa' && iş !== 'boş_sayfa');
   if (kaçıncı < 0) throw new Error('içindekilerde Matbaa yok');
-  const şair = readFileSync(join(KÖK, 'veri/sair/sair.bin'));
-  return new Başsız(new Uint8Array(görüntü), { saklanan: dolapYap({ şair }) }).bölümeGit(kaçıncı + 1);
+  return new Başsız(new Uint8Array(görüntü), { saklanan: dolapYap({ akıl: meddahınAklı() }) }).bölümeGit(kaçıncı + 1);
 }
 
 // Kâğıdı o görüntünün kendisine bastırır; Matbaa'sı olmayan bir görüntüde depodaki kaynaklardan

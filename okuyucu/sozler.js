@@ -189,7 +189,7 @@ export const EN = {
     'Sazende': 'improvises in Turkish modes',
     'Hezarfen': 'a flight over the Bosphorus',
     'Mangala': 'forty-eight stones, twelve pits',
-    'Meddah': 'a poet made of paper',
+    'Meddah': 'a storyteller who thinks',
     'Matbaa': 'prints this computer again',
     'Örnekler': 'short programs to read and change',
     'Kılavuz': 'learn Kalem, its language',

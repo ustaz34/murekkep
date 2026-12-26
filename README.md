@@ -7,7 +7,7 @@
 <img src="belgeler/resim/kagit.jpg" alt="Masada duran bir A4 kâğıt. Üstünde 'Bu kâğıt bir bilgisayardır.' yazıyor; altında yüz binlerce noktadan oluşan bir mürekkep balığı gravürü var. Yanındaki telefonda aynı gravür açılmış. Resim benzetimdir.">
 
 Resimdeki tek A4 kâğıtta bir bilgisayarın tamamı duruyor: makinesi, programlama dili, derleyicisi,
-işletim sistemi, yazı tipleri, sazı, uçuş oyunu, şairi, kılavuzu ve hepsinin kaynak kodu. Telefonla
+işletim sistemi, yazı tipleri, sazı, uçuş oyunu, düşünen meddahı, kılavuzu ve hepsinin kaynak kodu. Telefonla
 fotoğrafını çekince noktalar belleğe dönüşüyor, bellek uyanıyor, kendi kaynağını derliyor ve
 karşına bir defter açılıyor.
 
@@ -45,23 +45,23 @@ var; sayfadan sayfaya yaprak çevirerek geçilir. Renk yok; mürekkep ya var ya 
 | | | |
 |---|---|---|
 | ![](belgeler/resim/katip.png) **Kâtip**<br>Düzenleyici. Kendi programını da yazarsın, çalışan sistemin kendisini de değiştirirsin. | ![](belgeler/resim/hattat.png) **Hattat**<br>Kamış kalem, fırça, simetri; yazdığını çizgi çizgi yazan bir el. | ![](belgeler/resim/sazende.png) **Sazende**<br>Makam bilen bir saz. Taksim eder, istersen sen çalarsın. |
-| ![](belgeler/resim/hezarfen.png) **Hezarfen**<br>Evliya Çelebi'nin anlattığı uçuş: Galata Kulesi'nden Üsküdar'a, kanatla. | ![](belgeler/resim/mangala.png) **Mangala**<br>Kırk sekiz taş, üç rakip: çırak, kalfa, usta. | ![](belgeler/resim/meddah.png) **Meddah**<br>Beyni kâğıdın arkasında duran bir şair. Kâğıdı çevirip göster, mani söylesin. |
+| ![](belgeler/resim/hezarfen.png) **Hezarfen**<br>Evliya Çelebi'nin anlattığı uçuş: Galata Kulesi'nden Üsküdar'a, kanatla. | ![](belgeler/resim/mangala.png) **Mangala**<br>Kırk sekiz taş, üç rakip: çırak, kalfa, usta. | ![](belgeler/resim/meddah.png) **Meddah**<br>Aklı kâğıdın arkasında. Çevirip göster: söyleşir, nedenini söyler, masal kurar, şiir söyler. [Dil modeli yok, hazır cümle yok.](veri/meddah/BENIOKU.md) |
 | ![](belgeler/resim/matbaa.png) **Matbaa**<br>Bu bilgisayarı ya da senin bir dosyanı kâğıda basar. | ![](belgeler/resim/ornekler.png) **Örnekler**<br>9 kısa program. | ![](belgeler/resim/kilavuz.png) **Kılavuz**<br>Kalem dilini baştan öğreten küçük kitap. |
 
 ## Bir kâğıda nasıl sığdı
 
 Kâğıtta derlenmiş program neredeyse yoktur. 496 baytlık bir tohum, onun açtığı küçük bir model,
 kendini derleyen bir derleyici ve gerisi, açıklamalarına kadar, **kaynak kod**. Bilgisayar her açılışta
-6.497 satırın hepsini baştan derler.
+6.498 satırın hepsini baştan derler.
 
 | | bayt |
 |---|---:|
-| Sistemin bütün kaynağı, açıklamalarıyla | 289.526 |
-| aynısı, bu iş için yazılmış sıkıştırıcıdan geçince | 64.261 |
+| Sistemin bütün kaynağı, açıklamalarıyla | 290.212 |
+| aynısı, bu iş için yazılmış sıkıştırıcıdan geçince | 64.213 |
 | derleyicinin makine kodu ile sözcükleri, sıkışmış | 3.412 |
 | kaynağı açan model, sıkışmış | 1.171 |
 | hepsini başlatan tohum, olduğu gibi | 496 |
-| **kâğıttaki toplam** | **69.340** |
+| **kâğıttaki toplam** | **69.292** |
 | kâğıdın alabildiği | 70.446 |
 
 Uyanış şöyle olur:
@@ -174,7 +174,7 @@ dillerle ilgisi yoktur.
 | [`js/`](js) | ilk derleyici, JavaScript makinesi, yaprak yazan ve okuyan kod |
 | [`makine/`](makine) | makinenin öteki dillerdeki yazılışları |
 | [`belgeler/`](belgeler) | tarifler |
-| [`veri/`](veri) | harflerin, hattın, gravürün, sazın, İstanbul'un, şairin çizim masaları |
+| [`veri/`](veri) | harflerin, hattın, gravürün, sazın, İstanbul'un çizim masaları, Meddah'ın aklı |
 | [`testler/`](testler) | sınamalar, fotoğraf benzetimi |
 
 Geliştirmek için Node 22 yeter, kurulacak paket yok: [KATKI.md](KATKI.md).

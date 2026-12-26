@@ -7,7 +7,7 @@
 <img src="belgeler/resim/kagit.jpg" alt="An A4 sheet lying on a table. It says 'Bu kâğıt bir bilgisayardır' (this paper is a computer) above an engraving of a cuttlefish made of hundreds of thousands of dots.">
 
 The single A4 sheet in the picture holds an entire computer: the machine, its programming language, the
-compiler, the operating system, the typefaces, a stringed instrument, a flight game, a poet, a manual,
+compiler, the operating system, the typefaces, a stringed instrument, a flight game, a storyteller who reasons, a manual,
 and the source code of all of it. Photograph it with a phone and the dots turn into memory, the memory
 wakes up, compiles its own source, and a notebook opens in front of you.
 
@@ -49,23 +49,23 @@ is there or it is not.
 | | | |
 |---|---|---|
 | ![](belgeler/resim/katip.png) **Kâtip**, the scribe<br>An editor, for your own programs and for the running system itself. | ![](belgeler/resim/hattat.png) **Hattat**, the calligrapher<br>Reed pen, brush, symmetry, and a hand that writes your words stroke by stroke. | ![](belgeler/resim/sazende.png) **Sazende**, the musician<br>A stringed instrument that knows its makams. It improvises, or you play. |
-| ![](belgeler/resim/hezarfen.png) **Hezarfen**<br>The flight Evliya Çelebi wrote about: from the Galata Tower to Üsküdar, on wings. | ![](belgeler/resim/mangala.png) **Mangala**<br>The old board game: forty-eight stones, three opponents. | ![](belgeler/resim/meddah.png) **Meddah**, the storyteller<br>A poet whose brain is printed on the back of the sheet. Turn the paper over, show it, and it makes up verse. |
+| ![](belgeler/resim/hezarfen.png) **Hezarfen**<br>The flight Evliya Çelebi wrote about: from the Galata Tower to Üsküdar, on wings. | ![](belgeler/resim/mangala.png) **Mangala**<br>The old board game: forty-eight stones, three opponents. | ![](belgeler/resim/meddah.png) **Meddah**, the storyteller<br>His mind is printed on the back. Turn the paper over and show it: he chats in Turkish, says why he thinks so, invents tales, makes verse. [No language model, no stored sentences.](veri/meddah/BENIOKU.md) |
 | ![](belgeler/resim/matbaa.png) **Matbaa**, the press<br>Prints this computer, or one of your files, on paper. | ![](belgeler/resim/ornekler.png) **Örnekler**, examples<br>9 short programs. | ![](belgeler/resim/kilavuz.png) **Kılavuz**, the guide<br>A small book that teaches the language from the start. |
 
 ## How it fits on a sheet
 
 There is almost no compiled code on the paper. There is a 496-byte seed, a small model that
 the seed unpacks, a compiler that can compile itself, and everything else is **source code**, comments
-included. The computer recompiles all 6,497 lines every time it boots.
+included. The computer recompiles all 6,498 lines every time it boots.
 
 | | bytes |
 |---|---:|
-| Source of the whole system, with comments | 289,526 |
-| the same after a compressor written for this job | 64,261 |
+| Source of the whole system, with comments | 290,212 |
+| the same after a compressor written for this job | 64,213 |
 | the compiler's machine code and word list, compressed | 3,412 |
 | the model that unpacks the source, compressed | 1,171 |
 | the seed that starts it all, as it is | 496 |
-| **total on the paper** | **69,340** |
+| **total on the paper** | **69,292** |
 | what the paper can hold | 70,446 |
 
 This is what happens when you take the photo:
@@ -196,7 +196,7 @@ with other languages of the same name.
 | [`js/`](js) | the first compiler, the machine in JavaScript, the code that writes and reads leaves |
 | [`makine/`](makine) | the machine in the other languages |
 | [`belgeler/en/`](belgeler/en) | the documents in English |
-| [`veri/`](veri) | the workbenches: letters, calligraphy, engraving, instrument, Istanbul, poet |
+| [`veri/`](veri) | the workbenches: letters, calligraphy, engraving, instrument, Istanbul, and Meddah's mind |
 | [`testler/`](testler) | the tests and the photo simulator |
 
 Node 22 is all you need, there is nothing to install: [contributing](belgeler/en/contributing.md).

@@ -12,8 +12,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { KÖK } from './ortak.mjs';
-import { bayta, metne } from '../js/harfler.js';
+import { KÖK, meddahınAklı, yaprağınaKoy } from './ortak.mjs';
+import { metne } from '../js/harfler.js';
 import { TR } from '../okuyucu/sozler.js';
 import { pdfYap } from '../okuyucu/pdf.js';
 import { bağla } from '../okuyucu/araclar/bagla.mjs';
@@ -63,9 +63,8 @@ for (let k = 1; k < 256; k++) harfler.push(k < 32 ? [SİMGE + k, k] : [metne([k]
 const hurufat = [['Defter', {}], ['Defter', { eğik: true }], ['Defter', { kalın: true }], ['Daktilo', {}]].map(([a, b]) =>
   `@font-face { font-family: ${a}; font-weight: ${b.kalın ? 700 : 400}; font-style: ${b.eğik ? 'italic' : 'normal'}; src: url(data:font/woff;base64,${yazıTipi(a, yazılar[a], harfler, b).toString('base64')}) format('woff'); }`).join('\n');
 
-// Şairin kâğıdın arkasındaki yaprağı, matbaanın paketlediği gibi: ad, boy (eksiyse sıkışmamış), veri
-const beyin = readFileSync(join(KÖK, 'veri/sair/sair.bin')), şair = Buffer.alloc(28 + beyin.length);
-şair.set(bayta('şair')); şair.writeInt32LE(-beyin.length, 24); şair.set(beyin, 28);
+// Meddah'ın kâğıdın arkasındaki yaprağı, matbaanın paketlediği gibi
+const akıl = yaprağınaKoy('akıl', meddahınAklı());
 
 const sıkı = görüntü.length > 200000;
 const kodla = (b) => (sıkı ? deflateRawSync(b, { level: 9 }) : b).toString('base64');
@@ -125,7 +124,7 @@ function sayfaYap(dosya, { adı, özeti, biçemler, betik, işçiler, gömülü 
 
 sayfaYap('index.html', {
   adı: 'sayfa.ad', özeti: 'sayfa.anlat', biçemler: ['stil.css'], betik: 'ana', işçiler: ['hoparlor-isci', 'oku-isci'],
-  gömülü: { görüntü: kodla(görüntü), sıkı, şair: şair.toString('base64'), wasm: readFileSync(join(KÖK, 'okuyucu/makine.wasm')).toString('base64'), hat, biçim, üstlük, bölümler: bölümler().map(({ ad, ne }) => [ad, ne.replaceAll("'", '’')]) },
+  gömülü: { görüntü: kodla(görüntü), sıkı, akıl: akıl.toString('base64'), wasm: readFileSync(join(KÖK, 'okuyucu/makine.wasm')).toString('base64'), hat, biçim, üstlük, bölümler: bölümler().map(({ ad, ne }) => [ad, ne.replaceAll("'", '’')]) },
 });
 // Geliştirirken gömülen ham görüntü kâğıda sığmaz, röntgeni de çekilemez.
 if (!sıkı) sayfaYap('rontgen.html', {

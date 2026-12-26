@@ -3,14 +3,14 @@
 //
 //   node araclar/vitrin.mjs              hepsi → belgeler/resim/
 //   node araclar/vitrin.mjs hattat gif   yalnızca adı verilenler (gif: kapaktan içeri, baski: matbaa)
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { KÖK, sistemiDerle, Başsız, dolapYap, ekranBit, renkliPng } from './ortak.mjs';
+import { KÖK, sistemiDerle, Başsız, dolapYap, meddahınAklı, ekranBit, renkliPng } from './ortak.mjs';
 import { Gif } from './gif.mjs';
 
 const dizin = join(KÖK, 'belgeler/resim');
 const sistem = sistemiDerle({ sessiz: true });
-const beyin = join(KÖK, 'veri/sair/sair.bin');
+const akıl = { akıl: meddahınAklı() };
 
 const aç = (i, dolap = {}) => new Başsız(sistem, { saklanan: dolapYap(dolap), gün: 20820 }).bölümeGit(i);
 
@@ -45,7 +45,7 @@ const sahneler = {
   sazende: () => { const b = aç(3); b.senaryo('bekle 620'); return b; },
   hezarfen: () => { const b = aç(4); b.senaryo('bekle 100; dokun 180 480; bekle 80; dokun 180 300; bekle 40'); return b; },
   mangala: () => { const b = aç(5); b.senaryo('bekle 180'); return b; },
-  meddah: () => { const b = aç(6, existsSync(beyin) ? { şair: readFileSync(beyin) } : {}); b.senaryo('bekle 900'); return b; },
+  meddah: () => { const b = aç(6, akıl); b.senaryo("bekle 200; yaz Ayşe Ali'yi seviyor; tuş giriş; bekle 90; yaz Ayşe neden uyumaz?; tuş giriş; bekle 90; yaz sen ağlar mısın?; tuş giriş; bekle 90; yaz masal anlat; tuş giriş; bekle 500"); return b; },
   matbaa: () => { const b = aç(7); b.senaryo('tuş sekme; tuş giriş'); for (let i = 0; i < 105; i++) b.kareYürüt(); return b; },
   ornekler: () => { const b = aç(8); b.senaryo('bekle 30'); return b; },
   kilavuz: () => { const b = aç(9); b.senaryo('tuş sağ; bekle 90; tuş sağ; bekle 160'); return b; },
@@ -63,7 +63,7 @@ function gif() {
 
 // Matbaa bu bilgisayarın iki yüzünü basarken: işin tamamı, on iki saniyeye sıkıştırılmış.
 function baskı() {
-  const b = aç(7, existsSync(beyin) ? { şair: readFileSync(beyin) } : {}), g = new Gif(360, 512), kareler = [];
+  const b = aç(7, akıl), g = new Gif(360, 512), kareler = [];
   const al = () => kareler.push(ekranBit(b.makine.bayt, b.adres));
   b.senaryo('tuş sekme; tuş giriş');
   for (let n = 0; b.kâğıtlar.length < 2 && n < 4000; n++) { b.kareYürüt(); al(); }

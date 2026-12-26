@@ -1,7 +1,7 @@
 # If this sheet is all you have left
 
 This is a translation of the back of the sheet, [`kaynak/tarif.txt`](../../kaynak/tarif.txt). On paper it
-fills two columns; the third one holds a corner of the front, enlarged 7.6 times, and the brain of the poet.
+fills two columns; the third one holds a corner of the front, enlarged 7.6 times, and the mind of Meddah, the storyteller.
 
 ---
 

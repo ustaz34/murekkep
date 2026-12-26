@@ -150,13 +150,13 @@ async function kâğıdıOku(dosyalar) {
 }
 
 // TARA aygıtı: makine ek bir yaprak istedi. Okunan veri döner; vazgeçilirse null.
-// n: makinenin en çok alacağı bayt. Meddah yalnız kendi beynini bekler, ona 32 KB yer ayırır.
+// n: makinenin en çok alacağı bayt. Meddah yalnız kendi aklını bekler, ona 32 KB yer ayırır.
 async function yaprakTara(n) {
-  if (kâğıtsız && n === 0x8000) return baytlar(gömülü.şair);     // arkasını çevirecek kâğıt yok
+  if (kâğıtsız && n === 0x8000) return baytlar(gömülü.akıl);     // arkasını çevirecek kâğıt yok
   git('okuma');
   makine.kap.inert = true;
-  // Kâğıdı olmayan, arkasındaki şairi sayfadan alabilir.
-  const sonuç = await okuma.oku({ tür: 1, hazır: dolap.içinde('şair') ? null : baytlar(gömülü.şair) });
+  // Kâğıdı olmayan, arkasındaki aklı sayfadan alabilir.
+  const sonuç = await okuma.oku({ tür: 1, hazır: dolap.içinde('akıl') ? null : baytlar(gömülü.akıl) });
   okuma.kapat();
   makine.kap.inert = false;
   if (history.state?.yer === 'okuma') history.back();

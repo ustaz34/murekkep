@@ -169,7 +169,7 @@ iş sütuna_yaz(m, y)
     Hedef = EKRAN
 
 # Arka yüz: hiçbir şeyi olmayan birinin bu bilgisayarı yeniden kurması için gereken her şey.
-# Kalan yere şair oturur.
+# Kalan yere Meddah'ın aklı oturur.
 iş arka_yüzü_bas(veri, uzun)
     hat_bas("Elinde yalnız bu kâğıt kaldıysa", 38, 850, 700, 19)
     ekran = yer(EKRAN_BOYU)
@@ -189,12 +189,12 @@ iş arka_yüzü_bas(veri, uzun)
     işaretleri_gez(büyük_bas)
     gözeleri_gez(büyük_bas)
     sütuna_yaz("*Öbür yüzün sol üst köşesi, 7,6 kat büyük: okuduğunla karşılaştır.*", 13060)
-    şair = dosya("şair")
-    eğer değil şair: dön
-    sütuna_yaz("*Bu yaprak bir şair: Meddah'ın beyni. Bilgisayar açılınca ona göster.*", 14080)
+    akıl = dosya("akıl")
+    eğer değil akıl: dön
+    sütuna_yaz("*Bu yaprak Meddah'ın aklı. Bilgisayar açılınca ona göster, seninle konuşsun.*", 14080)
     yaprak_kur(9, 21, ONARIM)
-    dosyayı_paketle(şair)
-    resmini_çiz(şair)
+    dosyayı_paketle(akıl)
+    resmini_çiz(akıl)
     yaprağı_bas(1, 0, 1, SÜTUN_KENARI + SÜTUN_ENİ * 2 + (312 * 19 - Yaprak_eni * GÖZE) / 2,
         SÜTUN_BAŞI + SÜTUN_BOYU - Yaprak_boyu * GÖZE)
 
@@ -212,11 +212,23 @@ iş kâğıdı_çıkar()
 # Dosyanın ek yaprağa konacak hâli: 24 baytlık ad, asıl boy (sıkışmamışsa eksi), kendisi, bir
 # yaprağı dolduracak kadar 0.
 iş dosyayı_paketle(d)
-    Paket = yer(d[D_BOY] + 28 + 0x8000)
+    n = d[D_BOY]
+    m = yer(n + 4)
+    kopyala(m, d[D_METİN], n)
+    Paket = yer(n * 2 + 0x8400)
     metin_kopyala(Paket, d[D_AD])
-    Paket[6] = -d[D_BOY]
-    kopyala(Paket + 28, d[D_METİN], d[D_BOY])
-    Paket_boyu = d[D_BOY] + 28
+    boy = sıkıştır(Paket + 28, m, m, m + n, 0, 0)
+    Paket[6] = n
+    eğer değil boy veya boy >= n: boy = n; Paket[6] = -n; kopyala(Paket + 28, m, n)
+    doldur(Paket + 28 + boy, 0, 0x8000)
+    Paket_boyu = boy + 28
+
+# Okunmuş paketteki dosyayı dolaba koyar.
+iş paketi_kaldır(ad, t)
+    n = mutlak(t[6])
+    m = yer(n)
+    eğer t[6] < 0: kopyala(m, t + 28, n) yoksa eğer değil yazıyı_aç(m, n, t + 28): dön 0
+    dön dosya_yaz(ad, m, n)
 
 iş göze_göster(x, y): kutu(7 + x * 2, 38 + y * 2, 2, 2)
 iş işaret_göster(x, y, çap)
@@ -273,7 +285,7 @@ iş yaprağı_oku()
     t = yer(0x40000)
     eğer aygıt(6, t, 0x40000) < 28: dön
     kopyala(TAMPONLAR, t, 24)
-    eğer sor("Dolaba hangi adla konsun?", TAMPONLAR, 23): dosya_yaz(TAMPONLAR, t + 28, mutlak(t[6]))
+    eğer sor("Dolaba hangi adla konsun?", TAMPONLAR, 23): paketi_kaldır(TAMPONLAR, t)
 
 iş altına_yaz(m)
     yazı(Defter, 0)
@@ -328,7 +340,7 @@ iş matbaa()
         hat("Kendini basan bilgisayar", 24, 66, 15)
         y = paragraf("Bu bilgisayarın bütün kaynağı kendi içindedir. Matbaa onu baştan derler, sıkıştırır, dört yaprağa böler, damla damla basar. Dolapta bir şey değiştirdiysen çıkan kâğıt senin sürümündür.", 24, 92, 312)
         ü = y + 44
-        eğer değil dosya("şair"): ü = paragraf("*Meddah'ın beyni dolapta yok, arka yüzdeki yeri boş kalacak.*", 24, ü, 312)
+        eğer değil dosya("akıl"): ü = paragraf("*Meddah'ın aklı dolapta yok, arka yüzdeki yeri boş kalacak.*", 24, ü, 312)
         ü = paragraf("Yazdığın bir şey de kendi yaprağına sığar: kâğıda bas, sakla, birine ver; ya da ekranda göster, başka bir telefon karşıdan okusun.", 24, ü + 8, 312)
         f = 0; d = 0
         döngü değil f
