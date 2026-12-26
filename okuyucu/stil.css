@@ -163,7 +163,7 @@ input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height
 .geniş .araçlar.sık { gap: 8px; padding-inline: 8px; }
 .araçlar .bağ { background-image: none; }
 @media (hover: hover) { .araçlar .bağ:hover { background-image: linear-gradient(currentColor, currentColor); } }
-.araçlar [data-araç="ses"][aria-pressed="false"], .araçlar [data-araç="eğim"][aria-pressed="false"] { background-image: linear-gradient(currentColor, currentColor); background-position: left center; }
+.araçlar [data-araç="eğim"][aria-pressed="false"] { background-image: linear-gradient(currentColor, currentColor); background-position: left center; }
 /* Geniş ekranda araçlar, sayfanın kenarına düşülmüş notlar gibidir. */
 .geniş.yanda .araçlar { right: auto; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 0; padding: 0 0 0 28px; }
 .araçlar .öner { font-style: normal; font-weight: 700; }

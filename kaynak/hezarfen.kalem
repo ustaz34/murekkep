@@ -130,7 +130,7 @@ iş rüzgâr(t, n)
         Hışırtı += (Gürültü >> 17) - Hışırtı >> 4
         Ses_evresi += 70000000 + c * 200
         ney = Sinüs[Ses_evresi >>> 20] + (Sinüs[Ses_evresi >>> 19 & 4095] >> 2) >> 4
-        q[0] = Hışırtı * g + ney * k >> 8
+        q[0] = Hışırtı * g + ney * k >> 7
 
 # Parmak değdiği yerden ne kadar uzaklaşırsa kanat o kadar yatar. Aygıt, atlarkenki duruşuna göre
 # eğilir; parmak değince eğim bırakılır.
@@ -238,6 +238,8 @@ iş hezarfen()
         eğer değil kare(): dön
         eğer t < 4000: hat_yaz("Hezarfen", EN - Hat_eni >> 1, 112, 40, t, t + Geçen)
         t += Geçen
+        yazı(Defter, EĞİK)
+        eğer t > 1500: ortala("başlamak için dokun", 484)
     sayfa("")
     kopyala(ARKA, EKRAN, 22 * ENİNE)            # başlıkta yalnız dönüş yolu kalsın
     kuleye_çık()

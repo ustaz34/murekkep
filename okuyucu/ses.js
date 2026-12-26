@@ -20,12 +20,17 @@ export class Ses {
     }
     const Bağlam = window.AudioContext ?? window.webkitAudioContext;
     if (!Bağlam) return;
+    // iPhone'un sessiz anahtarı oyun sesini kısar; "playback" müzik gibi çaldırır.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* eski Safari */ }
     const b = this.bağlam = new Bağlam({ latencyHint: 'interactive' });
     this.çıkış = b.createGain();
     this.çıkış.gain.value = this.açık ? 1 : 0;
     this.çıkış.connect(b.destination);
     b.resume().catch(() => {});
     document.addEventListener('visibilitychange', () => (document.hidden ? b.suspend() : b.resume()).catch(() => {}));
+    // Telefon araya girip sesi durdurduysa (arama, kilit, başka uygulama) ilk dokunuş geri açar.
+    // Parmakta izin, değince değil kalkınca doğar.
+    for (const o of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(o, () => this.başlat(), { capture: true, passive: true });
     this.#kur(b);
   }
 

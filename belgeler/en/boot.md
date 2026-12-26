@@ -6,7 +6,7 @@ the real specification for those who want it. ([Türkçesi](../uyanis.md))
 
 ## 1. A dot
 
-There are 504,146 dots on the paper. All of them sit in the 0.22 mm cells of an invisible grid. A cell
+There are 504,538 dots on the paper. All of them sit in the 0.22 mm cells of an invisible grid. A cell
 either has a dot or it does not: 1 if it does, 0 if it does not. Eight cells in a row make a byte.
 
 The size of a dot says nothing. That is where the engraving comes from: large dots are printed in the
@@ -34,9 +34,9 @@ be torn off and thrown away.
 
 ## 3. A single number
 
-Put side by side, the bytes of three leaves make a sequence of 69,328 bytes. The first 496 of
+Put side by side, the bytes of three leaves make a sequence of 69,340 bytes. The first 496 of
 them are a small program: the seed. The rest is a single number, a fraction between 0 and 1 with
-550,656 binary digits.
+550,752 binary digits.
 
 The whole source code of the computer is in that number. To see how, let us play a game. You have a
 strip of paper. The next letter is either an “a” or it is not; you cut the strip somewhere, giving the
@@ -59,8 +59,8 @@ start out knowing nothing: they learn both Turkish and Kalem from the letters th
 <img src="../resim/bedel.png" alt="A few lines of the source code; under each letter is a bar as long as the room the letter takes on paper.">
 
 The bars under the letters show how many dots each letter takes on the paper. The beginning of a word is
-expensive and the rest is cheap. On average a letter takes 1.8 dots. This is how the 289,442
-letters of the source, comments included, come down to 64,251 bytes.
+expensive and the rest is cheap. On average a letter takes 1.8 dots. This is how the 289,526
+letters of the source, comments included, come down to 64,261 bytes.
 *Source: [`kaynak/model.kalem`](../../kaynak/model.kalem), in Turkish.*
 
 ## 5. The seed
@@ -81,7 +81,7 @@ already compiled: the seed, the model and the compiler. The source of all three 
 ## 6. The compiler
 
 The compiler reads all the source from beginning to end and turns it into machine code: fonts, drawing,
-sound, pages, apps. 6,495 lines, in less than a second. Then it runs the last line, and a drop of ink
+sound, pages, apps. 6,497 lines, in less than a second. Then it runs the last line, and a drop of ink
 falls on the cover.
 
 The source of the compiler itself is among those lines. So the running system has compiled its own

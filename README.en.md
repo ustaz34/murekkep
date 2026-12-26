@@ -56,16 +56,16 @@ is there or it is not.
 
 There is almost no compiled code on the paper. There is a 496-byte seed, a small model that
 the seed unpacks, a compiler that can compile itself, and everything else is **source code**, comments
-included. The computer recompiles all 6,495 lines every time it boots.
+included. The computer recompiles all 6,497 lines every time it boots.
 
 | | bytes |
 |---|---:|
-| Source of the whole system, with comments | 289,442 |
-| the same after a compressor written for this job | 64,251 |
+| Source of the whole system, with comments | 289,526 |
+| the same after a compressor written for this job | 64,261 |
 | the compiler's machine code and word list, compressed | 3,412 |
 | the model that unpacks the source, compressed | 1,171 |
 | the seed that starts it all, as it is | 496 |
-| **total on the paper** | **69,328** |
+| **total on the paper** | **69,340** |
 | what the paper can hold | 70,446 |
 
 This is what happens when you take the photo:

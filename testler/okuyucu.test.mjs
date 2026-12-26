@@ -251,6 +251,20 @@ test('ses hoparlöre doğru perdede ulaşır', yalnız('chromium'), () => sayfad
   assert.match(await günlük(s), /ses \d+/);
 }));
 
+test('ses düğmesi kapalıyken ne yapacağını söyler; kapalılık sonraki açılışa kalmaz', seçenek, () => sayfada(async (s) => {
+  await dene(s);
+  const düğme = s.locator('[data-araç="ses"]'), açık = () => s.evaluate(() => window.mürekkep.ses.açık);
+  assert.equal(await açık(), true);
+  await düğme.click();
+  assert.equal(await düğme.textContent(), 'Sesi aç');
+  assert.equal(await açık(), false);
+  await s.reload();
+  await s.waitForFunction(() => window.mürekkep);
+  await dene(s);
+  assert.equal(await düğme.textContent(), 'Ses');
+  assert.equal(await açık(), true);
+}));
+
 test('dolap, sayfa kapanınca da durur', seçenek, () => sayfada(async (s) => {
   await dene(s);
   assert.match(await günlük(s), /getir 0\n/);
@@ -371,7 +385,8 @@ test('sistem uyanırken ne kadarının açıldığı görünür; vazgeçilir, ye
     await s.evaluate(() => { window.paylar = []; setInterval(() => window.paylar.push(window.mürekkep.makine.bilgisayar.açılan), 20); });
     await s.click('[data-iş="dene"]');
     await uyanınca();
-    const paylar = (await s.evaluate(() => window.paylar)).filter((p, i, l) => i > l.indexOf(0));
+    // Baştaki değerler önceki açılıştan kalmış olabilir; yenisi ilk düşüşte başlar.
+    const paylar = (await s.evaluate(() => window.paylar)).filter((p, i, l) => i >= l.findIndex((q, j) => j && q < l[j - 1]));
     assert.ok(paylar.every((p, i) => !i || p >= paylar[i - 1]) && paylar.at(-1) > 0.95 && new Set(paylar).size > 5, paylar.join(' '));
     await s.click('[data-araç="diğer"]');
     await s.click('#diğer [data-iş="yeniden"]');

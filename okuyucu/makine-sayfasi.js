@@ -11,6 +11,7 @@ import { Tuşlar } from './tuslar.js';
 import { Klavye } from './klavye.js';
 import { Eğim } from './egim.js';
 import { tercih } from './saklama.js';
+import { sözcük } from './diller.js';
 
 const ARAÇ_BOYU = 44, ARAÇ_ENİ = 104;    // araçların altta tuttuğu boy, yanda tuttuğu en (CSS pikseli)
 const TAŞMA = 1.02;                       // ekranın bu kadarı kenardan taşabilir: kenarları zaten boştur
@@ -185,8 +186,14 @@ export class MakineSayfası {
 
     araç('dur', true, () => this.kes());
     araç('klavye', this.dokunmatik, () => this.klavyeyi(!this.klavyeAçık));
-    const s = araç('ses', true, (d) => { ses.aç(!ses.açık); açKapa(d, ses.açık); tercih.koy('ses', ses.açık ? '1' : '0'); });
-    ses.aç(tercih.al('ses') !== '0');
+    // Kapalıyken düğmede ne yapacağı yazar. Seçim saklanmaz: bilgisayar hep sesli açılır.
+    const s = araç('ses', true, (d) => {
+      ses.aç(!ses.açık);
+      d.dataset.söz = ses.açık ? 'makine.ses' : 'makine.sesiAç';
+      d.textContent = sözcük(d.dataset.söz);
+      açKapa(d, ses.açık);
+      this.yerleştir();
+    });
     açKapa(s, ses.açık);
     // iOS'ta eğim ancak istenince açılır; öteki aygıtlarda baştan açıktır.
     const e = araç('eğim', Eğim.bulunabilir(), async (d) => {

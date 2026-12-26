@@ -52,16 +52,16 @@ var; sayfadan sayfaya yaprak çevirerek geçilir. Renk yok; mürekkep ya var ya 
 
 Kâğıtta derlenmiş program neredeyse yoktur. 496 baytlık bir tohum, onun açtığı küçük bir model,
 kendini derleyen bir derleyici ve gerisi, açıklamalarına kadar, **kaynak kod**. Bilgisayar her açılışta
-6.495 satırın hepsini baştan derler.
+6.497 satırın hepsini baştan derler.
 
 | | bayt |
 |---|---:|
-| Sistemin bütün kaynağı, açıklamalarıyla | 289.442 |
-| aynısı, bu iş için yazılmış sıkıştırıcıdan geçince | 64.251 |
+| Sistemin bütün kaynağı, açıklamalarıyla | 289.526 |
+| aynısı, bu iş için yazılmış sıkıştırıcıdan geçince | 64.261 |
 | derleyicinin makine kodu ile sözcükleri, sıkışmış | 3.412 |
 | kaynağı açan model, sıkışmış | 1.171 |
 | hepsini başlatan tohum, olduğu gibi | 496 |
-| **kâğıttaki toplam** | **69.328** |
+| **kâğıttaki toplam** | **69.340** |
 | kâğıdın alabildiği | 70.446 |
 
 Uyanış şöyle olur:
