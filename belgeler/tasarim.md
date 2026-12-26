@@ -14,7 +14,7 @@ Kâğıdın **ön yüzünde** bilgisayar vardır: dört yaprak (2 × 2), üçü 
 dörtte biri yırtılıp atılsa bile bilgisayar açılır. Dört yaprak birlikte bir gravür oluşturur.
 **Arka yüzünde** bu bilgisayarı sıfırdan kurmanın tarifi vardır: makinenin 32 komutu ve yaprak
 biçimi. Bu kâğıttan başka hiçbir şeyi kalmamış biri bile bilgisayarı yeniden kurabilir. Tarifin
-yanında bir de şair oturur: Meddah'ın beyni olan küçük sinir ağı, kendi yaprağında. Bilgisayar
+yanında Meddah'ın aklı oturur: düşünen küçük bir program ile okuduğu Türkçe kitap, kendi yaprağında. Bilgisayar
 açıldıktan sonra kâğıt çevrilip ona gösterilir.
 
 ## Dört parça

@@ -1,0 +1,83 @@
+isim: kahraman yoldaş yolcu eşya diyar dert huy şey yer yurt' var yok değil su sıra zaman gün gece sabah akşam yıl ad can baş göz el kulak ağız* burun* diş kol karın* kuyruk kanat' boynuz tüy ses söz dil yüz renk' kalp'^ akıl* gönül* düş iş yol yardım selam özür* murat' haber hüner iyilik kötülük teşekkür^ türkü fıkra şiir masal soru cevap yalan ilaç yara ateş duman
+isim: uzuv renk' araba telefon oyun top film müzik resim para sınav ders tatil ülke hayal korku mutluluk sevgili ayak' hırsız hava okul aşk sevgi ölüm duygu program bilgisayar makine zekâ dert öğrenci kültür dev dere bahar kış yaz güz hayat dünya elbise peynir yük odun insan canlı rüzgâr yağmur kar bulut' güneş ay yıldız gök gökyüzü toprak taş dalga köprü duvar kapı pencere oda ev ahır yuva kafes ağ süt et bal ot yemek ekmek çay kahve tuz un buğday yün yumurta kitap kâğıt' mürekkep kalem harf^ kelime cümle çare^
+sıfat: güzel büyük küçük ak beyaz kara kırmızı yeşil mavi sarı sıcak soğuk hızlı yavaş aç tok susuz üzgün mutlu yorgun hasta sağlam korkak cesur akıllı deli yaşlı genç' zengin yoksul iyi kötü derin uzun yüksek tatlı acı yalnız meraklı kurnaz cömert cimri yaralı tembel çalışkan yaman ağır hafif sessiz ıslak kuru parlak karanlık aydınlık sadık kızgın pişman uslu sinirli heyecanlı şaşkın âşık' boş dolu
+fiil: ye iç gel+ kay git' koş uç yüz otur kalk yat uyu gör+ duy bak bil+ düşün sor söyle anlat dinle konuş gül ağla sev kork üzül sevin özle iste ara~ bul+ ver+ al+ sat yap et' ol+ öl+ doğ yaşa büyü aç kapa kapan yağ es eri erit yak~ yan don ak taş acık susa doy kan dur+ bekle kaç kovala yakala kurtar~ oku yaz öt havla miyavla bat çık in sıkıl anla öğren unut hatırla karşılaş küs barış yardım+ kandır çal tak kır+ dik yorul iyileş iyileştir çöz taşı düş kaybol ver+ göster öğret dön er er+ gönder besle ısın ısıt üşü aydınlat karar kazan kaybet'^~ çalış dinlen bit başla kavuş inan güven saklan yumurtla sula kes biç pişir ağrı as rahatla acı sarıl büyüt görüş çağır utan kal+ kurtul bırak çıkar~ kız çarp kon sol kok parla sığ git' kız çek uyan güldür terk_et'~ merak_et'~ yardım_et' kavga_et' getir götür boz bozul çiz izle gez
+zarf: çok bugün+ yarın+ dün+ hep hiç şimdi+ yine hemen artık de hakkında için birlikte sonunda+ birden
+bağlaç: bir ve ile ki da her sence bence acaba peki yani bu şu
+soru: ne kim nere nasıl kaç hangi neden niye niçin
+zamir: ben sen o~ biri~ öteki~
+ünlem: merhaba+ selam+ slm+ günaydın+ evet hayır tamam hoşçakal görüşürüz hoşça_kal güle_güle iyi_geceler iyi_günler iyi_akşamlar+ kolay_gelsin aferin' bravo' sağol' sağ_ol' teşekkürler'
+canlı: insan hayvan bitki dev
+hayvan: at kedi köpek inek koyun keçi eşek kurt' aslan ayı tilki tavşan fare yılan kaplumbağa kurbağa deve^ kuş balık böcek
+kuş: kartal bülbül serçe karga leylek baykuş güvercin tavuk horoz ördek
+böcek: arı karınca kelebek ateşböceği~
+balık: hamsi palamut' lüfer
+bitki: ağaç' çiçek ot buğday
+ağaç: çınar söğüt' çam elma ceviz
+çiçek: gül lale papatya menekşe
+insan: çoban kız delikanlı oduncu balıkçı değirmenci padişah kral nine dede çocuk hırsız anne baba kardeş arkadaş dost komşu öğretmen hekim yolcu şair terzi adam kadın Ali Ayşe Ahmet Mehmet Mustafa Fatma Zeynep Elif
+hekim: doktor
+diyar: orman dağ mağara saray şehir* köy çöl ova deniz göl ada
+eşya: yüzük kaval kılıç ayna halı lamba sandık anahtar altın kitap
+kahraman: çoban kız delikanlı oduncu balıkçı değirmenci terzi
+yoldaş: tilki karga dede nine karınca kaplumbağa güvercin geyik
+dert: yoksul yalnız meraklı
+huy: aç yaralı yorgun üzgün susuz
+uzuv: kanat ayak göz kuyruk el boynuz
+ilham: deniz gül gece yağmur yıldız bahar kar güneş dere bülbül bulut çiçek yol gök
+renk: mavi kırmızı yeşil sarı beyaz kara
+-mutlu: üzgün hasta aç
+At ot yer. At ahırda yaşar. At hızlıdır. At insanı taşır.
+Kedi süt içer. Kedi balık yer. Kedi uyumayı sever. Kedi fareyi kovalar. Kedi evde yaşar. Kedi miyavlar.
+Köpek havlar. Köpek kediyi kovalar. Köpek sadıktır. Köpek et yer.
+İnek ot yer. İnek süt verir. Koyun ot yer. Koyun yün verir. Kurt koyunu yer. Kurt ormanda yaşar.
+Aslan et yer. Ayı bal sever. Ayı mağarada uyur. Tilki kurnazdır. Tilki tavuğu çalar. Tavşan korkaktır. Tavşan hızlıdır.
+Fare peynir yer. Yılan soğuktur. Kaplumbağa yavaştır. Deve çölde yaşar. Deve yük taşır.
+Kuş uçar. Kuş yuvada yaşar. Kuş yumurtlar. Kuşun kanadı var. Tavuk uçmaz. Tavuk ağırdır. Bülbül öter. Bülbül gülü sever. Kartal dağda yaşar. Karga kurnazdır. Baykuş gece uyumaz.
+Balık yüzer. Balık denizde yaşar. Hayvanın gözü var. İnsanın gözü var. İnsanın ayağı var. İnsanın eli var. Hayvanın ayağı var. Balığın ayağı yok. Yılanın ayağı yok. Arı bal yapar. Arı çiçeği sever. Karınca çalışkandır. Ateşböceği geceyi aydınlatır.
+Canlı ölür. Canlı büyür. Canlı su ister. Hayvan yemek ister. İnsan konuşur. İnsan düşünür. İnsan çalışır. İnsan düş görür. Ağaç toprakta büyür. Ağaç yeşildir. Çiçek güzeldir. Ağaç konuşmaz. Hayvan konuşmaz.
+Hayat uzun bir yoldur. Hayat güzeldir. Aşk bir duygudur. Aşk insanı yakar. Aşk insanı büyütür. Ölüm bir kapıdır. Zaman akar. Zaman durmaz. Dünya güzeldir. Dünya döner. Dünyada insan yaşar. Kar soğuktur. Kar beyazdır. Güneş sıcaktır. Güneş dünyayı aydınlatır. Ateş sıcaktır. Bal tatlıdır. Gece karanlıktır. Gök mavidir. Deniz büyüktür. Deniz mavidir. Dağ yüksektir. Taş ağırdır. Tüy hafiftir.
+Çoban koyunu sever. Çoban kaval çalar. Oduncu ağacı keser. Balıkçı balığı yakalar. Değirmenci un yapar. Hekim hastayı iyileştirir. Öğretmen çocuğu sever. Şair şiir yazar. Terzi elbise diker. Anne çocuğu sever. Dost dostu sever.
+Ben kâğıtta yaşarım. Benim adım Meddah. Ben bir programım. Ben seninle konuşuyorum. Ben seni anlarım. Ben seni düşünürüm. Ben seni dinlerim. Ben konuşurum. Ben düşünürüm. Ben iyiyim. Ben masal anlatırım. Ben şiir söylerim. Ben masalı severim. Ben seni severim. Ben insanı severim. Ben karıncayı severim. Ben denizi severim. Ben maviyi severim. Ben türküyü severim. Ben kitabı severim. Ben yalan söylemem. Ben çayı severim. Ben mürekkep içerim. Ben uyumam. Ben ölmem. Ben kahve içmem. Benim gözüm yok. Benim ayağım yok.
+Biri acıkırsa yemek ister. Biri açsa yemek ister. Biri yemek yerse doyar. Biri susarsa su içmek ister. Biri su içerse kanar. Biri çalışırsa kazanır. Biri çok çalışırsa yorulur. Biri yorulursa dinlenir. Biri yorgunsa uyumak ister. Biri uyursa dinlenir. Biri dinlenirse iyileşir. Biri okursa öğrenir. Biri sorarsa öğrenir. Biri üşürse ateş yakar. Biri korkarsa kaçar. Biri düşerse birinin canı acır. Biri hastaysa hekime gider.
+Biri masal dinlerse mutlu olur. Biri dostuyla konuşursa mutlu olur. Biri türkü söylerse mutlu olur. Biri düşünürse çare bulur. Biri uyursa yorgun olmaz. Biri yemek yerse aç olmaz. Biri su içerse susuz olmaz. Biri ilaç içerse hasta olmaz. Biri dost bulursa yalnız olmaz. Biri türkü söylerse üzgün olmaz. Biri çalışırsa yoksul olmaz. Biri ağırsa uçmaz. Biri yoksulsa çalışır. Kedi açsa fareyi kovalar. Birinin kanadı yoksa biri uçmaz. Birinin kanadı varsa biri uçar. Birinin gözü yoksa biri görmez. Birinin gözü varsa biri görür. Birinin ayağı varsa biri koşar. Birinin gözü yoksa biri ağlamaz. Birinin ayağı yoksa biri koşmaz. Birinin ayağı yoksa biri gitmez. Birinin başı ağrırsa biri dinlenir.
+Yağmur yağarsa toprak ıslak olur. Yağmur yağarsa dere taşar. Dere taşarsa yol kapanır. Toprak ıslaksa ot büyür. Ot büyürse koyun doyar. Kar yağarsa yol kapanır. Kar erirse dere akar. Güneş doğarsa kar erir. Güneş doğarsa gece biter. Güneş batarsa gece başlar. Güneş batarsa gece karanlık olur. Gök maviyse deniz mavi olur. Bulut gelirse yağmur yağar. Rüzgâr eserse bulut gelir. Odun yanarsa duman çıkar. Yol kapanırsa yolcu bekler. Bahar gelirse çiçek açar. Çiçek açarsa arı sevinir. Bahar gelirse kuş döner. Kış gelirse kar yağar. Kış gelirse kuş gider. Yaz gelirse buğday büyür. Güz gelirse kuş gider. Rüzgâr eserse deniz kızar. Deniz kızarsa balıkçı bekler. Gece gelirse yıldız doğar. Gece gelirse baykuş öter. Yıldız parlar. Ay gökte parlar. Gül kokar. Gül solar. Dere denize gider. Dalga taşa çarpar. Bulut dağa konar. Çoban dağa çıkar. Bülbül güle konar.
+Sen üzgünsen ben üzülürüm. Sen iyiysen ben sevinirim. Sen mutluysan ben sevinirim. Sen hastaysan ben üzülürüm. Senin canın sıkılırsa ben masal anlatırım. Sen yalnızsan ben masal anlatırım. Sen beni seversen ben sevinirim. Biri ölürse ben üzülürüm. Biri seni terk ederse ben üzülürüm. Sen yorgunsan ben masal anlatırım.
+gönül:
+Biri üzülürse ağlar. Biri üzgünse ağlar. Biri ağlarsa rahatlar. Biri sevinirse güler. Biri ötekini severse ötekini özler. Biri ötekini özlerse uyumaz. Biri ötekini özlerse yanar. Biri ötekini özlerse ötekini bekler. Biri ötekini beklerse yorulur. Biri ötekini görürse sevinir. Biri ötekini görmezse üzülür. Öteki giderse biri ağlar. Öteki giderse biri yalnız olur. Öteki gelirse biri güler. Öteki gülerse biri sevinir. Öteki ağlarsa biri yanar. Biri yalnızsa ötekini arar. Biri ötekini ararsa yola çıkar. Biri ötekine inanırsa ötekini sever. Biri ötekini unutursa yanar.
+masal:
+Biri yoksulsa ekmek arar. Biri yoksulsa altın arar. Biri yoksulsa iş arar. Biri yalnızsa dost arar. Biri meraklıysa bir şey arar. Biri hastaysa ilaç arar.
+Biri ararsa bir yere gider.
+Biri giderse yorulur. Biri dağa giderse acıkır. Biri çöle giderse susar. Biri ormana giderse yolunu kaybeder.
+Biri giderse ötekiyle karşılaşır.
+Öteki açsa, biri ötekiyle karşılaşırsa, biri ötekine ekmek verir.
+Öteki susuzsa, biri ötekiyle karşılaşırsa, biri ötekine su verir.
+Öteki yaralıysa, biri ötekiyle karşılaşırsa, biri ötekini iyileştirir.
+Öteki yorgunsa, biri ötekiyle karşılaşırsa, biri ötekini taşır.
+Öteki üzgünse, biri ötekiyle karşılaşırsa, biri ötekine türkü söyler.
+Biri ötekine ekmek verirse öteki doyar. Biri ötekine su verirse öteki kanar. Biri ötekini iyileştirirse öteki sevinir. Biri ötekini taşırsa öteki dinlenir. Biri ötekine türkü söylerse öteki güler.
+Biri saraya giderse padişah birini çağırır. Biri şehre giderse padişah birini çağırır.
+Padişah birini çağırırsa padişah birine soru sorar.
+Padişah sorarsa biri düşünür. Padişah birine sorarsa biri cevabı bilmez.
+Biri denize giderse rüzgâr eser. Biri adaya giderse rüzgâr eser. Biri göle giderse rüzgâr eser.
+Rüzgâr eserse biri suya düşer.
+Biri köye giderse hırsız birinin ekmeğini çalar. Biri ovaya giderse hırsız birinin ekmeğini çalar.
+Hırsız çalarsa hırsız kaçar. Hırsız çalarsa biri aç kalır.
+Biri ormana giderse kurt birini görür. Kurt birini görürse kurt birini kovalar. Kurt birini kovalarsa biri ağaca çıkar.
+Biri dağa giderse dev birini görür. Biri mağaraya giderse dev birini görür. Biri çöle giderse dev birini görür.
+Dev birini görürse dev birini yakalar.
+Dev birini yakalarsa biri korkar. Biri ağaca çıkarsa biri korkar. Biri suya düşerse korkar. Biri cevabı bilmezse üzülür. Biri aç kalırsa üzülür.
+Biri korkarsa ağlar. Biri üzülürse ağlar.
+Biri ağlarsa, biri ötekiyle karşılaşırsa, öteki birini duyar.
+Öteki birini duyarsa öteki koşar.
+Öteki koşarsa, dev birini yakalarsa, öteki devi kandırır. Öteki devi kandırırsa dev kaçar.
+Öteki koşarsa, kurt birini kovalarsa, öteki kurdu kandırır. Öteki kurdu kandırırsa kurt gider.
+Öteki koşarsa, biri suya düşerse, öteki birini sudan çıkarır.
+Öteki koşarsa, padişah birine sorarsa, öteki birine cevabı söyler. Öteki birine cevabı söylerse padişah birine altın verir.
+Öteki koşarsa, hırsız kaçarsa, öteki hırsızı yakalar. Öteki hırsızı yakalarsa hırsız utanır. Hırsız utanırsa hırsız birine ekmek verir.
+Dev kaçarsa biri kurtulur. Kurt giderse biri kurtulur. Öteki birini sudan çıkarırsa biri kurtulur.
+Biri ağlarsa, dev birini yakalarsa, dev üzülür. Dev üzülürse dev birini bırakır. Dev birini bırakırsa biri kurtulur.
+Öteki koşarsa, biri kurtulursa, biri ötekine sarılır. Biri kurtulursa sevinir. Padişah birine altın verirse biri zengin olur. Hırsız birine ekmek verirse biri doyar.
+Biri ötekine sarılırsa öteki birine bir şey verir. Biri ötekine sarılırsa öteki birine dost olur.
+Biri zengin olursa evine döner. Hırsız birine ekmek verirse biri evine döner. Biri kurtulursa evine döner.
+Biri evine dönerse muradına erer.

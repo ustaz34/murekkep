@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { Makine, EKRAN, DURDU, BÜTÇE, TARA } from '../js/makine.js';
 import { Derleyici } from '../js/derleyici.js';
 import { bayta, metne, harfKodu } from '../js/harfler.js';
+import { sıkıştır } from '../js/sikistir.js';
 
 export const KÖK = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -104,6 +105,28 @@ export function makineKur({ metin }, aygıtlar) {
   m.sözcük[2] = DOLAP;
   m.pc = TOHUM_YERİ.kod >> 2;
   return m;
+}
+
+// Meddah'ın kâğıdın arkasındaki aklı: programı, ardından açıklama satırları olarak kitabı.
+export function meddahınAklı() {
+  const satırlar = [];
+  for (const s of kaynağıOku(join(KÖK, 'veri/meddah/kitap.txt')).trimEnd().split('\n')) {
+    const baş = /^[^.:]+:/.exec(s)?.[0] ?? '';           // uzun liste, başlığı yinelenerek bölünür
+    let satır = '#';
+    for (const söz of s.split(' ')) {
+      if (satır.length + söz.length > 98) { satırlar.push(satır); satır = baş && söz !== baş ? `# ${baş}` : '#'; }
+      satır += ` ${söz}`;
+    }
+    satırlar.push(satır);
+  }
+  return bayta(`${kaynağıOku(join(KÖK, 'veri/meddah/akil.kalem'))}\n# Kitap\n${satırlar.join('\n')}\n`);
+}
+
+// Dosyanın ek yaprağa konacak hâli, matbaanın paketlediği gibi: ad, asıl boy, sıkışmış veri
+export function yaprağınaKoy(ad, veri) {
+  const s = sıkıştır([{ bayt: veri }]), sığdı = s.length < veri.length, p = Buffer.alloc(28);
+  p.set(bayta(ad)); p.writeInt32LE(sığdı ? veri.length : -veri.length, 24);
+  return Buffer.concat([p, sığdı ? s : veri]);
 }
 
 // ---------------------------------------------------------------------- PNG

@@ -1,219 +1,21 @@
-# Meddah: kâğıdın arkasındaki şair.
+# Meddah: kâğıdın arkasındaki hikâyeci.
 #
-# Beyni 62 hücreli bir sinir ağıdır; halk şiirlerinden hangi harfin soluna hangisinin yakıştığını
-# öğrendi. Sondan başa yazar: önce kafiye, sonra ona varan söz. Her dizeye sekiz müsvedde yapar,
-# en iyisini temize çeker.
+# Burada yalnız yüzü, sesi ve kalemi vardır. Aklı kâğıdın arkasında, düz yazı olarak durur: bir
+# program ile Türkçe bir kitap. Uyanınca program derlenir, kitabı baştan sona okur; bildiği her
+# şeyi oradan öğrenir. Dolapta da okunur, değiştirilir: dosyanın adı "akıl"dır.
 
-sabit HÜCRE = 62, LOG2E = 1.44269, OLMADI = -999.0
-sabit HARFLER = "\n\n abcçdefgğhıijklmnoöprsştuüvyz"     # önce kıta sonu, dize sonu
-sabit İKİLİLER = "rt st şk rk nç lk ft nt rd nk lt rp nd vk lp şt rs rz ht ks rç rş"
-sabit DÜĞMELER = ["Mani", "Koşma", "Semai", "İlahi", "Ayak ver", "Bir daha", "Sakla", "Cönk"]
-
-# Bir dize: hücrelerin son hâli, sonra 64 baytın sonuna dayalı metni
-sabit DİZE = 312
-Dizeler = yer(13 * DİZE)
-Müsvedde = Dizeler + 12 * DİZE
-Puanlar = yer(128); Pay = yer(128)       # ağın her harfe verdiği puan, onun payı
-Ayak = yer(32)               # okurun verdiği kafiye, önünde bir boşlukla
-Ayak{0} = ' '
-
-# ---------------------------------------------------------------- beyin
-
-# Yaprakta dört bitlik bağlar, sonra ölçekler, eğilimler ve çizelgeler durur.
-iş beyni_kur()
-    Beyin = dosya("şair")[D_METİN]
-    Bağlar = yer(23374 * 4)
-    döngü i = 0 .. 23374: Bağlar[i] = (Beyin{25 + i / 2} >> i % 2 * 4 & 15) - 7
-    Çizelge = yer(195 * 4)
-    döngü i = 0 .. 195: Çizelge[i] = Beyin{12334 + i * 2} | Beyin{12335 + i * 2} << 8
-    döngü i = 129 .. 162: Çizelge[i] = -Çizelge[i]
-
-iş çizelgeden(k, x, b)
-    t = Çizelge + (k + (x >> b)) * 4
-    dön t[0] + ((t[1] - t[0]) * (x & (1 << b) - 1) >> b)
-
-iş tanh(x)
-    t = çizelgeden(0, küçüğü(mutlak(x), 8.0), 12)
-    eğer x < 0: dön -t
-    dön t
-
-iş kapı(x): dön 1.0 + tanh(x >> 1) >> 1
-
-iş log2(s)
-    n = 0
-    s >>= 3
-    döngü s >> 14: s >>= 1; n += 1.0
-    dön n + çizelgeden(162, s - 8192, 8)
-
-iş ölçek(i)
-    e = Beyin{11712 + i}
-    dön -Çizelge[161 - e % 16 * 2] << 4 >> 15 - e / 16
-
-iş topla(i)
-    w = Bağlar + 39432 + i * 248
-    h = Müsvedde
-    t = 0
-    döngü j = 0 .. HÜCRE: t += w[j] * h[j]
-    dön t *. ölçek(186 + i)
-
-# Ağa bir harf okutur: hücreler yeni hâlini alır, her harf puanını.
-iş harf_okut(harf, kalan, sıra)
-    g = TAMPONLAR
-    döngü i = 0 .. 186
-        a = Bağlar + i * 212
-        a = (a[harf] + a[32 + kalan] + a[45 + sıra] + a[50 + Ağız]) * ölçek(i)
-        g[i] = a + (Beyin{12116 + i} << 24 >> 12)
-        g[186 + i] = topla(i)
-    döngü h = Müsvedde .. Müsvedde + 248 adım 4
-        n = tanh(g[124] + kapı(g[0] + g[186]) *. g[310])
-        h[0] = n + kapı(g[62] + g[248]) *. (h[0] - n)
-        g += 4
-    döngü i = 0 .. 32: Puanlar[i] = topla(186 + i) + (Beyin{12302 + i} << 24 >> 11)
-
-# Puanları paya çevirir, toplamını döndürür; eşikten küçük pay silinir.
-iş payları_bul(ısı, eşik)
-    En_yüksek = OLMADI
-    döngü c = 0 .. 32: En_yüksek = büyüğü(En_yüksek, Puanlar[c])
-    top = 0
-    döngü c = 0 .. 32
-        x = -((Puanlar[c] - En_yüksek) *. ısı)
-        p = -çizelgeden(129, x & 0xffff, 11) >> küçüğü(x >> 16, 31)
-        eğer p < eşik: p = 0
-        Pay[c] = p
-        top += p
-    dön top
-
-# ---------------------------------------------------------------- söz
-
-iş harfin_yeri(h)
-    i = 0
-    döngü HARFLER{i} ve HARFLER{i} != h: i += 1
-    dön i
-
-iş dize(i)
-    m = Dizeler + (i + 1) * DİZE - 1
-    döngü m{-1}: m -= 1
-    dön m
-
-# Kafiye, sözün son ünlüsünden ya da ondan önceki ünsüzden başlar.
-iş kafiyesi(u)
-    u -= 1
-    döngü değil ünlü(u{0}): u -= 1
-    dön u - (u{-1} > ' ' ve değil ünlü(u{-1}))
-
-iş geçiyor(m, söz, n)
-    döngü m{0}
-        i = 0
-        döngü i < n ve m{i} == söz{i}: i += 1
-        eğer i == n ve m{i} <= ' ' ve m{-1} <= ' ': dön 1
-        m += 1
-    dön 0
-
-# Müsveddeyi önceki dizelerle tartar. Sonda yinelenen söz rediftir, kafiye ondan önce gelir.
-iş değerlendir(i, puan)
-    döngü j = 0 .. i
-        a = Müsvedde + DİZE - 1
-        b = a + (j - 12) * DİZE
-        u = a; n = 0; redif = 0
-        döngü a{-1} ve a{-1} == b{-1}
-            a -= 1; b -= 1; n += 1
-            eğer a{0} == ' ': u = a; n = 0; redif += 1
-        aynı_söz = a{-1} <= ' ' ve b{-1} <= ' '
-        eğer Düzeni{j} == Düzeni{i}
-            eğer aynı_söz veya n < 2 veya n < u - kafiyesi(u): dön OLMADI
-            puan += küçüğü(n + redif - 2, 3) * 0.05
-        yoksa eğer aynı_söz veya redif
-            eğer değil (a{-1} | b{-1}): dön OLMADI
-            puan -= 0.2
-    d = dize(12)
-    döngü
-        n = 0
-        döngü d{n} > ' ': n += 1
-        eğer değil d{n}: dön puan
-        eğer n > 2                                         # yinelenen sözler tat kaçırır
-            puan -= geçiyor(d + n + 1, d, n) * 0.05
-            döngü j = 0 .. i: puan -= geçiyor(dize(j), d, n) * 0.1
-        d += n + 1
-
-# i. dizeyi yazar. "ünsüz" yan yana gelen ünsüzleri sayar, ünlüsüz sözde 7 fazlasıyla.
-iş dizeyi_bul(i)
-    sıra = i & 3
-    en_az = (i == 8) * (4 + (Hece > 8))                    # son kıta mahlasla başlar
-    kafiye = ""
-    eğer değil i ve Ayak{1}: kafiye = Ayak
-    j = 0
-    döngü Düzeni{j} != Düzeni{i}: j += 1
-    eğer j < i: kafiye = kafiyesi(Dizeler + (j + 1) * DİZE - 1)
-    en_iyi = OLMADI
-    en_x = 348; en_y = 0
-    döngü a = 0 .. 32
-        y = 24 + (a & 7) * 14
-        eğer y == 24
-            eğer en_iyi > OLMADI: çık
-            kopyala(ARKA, Sahne, 170 * ENİNE)
-        doldur(Müsvedde, 0, DİZE)
-        eğer sıra: kopyala(Müsvedde, Dizeler + (i - 1) * DİZE, 248)
-        d = Müsvedde + DİZE - 1
-        x = 348
-        kalan = Hece; ünsüz = 8; puan = 0; durak = 0; n = 0
-        zor = kafiye; p = zor + uzunluk(zor)
-        c = sıra > 0
-        değer = OLMADI
-        döngü değil İstek
-            harf_okut(c, kalan, sıra)
-            top = payları_bul(LOG2E, 0)
-            en = En_yüksek
-            zorunlu = p > zor
-            eğer zorunlu: p -= 1; c = harfin_yeri(p{0})
-            yoksa
-                döngü j = 0 .. 32
-                    h = HARFLER{j}
-                    z = ünsüz % 7 < 2
-                    eğer j < 3: z = ünsüz < 2 ve (j < 2) == (değil kalan)
-                    yoksa eğer ünlü(h): z = kalan > en_az
-                    yoksa eğer değil kalan: z = değil ünsüz
-                    yoksa eğer ünsüz % 7 == 2: d{-1} = h; z = geçiyor(İKİLİLER, d - 1, 2)
-                    eğer değil z: Puanlar[j] = 2 * OLMADI
-                u = payları_bul(LOG2E * (5 - (c < 3)) / 4, 6553)
-                eğer değil u: çık
-                rastgele(1)
-                u = (Tohum & 0x7fffffff) % u
-                c = 0
-                döngü u >= Pay[c]: u -= Pay[c]; c += 1
-            h = HARFLER{c}
-            n += 1
-            eğer h < ' ': c = sıra < 3
-            puan += (Puanlar[c] - en) *. LOG2E - log2(top)
-            eğer h < ' ': değer = değerlendir(i, puan / n + durak); çık
-            d -= 1
-            d{0} = h
-            ünsüz += 1
-            eğer ünlü(h): ünsüz = 0; kalan -= 1
-            eğer h == ' '
-                ünsüz = 8
-                eğer kalan == 4 veya kalan == 6 ve Hece == 11: durak = 0.1
-                eğer kalan == en_az: zor = "\nmürekkep der ki"; p = zor + kalan * 3 + 1
-            yazı(Defter, zorunlu * KALIN)
-            x -= harf_eni(h)
-            harf_bas(h, x, y)
-            Vakit -= 50
-            döngü Vakit < 0 ve değil İstek                 # ağır başlar, yazdıkça coşar
-                kareyi_çiz()
-                Vakit += küçüğü(Geçen * (i * 8 + a + 1), 300)
-        eğer değer > en_iyi
-            en_iyi = değer
-            kopyala(Dizeler + i * DİZE, Müsvedde, DİZE)
-            yatay(en_x, 348, en_y + 9)
-            en_x = x; en_y = y
-        yoksa: yatay(x, 348, y + 9)
-    dön en_iyi > OLMADI
+sabit HÜCRE = 62, SATIR_ÇOK = 600
+Işıklar = yer(HÜCRE * 4)     # sarığın boğumlarındaki mürekkep
+Işık_no = 0
+Sözler = yer(0x10000)        # konuşulanlar, satır satır
+Söz_satırları = yer(SATIR_ÇOK * 4)
 
 # ---------------------------------------------------------------- yüz
 
 # Kamış kalem Meddah'ın yüzünü de bir harf gibi yazar.
 Harf_yolları[30] = "e [{^t[ncgm_m_kYbX FpOy[s LiRoZj TkUh fU[XVOLOETGX fOaM fMmFm:d) 7v7c?NP:d) MIQ?^1 VIZ>b1 `If?e4 :l2p3d9a"
 
-# Sarığının boğumları beyninin hücreleridir.
+# Sarığının boğumları: konuşurken söylediği her harf birini yakar.
 Boğumlar = yer(HÜCRE * 12)
 p = Boğumlar
 döngü i = 0 .. 6
@@ -221,9 +23,6 @@ döngü i = 0 .. 6
     döngü j = 1 - n .. n adım 2
         p[0] = 17800 + j * 1200; p[1] = j * j * 17 + 20000 - i * 2200
         p += 12
-
-Biçim = 0
-Aşama = 0                    # 1 yazıyor, 2 bitti, 3 cönkte
 
 # Yaprağın Önde'den yukarısı kopmuş, sarığa uçmaktadır.
 iş örtüyü_göster()
@@ -236,36 +35,37 @@ iş örtüyü_göster()
                 b = Boğumlar + k * 12
                 nokta(x + ((b[0] >> 8) - x) * u * u / 4096, y + ((b[1] >> 8) - y) * u / 64)
 
-# Sayfa ARKA'ya çizilir; her karede üstüne göz, sarık, düğmeler gelir.
+# Sayfa ARKA'ya çizilir; her karede üstüne göz, sarık, konuşulanlar gelir.
+iş yüzü_çiz()
+    eğer değil Uyanık veya Zaman % 4000 < 130: ton(0); damlacık(19000, 27400, 800); ton(64)
+    döngü i = 0 .. HÜCRE
+        p = Boğumlar + i * 12
+        p[2] += Işıklar[i] - p[2] >> 3
+        Işıklar[i] = Işıklar[i] * 15 / 16
+        damlacık(p[0], p[1], 180 + p[2] / 68)
+
 iş kareyi_çiz()
     Hedef = EKRAN
     kopyala(EKRAN, ARKA, EKRAN_BOYU)
-    eğer değil Aşama veya Zaman % 4000 < 130: ton(0); damlacık(19000, 27400, 800); ton(64)
-    döngü i = 0 .. HÜCRE
-        p = Boğumlar + i * 12
-        p[2] += mutlak(Müsvedde[i]) - p[2] >> 3
-        damlacık(p[0], p[1], 180 + p[2] / 68)
-    yazı(Defter, 0)
-    döngü i = 0 .. küçüğü(Aşama * 6, 7 + (dosya("şiirler") > 0))
-        m = DÜĞMELER[i]
-        eğer i == 4 ve Ayak{1}: m = Ayak + 1
-        x = 12 + (i & 3) * 85; y = 456 + (i >> 2) * 27
-        eğer düğme(m, x, y, 81): İstek = i + 1
-        eğer i == Biçim veya m == Ayak + 1 veya i == 6 ve Aşama == 3: ters_çevir(x + 3, y + 3, 75, 16)
+    yüzü_çiz()
     eğer Örtü: örtüyü_göster()
-    eğer değil kare(): İstek = -1
+    yazı(Defter, 0)
+    konum(20, 240)
+    m = Okuduğu                                             # kitaptan okuduğu cümle
+    döngü m{0} > ' ' - (X < 300) ve Y < 300: yaz_harf(m{0}); m += 1; eğer X > 300 ve m{0} == ' ': m += 1; satır()
+    eğer değil kare(): Bitti = 1
     Hedef = ARKA
+
+iş ışılda(h): Işık_no += 1; Işıklar[(h * 7 + Işık_no * 5) % HÜCRE] = 24000
 
 iş dur(süre)
     z = Zaman
-    döngü Zaman - z < süre ve değil İstek: kareyi_çiz()
+    döngü Zaman - z < süre ve değil Bitti: kareyi_çiz()
 
 iş sahneyi_kur()
     Hedef = ARKA
     sayfa("Meddah")
     hat("\^", 42, 140, 26)
-    Seçili_düğme = 6
-    kopyala(Sahne, ARKA, EKRAN_BOYU)
 
 # m'yi x'e ortalayarak, kalemi kâğıtta yürüterek yazar.
 iş kalemle(m, x, y, boy)
@@ -273,7 +73,7 @@ iş kalemle(m, x, y, boy)
     hat_yaz(m, 0, 0, boy, 0, 0)                            # enini ölçer
     x -= Hat_eni / 2
     t = 0
-    döngü değil İstek ve değil hat_yaz(m, x, y, boy, t, t + Geçen * 3): t += Geçen * 3; kareyi_çiz()
+    döngü değil Bitti ve değil hat_yaz(m, x, y, boy, t, t + Geçen * 3): t += Geçen * 3; kareyi_çiz()
 
 # Beynin yaprağı sayfanın üstüne serilir, mürekkebi sarığa dolar, Meddah gözünü açar.
 iş uyan(t, n)
@@ -287,127 +87,289 @@ iş uyan(t, n)
     Önde = 0
     döngü Önde < BOY + 90
         Önde += Geçen / 5
-        döngü i = 0 .. HÜCRE: Müsvedde[i] = Önde * 100
+        döngü i = 0 .. HÜCRE: Işıklar[i] = Önde * 60
         kareyi_çiz()
     Örtü = 0
-    Aşama = 1
+    Uyanık = 1
     döngü i = 0 .. 3: nota(5000, 90, 100); dur(400)
     kalemle("Hak dostum, hak!", EN / 2, 300, 24)
     dur(1000)
 
-# ---------------------------------------------------------------- şiir
+# ---------------------------------------------------------------- sözün yapısı
 
-iş öbür_hâli(h)              # büyüğü ya da küçüğü
-    eğer (h | 32) == 'i' veya (h | 32) == 'ı': dön h ^ 0xB4
-    dön h ^ 32
+# Meddah'ın dilbilgisi: kökten söze. Aklı bunu hem söylerken hem dinlerken kullanır; duyduğu sözü
+# içinden kurar, kulağına gelenle karşılaştırır.
+# Bir kökün bilinenleri: adı, sınıfı, huyları
+sabit SÖZ = 0, SINIF = 1, BAYRAK = 2, ZAMİR = 7
+sabit YUMUŞAR = 1, DÜŞER = 2, İNCE = 4, DAR = 8, ZAMİRSİ = 16
+sabit GENİŞ = 0, ŞİMDİ = 1, GEÇMİŞ = 2, MİŞLİ = 3, GELECEK = 4, ŞART = 5, EMİR = 6, GEREK = 7, İSTEK = 8
+sabit EN_EKİ = 9, MASTAR = 10, İNCE_EKİ = 11, İP_EKİ = 12, DİK_EKİ = 13
+sabit ZAMANLAR = ["", "Jyor", "DI", "mIş", "YAcAK", "", "", "mAlI", "", "YAn", "mAK", "YIncA", "YIp", "DIK"]
+sabit KİŞİLER = ["", "VIm", "sIn", "", "VIz", "sInIz", "lAr"]
+sabit KISA_KİŞİLER = ["", "m", "n", "", "k", "nIz", "lAr"]
+sabit İYELİKLER = ["", "Um", "Un", "SI", "UmIz", "UnIz", "lArI"]
+sabit HALLER = ["", "YI", "YA", "QDA", "QDAn", "NIn", "VlA", "sIz", "lI"]
+sabit YALIN = 0, BELİRTME = 1, YÖNELME = 2, BULUNMA = 3, AYRILMA = 4, TAMLAYAN = 5, ARAÇLI = 6
+sabit ÜNLÜLER = "aeıioöuü"
 
-# Temize çekilen i. dize; dizeler bitince şiirin adı, yani ilk kafiyesi
-iş temizi(i)
-    m = dize(i % uzunluk(Düzeni))
-    eğer değil Düzeni{i}: m += uzunluk(m); döngü m{-1} > ' ': m -= 1
-    metin_kopyala(TAMPONLAR, m)
-    TAMPONLAR{0} = öbür_hâli(m{0})
-    dön TAMPONLAR
+Kurulan = yer(256)
+Ben = 0; Sen = 0; Kim = 0         # akıl uyanınca bulur
+iş aynı_başı(a, b)
+    döngü b{0} ve a{0} == b{0}: a += 1; b += 1
+    dön değil b{0}
 
-# Aynı numara her kâğıtta aynı şiiri verir.
-iş şiir_söyle()
-    Hece = [7, 11, 8, 8][Biçim]
-    Ağız = (Biçim + 1) / 2       # türkü, âşık, tekke
-    Düzeni = "aaba"; boy = 16
-    eğer Biçim: Düzeni = "xayabbbaccca"; boy = 10
-    Vakit = 0
-    Tohum = Şiir_no ^ 0x2545F491
-    döngü i = 0 .. 8: rastgele(1)
-    Aşama = 1
-    sahneyi_kur()
-    i = 0; kusur = 0
-    döngü Düzeni{i} ve değil İstek
-        oldu = dizeyi_bul(i)
-        eğer değil oldu: i &= ~3
-        y = 240 + i * 42
-        eğer Biçim: y = 206 + i * 20 + i / 4 * 8
-        eğer oldu: kalemle(temizi(i), EN / 2, y, boy); i += 1
-        yoksa
-            kusur += 1
-            eğer kusur == 4 ve değil i
-                Ayak{1} = 0
-                kalemle("Ayak dar geldi!", EN / 2, 400, 22)
-                dur(1000)
-            ton(0); kutu(0, y - boy * 2, EN, EN); ton(64)
-    kopyala(ARKA, Sahne, 170 * ENİNE)
-    kalemle(temizi(i), 243, 90, 22)
-    hat("\A", 207, 134, 22)
-    yazı(Defter, EĞİK)
-    konum(211, 145); yaz "{DÜĞMELER[Biçim]:metin} {Şiir_no}",
-    Aşama = 2
+iş sırası(m, h)
+    i = 0
+    döngü m{i} ve m{i} != h: i += 1
+    eğer m{i}: dön i
+    dön -1
 
-# Okurun sözünü ağın bildiği harflere indirir.
-iş ayağı_al()
-    m = Ayak + 1; q = m
+# Son ünlünün sırası: bir numaralı biti inceliği, dört numaralı biti yuvarlaklığıdır.
+iş son_ünlü()
+    p = Uç
+    döngü p > Kurulan
+        p -= 1
+        s = sırası(ÜNLÜLER, p{0})
+        eğer s >= 0: dön s | İnce
+    dön 0
+
+iş harf_koy(h): Uç{0} = h; Uç += 1; Yumuşak = 0; Uç{0} = 0
+
+# Eki uydurarak ekler. A: a e, I: ı i u ü, D: d t; Y S N V kaynaştırır, U ünlüden sonra düşer,
+# J kendinden önceki ünlüyü yutar, Q yalnız iyelikten sonra n olur, K iki ünlü arasında yumuşar.
+iş ekle(e)
+    döngü e{0}
+        h = e{0}; e += 1
+        son = Uç{-1}
+        açık = sırası(ÜNLÜLER, son) >= 0
+        v = son_ünlü()
+        ek = 0
+        eğer h == 'A': ek = ÜNLÜLER{v & 1}
+        yoksa eğer h == 'I' veya h == 'U' ve değil açık: ek = ÜNLÜLER{v & 5 | 2}
+        yoksa eğer h == 'J'
+            eğer açık
+                Uç -= 1
+                Uç{0} = 0
+                eğer Uç > Kurulan + 1: v = son_ünlü()
+            ek = ÜNLÜLER{v & 5 | 2}
+        yoksa eğer h == 'U': geç
+        yoksa eğer h == 'D': harf_koy('d' + 16 * (sırası("fstkçşhp", son) >= 0))
+        yoksa eğer h == 'K': harf_koy('k'); Yumuşak = 1
+        yoksa eğer h == 'Q': eğer Zamirli: harf_koy('n')
+        yoksa eğer h == 'Y' veya h == 'V' veya h == 'S' veya h == 'N'
+            eğer açık
+                eğer h == 'Y' ve Zamirli veya h == 'N': harf_koy('n')
+                yoksa eğer h == 'S' ve Kurulan{0} != 's': harf_koy('s')
+                yoksa eğer h == 'S' ve Uç > Kurulan + 2: harf_koy('s')
+                yoksa
+                    eğer h == 'Y' ve Uç == Kurulan + 2 ve son == 'e' ve Kurulan{0} != 'n': Uç{-1} = 'i'
+                    harf_koy('y')
+        yoksa: harf_koy(h)
+        eğer ek
+            eğer Yumuşak
+                i = sırası("pçtk", son)
+                eğer i >= 0: Uç{-1} = "bcdğ"{i}
+                eğer i == 3 ve Uç{-2} == 'n': Uç{-1} = 'g'
+            eğer Düşen: Uç{-2} = Uç{-1}; Uç -= 1
+            harf_koy(ek)
+            Düşen = 0; İnce = 0
+
+iş kökü_al(k)
+    Uç = metin_kopyala(Kurulan, k[SÖZ])
+    b = k[BAYRAK]
+    Yumuşak = b & YUMUŞAR; Düşen = b & DÜŞER; İnce = (b & İNCE) / İNCE; Zamirli = b & ZAMİRSİ
+
+iş adı_çek(k, çoğul, iyelik, hal)
+    kökü_al(k)
+    ilk = k == Ben veya k == Sen
+    eğer çoğul: ekle("QlAr"); Zamirli = 0
+    eğer iyelik: ekle(İYELİKLER[iyelik]); Zamirli = iyelik == 3 veya iyelik == 6
+    eğer hal == YÖNELME ve ilk: Kurulan{1} = 'a'
+    e = HALLER[hal]
+    eğer (k[SINIF] == ZAMİR veya k == Kim) ve Uç < Kurulan + 4 ve değil çoğul ve (hal == ARAÇLI veya hal == TAMLAYAN)
+        eğer k == Ben: ekle("Im") yoksa: ekle("NIn")
+        eğer hal == ARAÇLI: ekle("lA")
+    yoksa: ekle(e)
+
+iş genişi(k, değil_mi, yeter, kişi)
+    eğer değil_mi
+        eğer kişi == 1: ekle("m") yoksa eğer kişi == 4: ekle("yIz") yoksa: ekle("z")
+        dön 0
+    eğer sırası(ÜNLÜLER, Uç{-1}) >= 0: ekle("r")
+    yoksa
+        n = 0
+        döngü p = Kurulan .. Uç: n = (n + (sırası(ÜNLÜLER, p{0}) >= 0)) * (p{0} != ' ')
+        eğer n > 1 ve değil (k[BAYRAK] & İNCE) veya k[BAYRAK] & DAR: ekle("Ir") yoksa: ekle("Ar")
+    dön 0
+
+# soru: araya "mi" girer.
+iş fiili_çek(k, zaman, olumsuz, yeter, kişi, soru)
+    kökü_al(k)
+    eğer yeter: eğer olumsuz: ekle("YA") yoksa: ekle("YAbil")
+    eğer olumsuz: ekle("mA")
+    eğer zaman == GENİŞ veya zaman == ŞART: genişi(k, olumsuz, yeter, (zaman == GENİŞ ve değil soru) * kişi)
+    ekle(ZAMANLAR[zaman])
+    eğer zaman == EMİR
+        eğer kişi == 3: ekle("sIn")
+        eğer kişi == 5: ekle("YIn")
+        kişi = 0
+    eğer zaman == İSTEK
+        eğer kişi == 4: ekle("YAlIm") yoksa: ekle("YAyIm")
+        kişi = 0
+    eğer zaman == DİK_EKİ: ekle(İYELİKLER[kişi]); dön
+    eğer olumsuz ve zaman == GENİŞ ve değil soru ve (kişi == 1 veya kişi == 4): kişi = 0
+    eğer zaman == ŞART: ekle("sA")
+    eğer zaman == ŞART veya zaman == GEÇMİŞ
+        ekle(KISA_KİŞİLER[kişi])
+        eğer soru: ekle(" mI")
+    yoksa
+        eğer soru: ekle(" mI")
+        ekle(KİŞİLER[kişi])
+
+# Ad olan yüklem: "kediyim", "kediydi", "kedi mi"
+iş koşacı(zaman, kişi, soru, dir)
+    eğer soru: ekle(" mI")
+    eğer zaman == GEÇMİŞ: ekle("VDI"); ekle(KISA_KİŞİLER[kişi])
+    yoksa eğer zaman == ŞART: ekle("VsA"); ekle(KISA_KİŞİLER[kişi])
+    yoksa
+        eğer zaman == MİŞLİ: ekle("VmIş")
+        ekle(KİŞİLER[kişi])
+        eğer dir ve kişi == 3: ekle("DIr")
+
+# ---------------------------------------------------------------- söyleşi
+
+# m'yi satırlara böler. tür: 1 okurun sözü, 2 şiir, 0 düz söz
+iş satırlara_dök(m, tür)
+    yazı(Defter, (tür > 0) * EĞİK)
     döngü m{0}
-        h = m{0}
-        m += 1
-        eğer Sınıf{h} & BÜYÜK: h = öbür_hâli(h)
-        eğer h == 'â': h = 'a'
-        i = harfin_yeri(h)
-        eğer i > 2 ve i < 32: q{0} = h; q += 1
-    q{0} = 0
+        eğer Satır_n == SATIR_ÇOK veya Söz_sonu > Sözler + 0xF000: Satır_n = 0; Söz_sonu = Sözler; Yeni_satır = 0
+        s = Söz_sonu
+        Söz_satırları[Satır_n] = s
+        Satır_n += 1
+        s{0} = tür
+        q = s + 1
+        döngü m{0} == ' ': m += 1
+        g = 0; sığan = 0
+        döngü m{0} ve m{0} != 10 ve (g < 316 veya değil sığan)
+            g += harf_eni(m{0})
+            q{0} = m{0}
+            m += 1; q += 1
+            eğer m{0} == ' ' ve g < 316: sığan = q
+        eğer m{0} == 10: m += 1 yoksa eğer m{0} ve sığan: m -= q - sığan; q = sığan
+        q{0} = 0
+        Söz_sonu = q + 1
 
-iş şiiri_sakla()
-    d = dosya("şiirler")
-    p = yer(0x40000)
-    tampona(p)
-    eğer d: yaz_metin(d[D_METİN]) yoksa: yaz "= Cönk\n\nSakladığın şiirler:",
-    n = uzunluk(Düzeni)
-    yaz "\n\n= {temizi(n):metin}\n\n*{DÜĞMELER[Biçim]:metin} {Şiir_no}*",
-    döngü i = 0 .. n
-        eğer değil (i & 3): yaz "\n\n*",
-        yaz "\n\n{temizi(i):metin}",
-    tampondan()
-    dosya_yaz("şiirler", p, uzunluk(p))
-    Aşama = 3
+# Konuşulanların sonunu, y'nin üstüne sığdığı kadar yazar. Meddah'ın son sözü harf harf açılır.
+iş sözleri_yaz(y)
+    kalan = Açılan_harf
+    n = küçüğü((y - Tavan) / 17, Satır_n)
+    döngü i = Yeni_satır .. Satır_n - n: kalan -= uzunluk(Söz_satırları[i])
+    döngü i = Satır_n - n .. Satır_n
+        m = Söz_satırları[i]
+        tür = m{0}
+        m += 1
+        yazı(Defter, (tür > 0) * EĞİK)
+        x = 20
+        eğer tür == 1: x = 340 - en(m)
+        eğer tür == 2: x = 180 - en(m) / 2
+        ty = y - (Satır_n - i) * 17
+        döngü m{0} ve (kalan > 0 veya i < Yeni_satır)
+            harf_bas(m{0}, x, ty)
+            x += harf_eni(m{0})
+            m += 1
+            kalan -= i >= Yeni_satır
+    dön kalan > 0
+
+# Uzun düşünürken de yüzü yaşar: akıl arada bir buraya uğrar, kitap okuyorsa cümlesini gösterir.
+iş düşünürken(m)
+    Kesilince = uykuya_dal
+    ışılda(Işık_no)
+    eğer değil Okuduğu: sahneyi_kur()
+    eğer m: Okuduğu = m; eğer değil (Işık_no & 3): kareyi_çiz()
+    eğer değil m: sayfayı_çiz(); kare()
+    Hedef = EKRAN
+
+iş uykuya_dal(neden)
+    döngü Anı: anıya_dön()
+    dön neden
+
+iş sayfayı_çiz()
+    Hedef = EKRAN
+    kopyala(EKRAN, ARKA, EKRAN_BOYU)
+    eğer Tavan < 100: ton(0); kutu(0, 24, EN, 150); ton(64) yoksa: yüzü_çiz()
+    dön sözleri_yaz(Söz_dibi - 62)
+
+iş karşılık(akıl, m)
+    Yeni_satır = Satır_n
+    Açılan_harf = 0
+    m = akıl(m)
+    tür = 0
+    döngü p = m .. m + uzunluk(m): eğer p{0} == 10: tür = 2
+    satırlara_dök(m, tür)
+
+# Akıl uyanınca sözü buraya verir: akıl(metin), okurun sözüne Meddah'ın cevabını döndürür.
+iş sohbet(akıl)
+    Okuduğu = ""
+    Satır_n = 0; Söz_sonu = Sözler
+    t = yer(128)
+    u = 0; açık = 0
+    Söz_dibi = BOY; Tavan = 166
+    karşılık(akıl, "selam")
+    döngü
+        eğer değil sayfayı_çiz(): Açılan_harf += 1 + Geçen / 24; ışılda(Açılan_harf)
+        yazı(Defter, 0)
+        ton(32); yatay(20, 272, Söz_dibi - 38); ton(64)
+        konum(20, Söz_dibi - 56)
+        p = t
+        döngü en(p) > 244: p += 1
+        eğer u veya açık: yaz_metin(p) yoksa: yazı(Defter, EĞİK); yaz "bir şey söyle…",
+        eğer açık ve Zaman & 512: kutu(X + 1, Söz_dibi - 54, 1, 14)
+        yazı(Defter, 0)
+        söz = 0
+        eğer düğme("Söyle", 280, Söz_dibi - 58, 62): söz = t
+        eğer düğme("Masal", 20, Söz_dibi - 28, 100): söz = "masal anlat"
+        eğer düğme("Şiir", 130, Söz_dibi - 28, 100): söz = "şiir söyle"
+        eğer düğme("Öğüt", 240, Söz_dibi - 28, 102): söz = "ne yapayım?"
+        eğer Kalktı ve üstünde(12, Söz_dibi - 64, 264, 30)
+            açık = değil açık
+            Söz_dibi = aygıt(9, açık)
+            Tavan = 166
+            eğer Söz_dibi < BOY: Tavan = 30
+        Kalktı = 0
+        eğer değil kare(): çık
+        döngü
+            h = harf_al()
+            eğer değil h: çık
+            eğer h == 10: söz = t
+            eğer h == 8: u -= u > 0
+            yoksa eğer h >= 32 ve h != 127 ve u < 100: t{u} = h; u += 1
+            t{u} = 0
+        eğer söz ve söz{0}
+            satırlara_dök(söz, 1)
+            karşılık(akıl, söz)
+            u = 0; t{0} = 0
+    aygıt(9, 0)
 
 iş meddah()
-    Sahne = yer(EKRAN_BOYU)
+    Örtü = 0; Uyanık = 0; Bitti = 0; Okuduğu = ""
     t = yer(0x8000)
     söz = "Kafam boş."
-    no = 0
-    İstek = 0; Örtü = 0                                    # uyanırken DUR'a basılmış olabilir
-    döngü değil dosya("şair")
-        Aşama = 0
+    döngü değil dosya("akıl")
         sahneyi_kur()
         kalemle(söz, 243, 90, 22)
-        kalemle("Kâğıttan bir şairim,", EN / 2, 240, 16)
-        kalemle("Arkada kaldı beynim.", EN / 2, 282, 16)
+        kalemle("Kâğıttan bir meddahım,", EN / 2, 240, 16)
+        kalemle("Arkada kaldı aklım.", EN / 2, 282, 16)
         kalemle("Çevir, bana göster ki", EN / 2, 324, 16)
-        kalemle("Sana şiir diyeyim.", EN / 2, 366, 16)
+        kalemle("Açılsın dilim, ağzım.", EN / 2, 366, 16)
         döngü değil düğme("Kâğıdın arkasını göster", 90, 466, 180)
             kareyi_çiz()
-            eğer İstek: Hedef = EKRAN; dön
+            eğer Bitti: Hedef = EKRAN; dön
         n = aygıt(6, t, 0x8000)
         eğer n: söz = "Bu kimin?"
-        eğer t[7] == 0x52DD41DE: uyan(t, n); dosya_yaz("şair", t + 28, -t[6]); no = 1206
-    b = Boş
-    İstek = İstek veya 6
-    döngü İstek >= 0
-        Boş = b
-        i = İstek
-        İstek = 0
-        eğer i == 5
-            Hedef = EKRAN
-            eğer değil sor("Bir kafiye ya da şiir numarası söyle:", Ayak + 1, 10): Ayak{1} = 0
-            no = sayıya(Ayak + 1)
-            ayağı_al()
-        eğer i == 7 ve Aşama == 2: şiiri_sakla()
-        eğer i == 8
-            kopyala(Sahne, ARKA, EKRAN_BOYU)
-            oku("şiirler")
-            kopyala(ARKA, Sahne, EKRAN_BOYU)
-        eğer i ve i < 7
-            eğer i < 5: Biçim = i - 1
-            beyni_kur()
-            Şiir_no = no veya Zaman % 9999 + 1
-            no = 0
-            şiir_söyle()
-        eğer değil İstek: kareyi_çiz()
-    Hedef = EKRAN
+        eğer n > 28: eğer aynı(t, "akıl"): uyan(t, n); eğer değil Bitti: paketi_kaldır("akıl", t)
+        eğer Bitti: Hedef = EKRAN; dön
+    Uyanık = 1
+    metin_kopyala(Açılan, "Meddah")
+    Okuduğu = 0
+    d = dosya("akıl")
+    çalıştır(d[D_METİN], d[D_BOY])

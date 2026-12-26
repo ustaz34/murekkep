@@ -1,0 +1,1526 @@
+# Meddah'ın aklı.
+#
+# Önce anlam, sonra söz. Bir düşünce bir önermedir: kim, ne yaptı, neyi, nerede, neden. Meddah
+# bütün bildiğini aşağıdaki kitabı okuyarak öğrenir; kitap düz Türkçedir, okurun söyledikleri de
+# aynı yoldan geçer. Dinlerken duyduğu sözü içinden kendi kurar, kulağına gelenle karşılaştırır:
+# konuşan da dinleyen de aynı dilbilgisidir.
+
+# Kök ya da varlık: "kedi" bir köktür, "benim kara kedim" onun sıfatı ve sahibi olan bir varlığı
+sabit ASIL = 3, SIFAT = 4, SAHİP = 5, OLGU = 6, SON_AN = 7
+sabit İSİM = 1, SIFATTIR = 2, FİİL = 3, ZARF = 4, BAĞLAÇ = 5, SORU = 6, ÜNLEM = 8
+sabit DEĞİŞKEN = 32, ÖZEL = 64
+sabit GEÇİŞLİ = 128, TEKTİR = 256, YENİ = 512, TANITILDI = 1024
+sabit HUYU = 7                                             # masal kişisinin huyu, SON_AN'da
+
+# Önerme
+sabit ÖZNE = 0, NESNE = 1, YERİ = 2, YÖNÜ = 3, ÇIKIŞI = 4, ARACI = 5, KONUSU = 6, NASILI = 7
+sabit YÜKLEM = 8, ZAMANI = 9, DEĞİLİ = 10, YETERİ = 11, NEDENİ = 12, KOŞULU = 13, SIRADAKİ = 14, KAYNAĞI = 15
+sabit KULLANILDI = 14                                      # kuralda, SIRADAKİ'nin yerinde
+sabit ÖNERME = 64, BELİRLİ = 1, OLUR = 2, MASALIN = 4, GÖNLÜN = 8          # KAYNAĞI'nın bitleri
+
+# Halden önermedeki yerine
+sabit HALDEN = [ÖZNE, NESNE, YÖNÜ, YERİ, ÇIKIŞI, 0, ARACI, NASILI, NASILI]
+
+
+# ---------------------------------------------------------------- kökler
+
+Kökler = yer(2000 * 32)
+Kök_sayısı = 0
+Harfler = yer(32768)
+Harfler_sonu = Harfler
+
+iş kök_koy(m, sınıf, bayrak)
+    k = Kökler + Kök_sayısı * 32
+    Kök_sayısı += Kök_sayısı < 1999
+    k[SÖZ] = Harfler_sonu
+    Harfler_sonu = metin_kopyala(Harfler_sonu, m) + 1
+    k[SINIF] = sınıf; k[BAYRAK] = bayrak; k[ASIL] = k
+    dön k
+
+iş kökü(m): dön adaşı(m, 0)
+iş fiili(m): dön adaşı(m, 1)
+iş adaşı(m, fiil_mi)
+    döngü k = Kökler .. Kökler + Kök_sayısı * 32 adım 32
+        eğer (k[SINIF] == FİİL) == fiil_mi ve k[ASIL] == k: eğer aynı(k[SÖZ], m): dön k
+    dön 0
+
+# Sıfatı ya da sahibi olan varlık; aynısı varsa odur.
+iş varlık(asıl, sıfat, sahip)
+    eğer değil (sıfat | sahip): dön asıl
+    döngü k = Kökler .. Kökler + Kök_sayısı * 32 adım 32
+        eğer k[ASIL] == asıl ve k[SIFAT] == sıfat ve k[SAHİP] == sahip ve değil (k[BAYRAK] & TEKTİR): dön k
+    k = kök_koy(asıl[SÖZ], asıl[SINIF], asıl[BAYRAK])
+    k[ASIL] = asıl; k[SIFAT] = sıfat; k[SAHİP] = sahip
+    dön k
+
+# Sözlük satırı: "isim: at ağaç ağız*". ' yumuşar (kçp'yle biten uzun adda tersi), * ünlüsü düşer,
+# ^ ince ek alır (fiilde geniş zamanı geniştir), + geniş zamanı dardır, ~ n ister (fiilde nesne). "kuş: kartal serçe" satırı ise her birinin kuş olduğunu söyler.
+iş sözlük(p, sınıf, türü, olumsuz)
+    döngü p{0} >= ' '
+        döngü p{0} == ' ': p += 1
+        t = Sözcük; b = ÖZEL * ((Sınıf{p{0}} & BÜYÜK) != 0)
+        döngü p{0} > ' '
+            i = sırası("'*^+~", p{0})
+            eğer i >= 0: b |= 1 << i yoksa: t{0} = küçüğe(p{0}); t += 1
+            p += 1
+        t{0} = 0
+        n = t - Sözcük
+        i = sırası(Sözcük, '_')
+        eğer i >= 0: Sözcük{i} = ' '
+        eğer sınıf == FİİL ve b & ZAMİRSİ: b += GEÇİŞLİ - ZAMİRSİ
+        eğer n > 4 ve sınıf != FİİL ve sırası("kçp", t{-1}) >= 0: b ^= YUMUŞAR
+        eğer n
+            k = adaşı(Sözcük, sınıf == FİİL)
+            eğer değil k veya değil türü ve k[SINIF] != sınıf: k = kök_koy(Sözcük, sınıf, b)
+            eğer türü
+                ö = önerme(k, Dir, türü, GENİŞ)
+                ö[DEĞİLİ] = olumsuz
+                belle(ö)
+
+# ---------------------------------------------------------------- dinlemek
+
+sabit O_KÖK = 0, O_ÇOĞUL = 1, O_İYELİK = 2, O_HAL = 3, O_ZAMAN = 4, O_KİŞİ = 5, O_DEĞİL = 6, O_YETER = 7
+Okumalar = yer(64 * 32)
+Sözcük = yer(256)
+Şapkasız = yer(256)               # harfin şapkasız, noktasız hâli
+döngü i = 0 .. 256: Şapkasız{i} = i
+döngü i = 0 .. 14: Şapkasız{"ıİçÇğĞöÖşŞüÜâî"{i}} = "iiccggoossuuai"{i}
+
+iş kurulan_uyar(pay)
+    p = Kurulan; q = Duyduğu
+    döngü p < Uç - pay
+        eğer p{0} != q{0}
+            eğer değil Hoşgörü veya Şapkasız{p{0}} != Şapkasız{q{0}}: dön 0
+        p += 1; q += 1
+    dön 1
+
+iş tutar(): dön Uç - Kurulan == Duyduğu_boy ve kurulan_uyar(0)
+
+iş okuma_koy(k, çoğul, iyelik, hal, zaman, kişi, olumsuz, yeter)
+    eğer Okuma_n == 64: dön
+    o = Okumalar + Okuma_n * 32
+    Okuma_n += 1
+    o[O_KÖK] = k; o[O_ÇOĞUL] = çoğul; o[O_İYELİK] = iyelik; o[O_HAL] = hal
+    o[O_ZAMAN] = zaman; o[O_KİŞİ] = kişi; o[O_DEĞİL] = olumsuz; o[O_YETER] = yeter
+
+iş ad_dene(k)
+    döngü ç = 0 .. 2
+        döngü i = 0 .. 7
+            adı_çek(k, ç, i, 0)
+            eğer Uç <= Kurulan + Duyduğu_boy + 1 ve kurulan_uyar(2)
+                döngü h = 0 .. 9
+                    adı_çek(k, ç, i, h)
+                    eğer Uç <= Kurulan + Duyduğu_boy ve kurulan_uyar(1)
+                        eğer tutar(): okuma_koy(k, ç, i, h, -1, 3, 0, 0)
+                        yoksa eğer h != BELİRTME
+                            döngü z = 0 .. 4
+                                döngü kişi = 1 .. 7
+                                    adı_çek(k, ç, i, h)
+                                    koşacı([GENİŞ, GEÇMİŞ, MİŞLİ, ŞART][z], kişi, 0, 1)
+                                    eğer tutar(): okuma_koy(k, ç, i, h, [GENİŞ, GEÇMİŞ, MİŞLİ, ŞART][z], kişi, 0, 0)
+
+iş fiil_dene(k)
+    döngü d = 0 .. 4
+        kökü_al(k)
+        eğer d > 1: eğer d & 1: ekle("YA") yoksa: ekle("YAbil")
+        eğer d & 1: ekle("mA")
+        eğer kurulan_uyar(2)
+            döngü z = 0 .. 14
+                fiili_çek(k, z, d & 1, d >> 1, 0, 0)
+                eğer kurulan_uyar(2 + (z == İSTEK) * 2)
+                    döngü kişi = 1 .. 7
+                        eğer z < EN_EKİ veya kişi == 3 veya z == DİK_EKİ
+                            eğer z != EMİR veya kişi % 3 != 1
+                                fiili_çek(k, z, d & 1, d >> 1, kişi, 0)
+                                eğer tutar(): okuma_koy(k, 0, 0, 0, z, kişi, d & 1, d >> 1)
+
+iş kökü_dene(k)
+    eğer değil k[SINIF] veya Şapkasız{k[SÖZ]{0}} != Şapkasız{Duyduğu{0}}: dön
+    kökü_al(k)
+    eğer Uç <= Kurulan + Duyduğu_boy + 1 ve kurulan_uyar((Uç > Kurulan + 1) + (Düşen > 0 veya k[SINIF] == ZAMİR))
+        s = k[SINIF]
+        eğer s == FİİL: fiil_dene(k)
+        yoksa eğer s == ZARF veya s == BAĞLAÇ veya s == ÜNLEM: eğer tutar(): okuma_koy(k, 0, 0, 0, -1, 3, 0, 0)
+        yoksa: ad_dene(k)
+
+# Duyduğu sözün bütün okunuşlarını bulur: önce harfi harfine, sonra şapkaları boş vererek.
+iş çözümle(m)
+    Duyduğu = m; Duyduğu_boy = uzunluk(m)
+    Okuma_n = 0
+    döngü h = 0 .. 2
+        Hoşgörü = h
+        döngü k = Kökler .. Kökler + Kök_sayısı * 32 adım 32: eğer k[ASIL] == k: kökü_dene(k)
+        eğer Okuma_n: dön
+    Hoşgörü = 0
+
+Kelimeler = yer(64 * 4)
+Kelime_harfleri = yer(1024)
+Bağlar = yer(64)             # sözden önce virgül var mı
+Kesmeler = yer(64)           # özel adın eki nerede başlar
+Büyükler = yer(64)
+Kelime_n = 0
+
+iş küçüğe(h)
+    eğer değil (Sınıf{h} & BÜYÜK): dön h
+    eğer h == 'I': dön 'ı'
+    eğer h == 'İ': dön 'i'
+    dön h | 32
+
+# Metin bu ünlemle mi başlıyor? Büyük harfe, şapkaya bakmaz.
+iş başlar_mı(m, b)
+    döngü b{0}: eğer Şapkasız{küçüğe(m{0})} != Şapkasız{b{0}}: dön 0 yoksa: m += 1; b += 1
+    dön değil (Sınıf{m{0}} & HARF)
+
+# Bir cümleyi sözlere böler, ardındaki yeri döndürür. Bitiren harf Kapanış'ta kalır.
+iş sözlere_böl(m)
+    t = Kelime_harfleri
+    Kelime_n = 0
+    Kapanış = '.'
+    virgül = 0
+    döngü
+        döngü m{0} ve değil (Sınıf{m{0}} & (HARF | RAKAM)) ve sırası(".?!", m{0}) < 0: virgül |= m{0} == ','; m += 1
+        eğer değil m{0}: dön m
+        eğer sırası(".?!", m{0}) >= 0
+            Kapanış = m{0}
+            döngü m{0} ve sırası(".?! \n", m{0}) >= 0: m += 1
+            dön m
+        eğer Kelime_n == 40: dön m
+        Kelimeler[Kelime_n] = t
+        Bağlar{Kelime_n} = virgül
+        Kesmeler{Kelime_n} = 0
+        virgül = 0
+        k = 0
+        döngü i = 0 .. Kök_sayısı                                      # "hoşça kal" tek söz sayılır
+            j = Kökler + i * 32
+            eğer j[SINIF] == ÜNLEM: eğer sırası(j[SÖZ], ' ') > 0 ve başlar_mı(m, j[SÖZ]): k = j[SÖZ]
+        eğer k: t = metin_kopyala(t, k) + 1; m += uzunluk(k); Kelime_n += 1; geç
+        eğer (m{0} | 32) == 'n' ve m{1} == 'a' ve m{2} == 'p'          # "napıyorsun": ne yapıyorsun
+            t = metin_kopyala(t, "ne") + 1
+            Kelime_n += 1
+            Kelimeler[Kelime_n] = t; Bağlar{Kelime_n} = 0; Kesmeler{Kelime_n} = 0
+            t{0} = 'y'; t += 1; m += 1
+        ilk = t
+        Büyükler{Kelime_n} = Kelime_n ve Sınıf{m{0}} & BÜYÜK
+        döngü Sınıf{m{0}} & (HARF | RAKAM) veya m{0} == '\'' veya m{0} == 146
+            eğer Sınıf{m{0}}: t{0} = küçüğe(m{0}); t += 1 yoksa: Kesmeler{Kelime_n} = t - ilk
+            m += 1
+            eğer t{-1} == 'o' ve t{-2} == 'y' ve t > ilk + 3 ve m{0} != 'r': t{0} = 'r'; t += 1     # "yapıyosun"
+        t{0} = 0
+        döngü i = 0 .. Kök_sayısı * (Kelime_n > 0)                    # "terk etti" tek fiildir
+            k = Kökler + i * 32
+            n = sırası(k[SÖZ], ' ')
+            eğer k[SINIF] == FİİL ve n > 0
+                önceki = Kelimeler[Kelime_n - 1]
+                eğer uzunluk(önceki) == n ve aynı_başı(k[SÖZ], önceki) ve ilk{0} == k[SÖZ]{n + 1} ve sırası("td", ilk{1}) >= 0
+                    ilk{-1} = ' '
+                    Kelime_n -= 1
+                    çık
+        t += 1
+        Kelime_n += 1
+
+# Tanımadığı sözün kökünü eklerinden çıkarır: "zürafanın" zürafadır, "zıplıyor" zıplamaktır.
+iş yeni_kök(i, sonda)
+    m = Kelimeler[i]
+    Duyduğu = m; Duyduğu_boy = uzunluk(m)
+    n = Kesmeler{i}
+    döngü sınıf = FİİL .. 0 adım -2
+        döngü u = 3 - (sınıf == FİİL) .. Duyduğu_boy + 1
+            eğer değil n veya u == n
+                kopyala(Sözcük, m, u); Sözcük{u} = 0
+                k = Kökler + 1999 * 32
+                k[SÖZ] = Sözcük; k[SINIF] = sınıf; k[ASIL] = k
+                k[BAYRAK] = (u > 3 ve sırası("kçp", Sözcük{u - 1}) >= 0) + (sınıf == FİİL) * DAR
+                Okuma_n = 0
+                eğer sınıf == FİİL: fiil_dene(k) yoksa: ad_dene(k)
+                döngü o = Okumalar .. Okumalar + Okuma_n * 32 adım 32
+                    z = o[O_ZAMAN]
+                    olur = o[O_İYELİK] == 0 ve (o[O_HAL] > YÖNELME veya o[O_ÇOĞUL] veya u == Duyduğu_boy veya n)
+                    olur |= z == GENİŞ ve değil (o[O_İYELİK] | o[O_HAL])
+                    eğer o[O_HAL] == BELİRTME veya o[O_HAL] == YÖNELME: olur |= sırası(ÜNLÜLER, Sözcük{u - 1}) >= 0
+                    eğer sınıf == FİİL: olur = z == ŞİMDİ veya z == MASTAR veya z == GELECEK veya z == MİŞLİ veya z == GEÇMİŞ ve sonda ve u > 3
+                    eğer olur ve u > 1
+                        k = kök_koy(Sözcük, sınıf, k[BAYRAK] | YENİ | ((n | Büyükler{i}) > 0) * ÖZEL)
+                        o[O_KÖK] = k
+                        kopyala(Okumalar, o, 32)
+                        Okuma_n = 1
+                        dön k
+    dön 0
+
+# Bir okunuşun buraya ne kadar yakıştığı
+iş puanla(o, sonda, sahipli, tamlanan)
+    k = o[O_KÖK]; s = k[SINIF]; z = o[O_ZAMAN]; i = o[O_İYELİK]
+    p = uzunluk(k[SÖZ]) * 2 - o[O_ÇOĞUL]
+    eğer s == FİİL
+        eğer z == ŞART: dön p + 30
+        eğer z == MASTAR veya z == DİK_EKİ: dön p + 6
+        eğer z == EMİR: p -= 14 + (o[O_KİŞİ] == 3) * 4
+        eğer sonda: dön p + 20
+        dön p - 20
+    eğer z == ŞART: p += 20
+    yoksa eğer z >= 0: p += 26 * sonda - 20 - (o[O_KİŞİ] == 6) * 14
+    eğer s == ZAMİR ve i: dön -99
+    eğer sahipli: p += (i == sahipli) * 20 yoksa eğer i: p -= 3 + (i % 3 == 0) * 6
+    eğer o[O_HAL] == TAMLAYAN: p += tamlanan * 12 - 8
+    dön p + (s > ZARF) * 8 + (s == ÜNLEM) * 30 + (s == SIFATTIR veya s == ZARF) * 2
+
+iş uygunu(i, sonda, sahipli)
+    m = Kelimeler[i]
+    çözümle(m)
+    eğer değil Okuma_n veya Büyükler{i} ve değil (Okumalar[0][BAYRAK] & ÖZEL): eğer değil yeni_kök(i, sonda): dön 0
+    tamlanan = 0
+    eğer değil sonda: q = Kelimeler[i + 1]; tamlanan = sırası("ıiuü", q{uzunluk(q) - 1}) >= 0
+    en_iyi = -999
+    seçilen = 0
+    döngü o = Okumalar .. Okumalar + Okuma_n * 32 adım 32
+        p = puanla(o, sonda, sahipli, tamlanan)
+        eğer p > en_iyi: en_iyi = p; seçilen = o
+    dön seçilen
+
+iş sonek_mi(m, e): dön uzunluk(m) > 5 ve aynı(m + uzunluk(m) - 4, e)
+
+# "mı" sözü: kişisini döndürür, soru değilse 0
+iş soru_eki(m)
+    eğer m{0} != 'm' veya sırası("ıiuü", m{1}) < 0: dön 0
+    eğer değil m{2}: dön 3
+    son = m{uzunluk(m) - 1}
+    eğer m{2} == 'y' ve uzunluk(m) == 5: dön 1 + 3 * (son == 'z')
+    eğer m{2} == 's': dön 2 + 3 * (son == 'z')
+    dön 0
+
+iş yeni_önerme(): dön yer(ÖNERME)
+
+# Kişi ekinin gösterdiği: okur "ben" derse Meddah için o "sen"dir.
+iş kişisi(n)
+    eğer n % 3 == 1: dön Diyen
+    eğer n % 3 == 2: dön Dinleyen
+    dön 0
+
+iş sebep_mi(k): dön k ve (k == Neden veya k == Niye veya k == Niçin)
+iş bağlaç_mı(i): dön Kelimeler[i] ve (aynı(Kelimeler[i], "çünkü") veya aynı(Kelimeler[i], "ama") veya aynı(Kelimeler[i], "fakat"))
+
+# i. sözden başlayan yan cümleyi önermeye çevirir; ardındaki sözün sırası Sıra'da kalır.
+iş yan_cümle(i, n)
+    ö = yeni_önerme()
+    sıfat = 0; sahip = 0; sahip_kişi = 0; bir = 0
+    ad = 0; ad_kişi = 0                                    # yüklemi olabilecek son ad
+    Bu_soru = 0; ilgi = 0; ilgi_kişi = 0
+    döngü i < n ve değil ö[YÜKLEM]
+        m = Kelimeler[i]
+        kişi = soru_eki(m)
+        eğer kişi
+            Bu_soru = 1
+            i += 1
+            eğer değil ö[YÜKLEM]: ö[YÜKLEM] = Dir; ö[NESNE] = ad; ad = 0; ad_kişi = kişi
+            çık
+        eğer bağlaç_mı(i): çık
+        sonda = i + 1 == n veya soru_eki(Kelimeler[i + 1]) > 0 veya bağlaç_mı(i + 1) veya Bağlar{i + 1}
+        eğer sonek_mi(m, "daki") veya sonek_mi(m, "deki"): i += 1; geç            # "masaldaki kız": kız
+        o = uygunu(i, sonda, sahip_kişi)
+        i += 1
+        eğer değil o: geç
+        k = o[O_KÖK]; s = k[SINIF]; h = o[O_HAL]; z = o[O_ZAMAN]
+        eğer s == BAĞLAÇ: bir |= k == Bir; geç
+        eğer k == Ben: k = Diyen yoksa eğer k == Sen: k = Dinleyen
+        eğer k == Yer ve bir: k = Bir_yer
+        bir = 0
+        eğer s == FİİL ve z == DİK_EKİ: ilgi = k; ilgi_kişi = o[O_KİŞİ]; geç
+        eğer s == FİİL
+            eğer z == MASTAR                               # "su içmek ister": iç içe iki önerme
+                iç = yeni_önerme()
+                eğer ö[YÜKLEM]: geç
+                kopyala(iç, ö, ÖNERME)
+                iç[ÖZNE] = 0; iç[YÜKLEM] = k; iç[DEĞİLİ] = o[O_DEĞİL]
+                özne = ö[ÖZNE]
+                eğer özne ve değil iç[NESNE] ve k[BAYRAK] & GEÇİŞLİ ve değil canlı(özne): iç[NESNE] = özne; özne = 0
+                doldur(ö, 0, ÖNERME)
+                ö[ÖZNE] = özne
+                ö[NESNE] = mastarı(iç)
+                eğer sonda: ad = ö[NESNE]
+                geç
+            eğer k == Ol ve (sıfat veya ad)                # "mutlu olur"
+                eğer değil sıfat: eğer ö[ÖZNE] == ad: ö[ÖZNE] = 0
+                ö[NESNE] = sıfat veya ad; ö[KAYNAĞI] |= OLUR; k = Dir
+            eğer sıfat ve değil ö[NASILI] ve k != Dir: ö[NASILI] = sıfat        # "hızlı koşar"
+            ö[YÜKLEM] = k; ö[ZAMANI] = z; ö[DEĞİLİ] = o[O_DEĞİL]; ö[YETERİ] = o[O_YETER]
+            ad_kişi = o[O_KİŞİ]
+            çık
+        eğer s == SORU veya sebep_mi(k): Bu_soru = 2
+        eğer k == Değil: ö[DEĞİLİ] = 1; ad_kişi = o[O_KİŞİ]; eğer ad: ö[YÜKLEM] = Dir; ö[NESNE] = ad; ad = 0
+        yoksa eğer k == Var veya k == Yok
+            ö[YÜKLEM] = Var; ö[DEĞİLİ] = k == Yok; ö[ZAMANI] = büyüğü(z, 0); ad_kişi = 3
+        yoksa eğer k == Hakkında veya k == İçin: ö[KONUSU] = ad; eğer ad == ö[ÖZNE]: ö[ÖZNE] = 0
+        yoksa eğer s == ZARF veya sebep_mi(k) veya k == Nasıl ve değil sonda
+            eğer değil ö[NASILI] veya s == SORU: ö[NASILI] = k
+        yoksa eğer s == ÜNLEM: ö[YÜKLEM] = k; ad_kişi = 3
+        yoksa eğer s == SIFATTIR ve değil sonda ve değil (h | o[O_İYELİK]) ve z < 0
+            sıfat = k
+        yoksa
+            eğer o[O_İYELİK]: eğer değil sahip: sahip = kişisi(o[O_İYELİK])
+            eğer o[O_İYELİK] % 3 == 0 ve o[O_İYELİK] ve değil sahip: sahip = Son_anılan
+            eğer sıfat ve (değil sonda veya s == İSİM) veya sahip: k = varlık(k, sıfat, sahip)
+            sıfat = 0; sahip = 0; sahip_kişi = 0
+            eğer h == TAMLAYAN
+                sahip = k
+                sahip_kişi = 3
+                eğer k == Diyen: sahip_kişi = 1
+                eğer k == Dinleyen: sahip_kişi = 2
+            yoksa eğer z >= 0 veya sonda ve h == YALIN
+                ad = k
+                ad_kişi = o[O_KİŞİ]
+                eğer z >= 0 veya s == SIFATTIR veya ö[ÖZNE] veya s == SORU
+                    ö[YÜKLEM] = Dir; ö[ZAMANI] = büyüğü(z, 0)
+                    eğer h: ö[HALDEN[h]] = k yoksa: ö[NESNE] = k
+                yoksa: ö[ÖZNE] = k
+            yoksa eğer h: ö[HALDEN[h]] = k; eğer h == BELİRTME: ö[KAYNAĞI] |= BELİRLİ
+            yoksa
+                eğer ö[ÖZNE]: ö[NESNE] = k yoksa: ö[ÖZNE] = k
+                ad = k
+    kişi = 0
+    eğer i < n: kişi = soru_eki(Kelimeler[i])
+    eğer kişi
+        eğer değil Bu_soru: Bu_soru = 1
+        eğer kişi != 3: ad_kişi = kişi
+        i += 1
+    Sıra = i
+    eğer ilgi ve ö[YÜKLEM] == Dir ve ö[ÖZNE]               # "sevdiğin hayvan ne?": sen hangi hayvanı seversin
+        ö[YÜKLEM] = ilgi; ö[NESNE] = ö[ÖZNE]; ö[ÖZNE] = 0; ad_kişi = ilgi_kişi
+        Sorulan = NESNE
+    # Kişi eki özneyi söyler: "su içerim" diyen sudan söz etmez.
+    k = kişisi(ad_kişi)
+    eğer k ve ö[YÜKLEM]
+        eğer ö[ÖZNE] ve ö[ÖZNE] != k: eğer değil ö[NESNE]: ö[NESNE] = ö[ÖZNE]
+        ö[ÖZNE] = k
+    yoksa eğer ö[YÜKLEM] ve ö[ÖZNE] ve değil ö[NESNE] ve ö[YÜKLEM][BAYRAK] & GEÇİŞLİ ve (değil canlı(ö[ÖZNE]) veya Koşullu ve ö[ÖZNE][SINIF] == İSİM)
+        ö[NESNE] = ö[ÖZNE]
+        ö[ÖZNE] = 0
+    eğer Koşullu ve ö[NESNE] ve ö[YÜKLEM] ve değil ö[ÖZNE] ve ö[KAYNAĞI] & BELİRLİ
+        eğer değil (ö[YÜKLEM][BAYRAK] & GEÇİŞLİ) ve ö[NESNE][SINIF] == İSİM: ö[ÖZNE] = varlık(ö[NESNE], 0, Son_anılan); ö[NESNE] = 0; ö[KAYNAĞI] = 0
+    eğer değil ö[ÖZNE] ve ö[YÜKLEM] ve ö[YÜKLEM][SINIF] != ÜNLEM: ö[ÖZNE] = Son_anılan
+    eğer ö[NESNE] ve ö[YÜKLEM] ve ö[YÜKLEM][SINIF] == FİİL: ö[YÜKLEM][BAYRAK] |= GEÇİŞLİ
+    Masalda |= Masal_n ve ö[ZAMANI] != GENİŞ ve ö[ZAMANI] != ŞART
+    ö[ÖZNE] = andığı(ö[ÖZNE], 0)
+    döngü j = NESNE .. NASILI + 1: ö[j] = andığı(ö[j], ö[ÖZNE])
+    dön ö
+
+# "o" en son anılandır; o zaten cümlenin öznesiyse ondan önceki.
+iş andığı(k, özne)
+    eğer Masalda ve k ve Masal_n: döngü i = 0 .. Masal_n: eğer Masal_kişileri[i][ASIL] == k: dön Masal_kişileri[i]
+    eğer k != O_kökü: dön k
+    eğer Son_anılan != özne: dön Son_anılan veya k
+    dön Öbür_anılan veya k
+iş anılır(k): dön k ve k != Ben ve k != Sen ve (k[SINIF] == İSİM veya k == Biri veya k == Öteki)
+
+# İç önermeyi varlık gibi taşıyan fiil
+iş mastarı(iç)
+    döngü k = Kökler .. Kökler + Kök_sayısı * 32 adım 32
+        eğer k[SINIF] == FİİL ve k[SIFAT]: eğer aynı_önerme(k[SIFAT], iç): dön k
+    a = iç[YÜKLEM]
+    k = kök_koy(a[SÖZ], FİİL, a[BAYRAK])
+    k[ASIL] = a; k[SIFAT] = iç
+    dön k
+
+iş aynı_önerme(a, b)
+    döngü i = 0 .. KOŞULU
+        eğer i != ZAMANI ve i != NEDENİ ve a[i] != b[i]: dön 0
+    dön 1
+
+# Bir cümleyi okur. Şartlar asıl cümlenin KOŞULU'na, "çünkü"den sonrası NEDENİ'ne bağlanır.
+iş cümleyi_oku(m)
+    m = sözlere_böl(m)
+    Ana = 0; Soru = 0; Sorulan = 0
+    koşul = 0
+    nedeni = 0
+    i = 0
+    döngü i < Kelime_n
+        önce = i
+        eğer bağlaç_mı(i): nedeni = aynı(Kelimeler[i], "çünkü"); i += 1
+        Koşullu = koşul
+        ö = yan_cümle(i, Kelime_n)
+        i = Sıra
+        eğer i == önce: i += 1
+        eğer Bu_soru: Soru = Bu_soru
+        eğer ö[ZAMANI] == ŞART ve ö[YÜKLEM]: ö[SIRADAKİ] = koşul; koşul = ö
+        yoksa eğer nedeni ve Ana: Ana[NEDENİ] = ö; nedeni = 0
+        yoksa eğer ö[YÜKLEM] veya değil Ana: ö[SIRADAKİ] = Ana; Ana = ö; Ana[KOŞULU] = koşul; koşul = 0
+        eğer anılır(ö[ÖZNE]): Son_anılan = ö[ÖZNE]
+        döngü j = NESNE .. ARACI + 1: eğer anılır(ö[j]): Öbür_anılan = ö[j]
+    dön m
+
+# ---------------------------------------------------------------- bilgi
+
+# a, b'nin bir türü mü? Aradaki basamak sayısının bir fazlası; değilse 0.
+iş türü_mü(a, b, derin)
+    eğer a == b: dön 1
+    eğer değil a veya değil b veya derin > 7: dön 0
+    eğer a[ASIL] != a
+        eğer a[ASIL] == b[ASIL]: dön (değil b[SIFAT] veya b[SIFAT] == a[SIFAT]) ve (değil b[SAHİP] veya türü_mü(a[SAHİP], b[SAHİP], derin + 1)) ve b[BAYRAK] & TEKTİR == 0
+        n = türü_mü(a[ASIL], b, derin + 1)
+        eğer n: dön n + 1
+    f = a[OLGU]
+    döngü f
+        eğer f[YÜKLEM] == Dir ve f[NESNE] ve değil f[DEĞİLİ] ve değil f[NEDENİ]
+            eğer f[NESNE][SINIF] == İSİM
+                n = türü_mü(f[NESNE], b, derin + 1)
+                eğer n: dön n + 1
+        f = f[SIRADAKİ]
+    dön 0
+
+iş canlı(k): dön k == Biri veya k == Öteki veya k == Ben veya k == Sen veya türü_mü(k, Canlı, 0)
+
+# Değişkenlerin bağlandığı varlıklar. Her kural kendi çerçevesini üste açar.
+Bağ = yer(64 * 32)
+iş değeri(k)
+    eğer k ve k[BAYRAK] & DEĞİŞKEN: dön Bağ[k[SON_AN]] veya k
+    dön k
+
+# Desendeki varlık gerçektekine uyuyor mu? Değişkense ona bağlanır.
+iş uyar_mı(a, b, öznedir)
+    eğer değil a: dön 1
+    eğer değil b: dön 0
+    eğer b[BAYRAK] & DEĞİŞKEN: dön b == a veya değil öznedir veya değil (a[BAYRAK] & DEĞİŞKEN) ve canlı(a)
+    eğer a[BAYRAK] & DEĞİŞKEN
+        t = Bağ + a[SON_AN] * 4
+        eğer t[0]: a = t[0]
+        yoksa
+            eğer (a == Biri veya a == Öteki veya a == Kim) ve değil canlı(b): dön 0
+            eğer a == Biri ve Bağ[1] == b veya a == Öteki ve Bağ[0] == b: dön 0
+            t[0] = b
+            dön 1
+    eğer a == b: dön 1
+    eğer a[SAHİP] ve a[SAHİP][BAYRAK] & DEĞİŞKEN: dön a[ASIL] == b[ASIL] ve uyar_mı(a[SAHİP], b[SAHİP], öznedir)
+    eğer a[SINIF] == FİİL
+        eğer değil a[SIFAT] veya değil b[SIFAT] veya b[SINIF] != FİİL: dön 0
+        dön eşle(a[SIFAT], b[SIFAT]) > 0
+    eğer öznedir: dön türü_mü(a, b, 0)
+    dön türü_mü(b, a, 0)
+
+# Desen olguya uyuyorsa ne kadar uzaktan uyduğunu (1 en yakın), uymuyorsa 0 döndürür.
+iş eşle(desen, f)
+    y = desen[YÜKLEM]
+    eğer y ve y != f[YÜKLEM]: dön 0
+    döngü i = NESNE .. NASILI + 1
+        eğer desen[i]: eğer değil uyar_mı(desen[i], f[i], 0): dön 0
+    dön uyar_mı(desen[ÖZNE], f[ÖZNE], 1)
+
+# Önermenin, değişkenleri doldurulmuş kopyası
+iş doldurulmuş(d)
+    ö = yeni_önerme()
+    kopyala(ö, d, ÖNERME)
+    döngü i = ÖZNE .. NASILI + 1
+        k = değeri(ö[i])
+        eğer k ve k[SINIF] == FİİL: eğer k[SIFAT]: k = mastarı(doldurulmuş(k[SIFAT]))
+        eğer k ve k[SAHİP] ve k[SINIF] != FİİL: eğer değeri(k[SAHİP]) != k[SAHİP]: k = varlık(k[ASIL], k[SIFAT], değeri(k[SAHİP]))
+        ö[i] = k
+    ö[KOŞULU] = 0; ö[SIRADAKİ] = 0; ö[NEDENİ] = 0
+    dön ö
+
+Olgular = yer(3000 * 4)
+Olgu_n = 0
+Kurallar = yer(1000 * 4)
+Kural_n = 0
+İlk_olgu = 0; Bakma = 0; Masalda = 0; Masal_kitabı = 0; Masal_kural_n = 0; Masal_n = 0; Biri = 0; Tutan = 0; Aykırı = 0; Sorulan = 0; Andığı = 0; Soruyor = 0; Çoğullu = 0; Sıfatlı = 0; Son_anılan = 0; Öbür_anılan = 0
+
+iş belle(ö)
+    eğer ö[KOŞULU]: Kurallar[Kural_n] = ö; Kural_n += Kural_n < 999
+    yoksa
+        k = ö[ÖZNE]
+        eğer değil k veya Olgu_n > 2990: dön 0
+        Olgular[Olgu_n] = ö
+        Olgu_n += 1
+        ö[SIRADAKİ] = k[OLGU]
+        k[OLGU] = ö
+    dön ö
+
+# Desene en yakından uyan, eşitlikte en yeni olgu
+iş hatırla(desen)
+    en_iyi = 0; uzak = 99
+    saklı = yer(24)
+    kopyala(saklı, Bağ, 24)
+    döngü i = Olgu_n - 1 .. İlk_olgu - 1 adım -1
+        kopyala(Bağ, saklı, 24)
+        f = Olgular[i]
+        eğer f != Bakma ve (Masalda veya değil (f[KAYNAĞI] & MASALIN))
+            u = eşle(desen, f)
+            eğer u ve u < uzak: en_iyi = f; uzak = u
+    kopyala(Bağ, saklı, 24)
+    eğer en_iyi: eşle(desen, en_iyi)
+    Uzaklık = uzak
+    dön en_iyi
+
+# Kuralın koşulları tutuyor mu? İlk tutan olguyu, koşul yoksa 1 döndürür.
+iş koşullar(k, derin, atla)
+    Aykırı = 0
+    ilk = 1
+    döngü k
+        eğer k != atla
+            d = doldurulmuş(k)
+            Bağ += 24; doldur(Bağ, 0, 24)
+            f = ara(d, derin)
+            Bağ -= 24
+            eğer değil f                                   # varlığını bilmediği uzuv yoktur
+                eğer değil k[DEĞİLİ]: dön 0
+                eğer değil Masalda
+                    eğer k[YÜKLEM] != Var veya değil d[ÖZNE] veya değil türü_mü(d[ÖZNE][ASIL], Uzuv, 0): dön 0
+                    eğer değişkenli(d): dön 0
+                    eğer ilk == 1: d[ZAMANI] = GENİŞ; ilk = d
+            eğer f
+                eğer f[DEĞİLİ] != k[DEĞİLİ]: Aykırı = 1; dön 0
+                eşle(k, f)
+                eğer ilk == 1: ilk = f
+        k = k[SIRADAKİ]
+    dön ilk
+
+# Önce hatırlar, bulamazsa kurallardan çıkarır.
+iş ara(desen, derin)
+    f = hatırla(desen)
+    eğer f veya değil derin: dön f
+    eğer desen[YÜKLEM] == Sev ve desen[NESNE]              # herkes kendininkini sever
+        eğer desen[ÖZNE] ve desen[NESNE][SAHİP] == desen[ÖZNE]: dön doldurulmuş(desen)
+    döngü i = 0 .. Kural_n
+        r = Kurallar[i]
+        eğer r[YÜKLEM] == desen[YÜKLEM] ve (Masalda veya değil (r[KAYNAĞI] & MASALIN)) ve (değil (r[KAYNAĞI] & GÖNLÜN) veya r[KOŞULU][ÖZNE] != Öteki)
+            Bağ += 24; doldur(Bağ, 0, 24)
+            f = 0
+            eğer eşle(r, desen)
+                neden = koşullar(r[KOŞULU], derin - 1, 0)
+                eğer neden: f = doldurulmuş(r); f[NEDENİ] = neden
+            Bağ -= 24
+            eğer f: eşle(desen, f); dön f
+    dön 0
+
+# ---------------------------------------------------------------- söylemek
+
+Söylenen = yer(0x8000)
+S_uç = Söylenen
+Cümle_başı = 1
+Dizi_yanı = yer(64); Dizi_yan_n = 0; Dizi_başı = 0      # yan yana söylenecek varlıklar
+
+iş öbür_harf(h)
+    eğer h == 'i': dön 'İ'
+    eğer h == 'ı': dön 'I'
+    eğer h >= 'a': dön h & ~32
+    dön h
+
+# Kurulan sözü cümleye katar.
+iş sözü_kat(k)
+    n = 0
+    p = Kurulan
+    özel = k ve k[BAYRAK] & ÖZEL
+    döngü p < Uç
+        h = p{0}
+        eğer özel ve n == uzunluk(k[SÖZ]): S_uç{0} = '\''; S_uç += 1
+        eğer değil n ve (Cümle_başı veya özel): h = öbür_harf(h)
+        S_uç{0} = h
+        S_uç += 1; p += 1; n += 1
+    S_uç{0} = ' '
+    S_uç += n > 0
+    S_uç{0} = 0
+    Cümle_başı = 0
+
+iş söz(m)
+    Uç = metin_kopyala(Kurulan, m)
+    sözü_kat(0)
+
+iş noktala(h)
+    eğer S_uç{-1} == ' ' ve S_uç{-2} != h: S_uç{-1} = h; S_uç{0} = ' '; S_uç{1} = 0; S_uç += 1
+    eğer h != ',': Cümle_başı = 1
+
+# Varlığı adıyla söyler; az önce anıldıysa "o" der.
+iş varlığı_söyle(k, hal, bir)
+    eğer k == Öteki: k = Biri                              # kim olduğu belli değilse "birini özlersen"
+    eğer k == Dizi_başı ve Dizi_yan_n
+        Dizi_başı = 0
+        döngü i = 0 .. Dizi_yan_n
+            varlığı_söyle(Dizi_yanı[i], hal, bir)
+            eğer i == Dizi_yan_n - 1: söz("ve") yoksa: noktala(',')
+    eğer k[SINIF] == FİİL ve k[SIFAT]: önermeyi_söyle(k[SIFAT], MASTAR, 0); dön
+    iyelik = 0
+    eğer k == Andığı ve k != Ben ve k != Sen ve hal: k = O_kökü
+    s = k[SAHİP]
+    eğer s
+        iyelik = 3
+        eğer s == Ben: iyelik = 1
+        yoksa eğer s == Sen: iyelik = 2
+        yoksa eğer s != Andığı: varlığı_söyle(s, TAMLAYAN, 0)
+    eğer k[SIFAT]: söz(k[SIFAT][SÖZ])
+    eğer Sıfatlı ve k[SINIF] == İSİM ve k[ASIL] == k ve değil hal: p = huyu_ne(k); eğer p: söz(p[SÖZ])
+    eğer k[BAYRAK] & TEKTİR ve değil (k[BAYRAK] & TANITILDI)
+        k[BAYRAK] |= TANITILDI
+        eğer k[HUYU]: söz(k[HUYU][SÖZ])
+        bir = 1
+    eğer k == Şey veya k == Bir_yer: bir = 1
+    eğer bir ve değil s ve k[SINIF] == İSİM ve değil (k[BAYRAK] & ÖZEL): söz("bir")
+    adı_çek(k, Çoğullu ve k[ASIL] == k ve değil k[SAHİP] ve k[SINIF] == İSİM ve değil hal ve canlı(k), iyelik, hal)
+    sözü_kat(k)
+
+# Bir şeyin bilinen niteliği: deniz mavidir
+iş huyu_ne(k)
+    f = k[OLGU]
+    döngü f
+        eğer f[YÜKLEM] == Dir ve f[NESNE] ve değil f[DEĞİLİ]: eğer f[NESNE][SINIF] == SIFATTIR: dön f[NESNE]
+        f = f[SIRADAKİ]
+    dön 0
+
+iş kişi_no(k): dön 3 - (k == Ben) * 2 - (k == Sen)
+
+iş özneyi_söyle(k, özneli)
+    eğer k ve (özneli ve kişi_no(k) == 3 veya özneli > 1): varlığı_söyle(k, 0, 0)
+
+iş tümleçleri_söyle(ö)
+    y = ö[YÜKLEM]; nesne = ö[NESNE]
+    eğer ö[KONUSU]: varlığı_söyle(ö[KONUSU], 0, 0); söz("hakkında")
+    eğer nesne ve ö[KAYNAĞI] & BELİRLİ: varlığı_söyle(nesne, BELİRTME, 0)
+    döngü i = 0 .. 4
+        yeri = [ÇIKIŞI, YERİ, ARACI, YÖNÜ][i]
+        eğer ö[yeri] ve (y != Dir veya nesne veya i != 1): varlığı_söyle(ö[yeri], [AYRILMA, BULUNMA, ARAÇLI, YÖNELME][i], 0)
+    eğer ö[NASILI] ve değil başta_mı(ö[NASILI]): söz(ö[NASILI][SÖZ])
+    eğer y != Dir ve nesne ve değil (ö[KAYNAĞI] & BELİRLİ): varlığı_söyle(nesne, 0, 0)
+
+iş başta_mı(k): dön k ve k[BAYRAK] & DAR                   # "bugün" başta, "çok" yüklemin önünde
+
+iş yüklemi_söyle(ö, zaman)
+    k = ö[ÖZNE]; y = ö[YÜKLEM]; nesne = ö[NESNE]
+    kişi = 3
+    eğer k: kişi = kişi_no(k)
+    soru = Soruyor == 1
+    eğer y == Var
+        eğer ö[DEĞİLİ]: kökü_al(Yok) yoksa: kökü_al(Var)
+        koşacı(zaman, 3, soru, 0)
+    yoksa eğer y == Dir
+        hal = 0
+        eğer değil nesne: nesne = ö[YERİ]; hal = BULUNMA
+        s = nesne[SAHİP]
+        iyelik = 0
+        eğer s: iyelik = kişi_no(s); eğer iyelik == 3: varlığı_söyle(s, TAMLAYAN, 0)
+        eğer nesne[SIFAT]: söz(nesne[SIFAT][SÖZ])
+        ad = nesne[SINIF] == İSİM ve değil hal ve değil (nesne[BAYRAK] & ÖZEL)
+        eğer ad ve değil iyelik ve değil (ö[KAYNAĞI] & OLUR): söz("bir")
+        adı_çek(nesne, 0, iyelik, hal)
+        eğer ö[KAYNAĞI] & OLUR veya zaman == GELECEK veya zaman > ŞART
+            sözü_kat(nesne)
+            fiili_çek(Ol, zaman, ö[DEĞİLİ], ö[YETERİ], kişi, soru)
+        yoksa
+            eğer ö[DEĞİLİ]: sözü_kat(nesne); Uç = metin_kopyala(Kurulan, "değil")
+            koşacı(zaman, kişi, soru, zaman == GENİŞ ve değil hal ve (ad veya nesne == Ne veya nesne == Kim veya nesne[SINIF] == SIFATTIR ve değil Soruyor ve k ve k[ASIL] == k))
+            sözü_kat(nesne)
+            dön
+    yoksa eğer y[SINIF] == ÜNLEM: kökü_al(y)
+    yoksa: fiili_çek(y, zaman, ö[DEĞİLİ], ö[YETERİ], kişi, soru ve zaman < EN_EKİ)
+    sözü_kat(0)
+
+# Önermeyi verilen zamanda söze döker. özneli: öznesi de söylensin. Şiirde dizilişi değişir.
+iş önermeyi_söyle(ö, zaman, özneli)
+    k = ö[ÖZNE]
+    eğer başta_mı(ö[NASILI]): söz(ö[NASILI][SÖZ])
+    döngü i = Diziliş * 3 .. Diziliş * 3 + 3
+        parça = "ötytyööytytö"{i}
+        eğer parça == 'ö': özneyi_söyle(k, özneli)
+        yoksa eğer parça == 't': tümleçleri_söyle(ö)
+        yoksa: yüklemi_söyle(ö, zaman)
+        eğer parça == 'ö' ve özneli ve k ve kişi_no(k) == 3: Andığı = k
+    eğer k ve kişi_no(k) == 3: Andığı = k
+
+# ---------------------------------------------------------------- kitap
+
+iş değişken(m, yuva)
+    k = kökü(m)
+    k[BAYRAK] |= DEĞİŞKEN
+    k[SON_AN] = yuva
+    dön k
+
+iş kitabı_oku(p)
+    sınıflar = ["isim", "sıfat", "fiil", "zarf", "bağlaç", "soru", "zamir", "ünlem"]
+    döngü p{0}
+        döngü p{0} == '#' veya p{0} == ' ' veya p{0} == 10: p += 1
+        m = p
+        döngü m{0} >= ' ' ve m{0} != ':' ve m{0} != '.': m += 1
+        eğer m{0} == ':'
+            m{0} = 0
+            sınıf = 0
+            döngü i = 0 .. 8: eğer aynı(sınıflar[i], p): sınıf = i + 1
+            eğer sınıf: sözlük(m + 1, sınıf, 0, 0)
+            yoksa eğer aynı(p, "masal"): Masal_kitabı = MASALIN
+            yoksa eğer aynı(p, "gönül"): Masal_kitabı = GÖNLÜN
+            yoksa
+                adları_bağla()
+                olumsuz = p{0} == '-'
+                p += olumsuz
+                sözlük(m + 1, İSİM, kökü(p) veya kök_koy(p, İSİM, 0), olumsuz)
+            m{0} = ':'
+            p = satır_sonu(m)
+        yoksa eğer p{0}
+            adları_bağla()
+            düşünürken(p)
+            p = cümleyi_oku(p)
+            eğer Ana
+                Ana[KAYNAĞI] |= Masal_kitabı
+                belle(Ana)
+                eğer Ana[KOŞULU] ve Masal_kitabı == MASALIN: Ana[NEDENİ] = Masal_kural_n; Masal_kural_n += 1
+                eğer Ana[KOŞULU]: Ana[KULLANILDI] = 0
+    Masal_kitabı = 0
+
+iş adları_bağla()
+    eğer Biri: dön
+    Biri = değişken("biri", 0); Öteki = değişken("öteki", 1); Şey = değişken("şey", 2)
+    Bir_yer = kök_koy("yer", İSİM, 0); Bir_yer[BAYRAK] = DEĞİŞKEN; Bir_yer[SON_AN] = 3
+    Kim = değişken("kim", 4); Ne = değişken("ne", 4); Nere = değişken("nere", 4); Nasıl = değişken("nasıl", 5)
+    Neden = kökü("neden"); Niye = kökü("niye"); Niçin = kökü("niçin")
+    Ben = kökü("ben"); Sen = kökü("sen"); O_kökü = kökü("o")
+    Bir = kökü("bir"); Yer = kökü("yer"); Var = kökü("var"); Yok = kökü("yok"); Değil = kökü("değil")
+    Hakkında = kökü("hakkında"); İçin = kökü("için"); Ol = fiili("ol"); Yap = fiili("yap"); Bilmek = fiili("bil"); Sev = fiili("sev")
+    Anlat = fiili("anlat"); Söyle = fiili("söyle"); Masal = kökü("masal"); Şiir = kökü("şiir"); Evet = kökü("evet"); Hayır = kökü("hayır")
+    Ad = kökü("ad"); Konuş = fiili("konuş"); Anla = fiili("anla"); Sevin = fiili("sevin"); Kahraman = kökü("kahraman")
+    Selam = kökü("selam"); Uzuv = kökü("uzuv"); Kişi = kökü("insan"); Yardım = fiili("yardım et"); İş = kökü("iş"); Et = fiili("et"); Teşekkür = kökü("teşekkür"); Canlı = kökü("canlı")
+    Dir = kök_koy("dır", 0, 0)
+    Diyen = Ben; Dinleyen = Sen; Diziliş = 0
+    Yolcu = kökü("yoldaş"); Eşya = kökü("eşya"); Masal_yeri = kökü("diyar"); Dert = kökü("dert"); Huylar = kökü("huy"); Er = fiili("er"); Gönül = kökü("gönül")
+
+# ---------------------------------------------------------------- konuşmak
+
+Bekleyen = 0                 # sorduğu, karşılığını beklediği soru
+Son_söz = 0; Açıklandı = 0; Soruldu = 0; Bekleyen_yer = 0             # karşılık önermenin neresine konacak
+Bulunan = yer(64)
+
+iş söyle_olguyu(f, özneli): Son_söz = f; önermeyi_söyle(f, f[ZAMANI], özneli)
+
+iş önerme(özne, yüklem, nesne, zaman)
+    ö = yeni_önerme()
+    ö[ÖZNE] = özne; ö[YÜKLEM] = yüklem; ö[NESNE] = nesne; ö[ZAMANI] = zaman
+    dön ö
+
+# Kuralı o anki bağlarla söyler: "masal dinlersen mutlu olursun"
+iş kuralı_söyle(r)
+    ko = r[KOŞULU]
+    d = doldurulmuş(r)
+    Andığı = 0
+    döngü ko
+        önermeyi_söyle(doldurulmuş(ko), ŞART, 1)
+        ko = ko[SIRADAKİ]
+    önermeyi_söyle(d, GENİŞ, d[ÖZNE] != Andığı)
+    noktala('.')
+
+iş sor_bunu(ö, yeri)
+    Soruyor = 2 - (yeri < 0)
+    önermeyi_söyle(ö, ö[ZAMANI], 2 - (yeri >= 0 ve ö[NESNE] != Nasıl))
+    Soruyor = 0
+    noktala('?')
+    Bekleyen = ö; Bekleyen_yer = yeri
+
+iş söyle_bilmem()
+    ö = önerme(Ben, Bilmek, 0, ŞİMDİ); ö[DEĞİLİ] = 1
+    önermeyi_söyle(ö, ŞİMDİ, 0); noktala('.')
+
+# "Bilmiyorum." Aynı işin bildiği bir yanı varsa onu söyler; tanımadığı bir söz geçtiyse onu,
+# yoksa bilip bilmediğini sorar. Yeri başkaysa bilir: karada yaşamaz, denizde yaşar.
+iş bilemez(ö)
+    d = doldurulmuş(ö)
+    döngü i = NESNE .. NASILI + 1: d[i] = 0
+    d[DEĞİLİ] = 0
+    f = 0
+    eğer d[ÖZNE] ve değil değişkenli(d) ve d[YÜKLEM] != Dir ve d[YÜKLEM] != Var: doldur(Bağ, 0, 24); f = hatırla(d)
+    eğer f == Son_söz: f = 0
+    eğer f ve f[YERİ] ve ö[YERİ] ve Soru == 1: söz("hayır"); noktala(',') yoksa: söyle_bilmem(); eğer f: söz("ama")
+    eğer f: g = doldurulmuş(f); g[ÖZNE] = ö[ÖZNE]; Andığı = 0; söyle_olguyu(g, 1); noktala('.'); dön
+    döngü i = ÖZNE .. ARACI + 1
+        eğer yeni_mi(ö[i]): sor_bunu(önerme(ö[i][ASIL], Dir, Ne, GENİŞ), NESNE); dön
+    eğer değil rastgele(2): sor_bunu(önerme(Sen, Bilmek, 0, ŞİMDİ), -1)
+
+# İlk kez duyduğu ad; bir kez sorar.
+iş yeni_mi(k)
+    eğer değil k veya değil (k[ASIL][BAYRAK] & YENİ) veya k[BAYRAK] & ÖZEL: dön 0
+    k[ASIL][BAYRAK] &= ~YENİ
+    dön k[SINIF] == İSİM ve değil türünü_bul(k[ASIL])
+
+# Desene uyan, birbirinden farklı en çok dört olguyu yakından uzağa toplar.
+iş topla(desen)
+    n = 0
+    son = 0
+    döngü n < 4
+        doldur(Bağ, 0, 24)
+        en_iyi = 0; uzak = 99
+        döngü i = Olgu_n - 1 .. -1 adım -1
+            f = Olgular[i]
+            var = f == Bakma veya f[KAYNAĞI] & MASALIN ve değil Masalda
+            döngü j = 0 .. n: var |= f == Bulunan[j]
+            eğer değil var
+                doldur(Bağ, 0, 24)
+                u = eşle(desen, f)
+                eğer u ve desen[ZAMANI] == ŞİMDİ: u += f[ZAMANI] != ŞİMDİ
+                eğer u ve u < uzak ve f[DEĞİLİ] == desen[DEĞİLİ]: en_iyi = f; uzak = u
+        eğer değil en_iyi veya son ve uzak > son: dön n
+        son = uzak
+        Bulunan[n] = en_iyi
+        n += 1
+    dön n
+
+# Aynı yüklemi paylaşanları tek cümlede dizer: "süt, et ve balık yer"
+iş dizerek_söyle(n, yeri, özne)
+    f = doldurulmuş(Bulunan[0])
+    f[NEDENİ] = 0
+    eğer özne: f[ÖZNE] = özne
+    döngü i = 1 .. n
+        g = Bulunan[i]
+        k = f[yeri]
+        ayrı = g[YÜKLEM] != f[YÜKLEM] veya f[yeri] == Ben veya g[yeri] == Ben veya değil k veya değil g[yeri]
+        döngü j = 0 .. i: ayrı |= Bulunan[j][yeri] == g[yeri]
+        eğer değil ayrı: ek = g[yeri]; Dizi_yanı[Dizi_yan_n] = ek; Dizi_yan_n += 1
+    Dizi_başı = f[yeri]
+    söyle_olguyu(f, 1 + (yeri == ÖZNE))
+    Dizi_başı = 0; Dizi_yan_n = 0
+    noktala('.')
+
+iş türünü_bul(k)
+    f = k[OLGU]; g = 0
+    döngü f
+        eğer f[YÜKLEM] == Dir ve f[NESNE] ve değil f[DEĞİLİ]: eğer f[NESNE][SINIF] != SIFATTIR ve f[NESNE][SINIF] != SORU: g = f
+        f = f[SIRADAKİ]
+    dön g
+
+# Kim olduğunu, sonra onun üç hâlini söyler. yalnız_iş: yalnızca ne yaptığını
+iş tanımla(k)
+    eğer k == Sen: eğer hatırla_uyanı(önerme(varlık(Ad, 0, Sen), Dir, 0, 0)): söyle_olguyu(Hatırlanan, 1); noktala('.')
+    anlat_onu(k, 0)
+iş anlat_onu(k, yalnız_iş)
+    ö = önerme(k, 0, 0, 0)
+    Andığı = 0
+    f = k[OLGU]; n = 0; türü = türünü_bul(k)
+    döngü f
+        olur = f[YÜKLEM] != Dir veya değil yalnız_iş ve f[NESNE] ve f[NESNE][SINIF] == SIFATTIR
+        eğer n < 12 ve olur: Bulunan[n] = f; n += 1
+        f = f[SIRADAKİ]
+    eğer yalnız_iş ve değil n: dön anlat_onu(k, 0)
+    eğer yalnız_iş: türü = 0
+    eğer türü: söyle_olguyu(türü, 1); noktala('.')
+    söylendi = 0
+    döngü n ve söylendi < 3
+        i = rastgele(n)
+        f = Bulunan[i]
+        n -= 1
+        Bulunan[i] = Bulunan[n]
+        eğer söylendi: noktala(',')
+        söyle_olguyu(f, değil (türü | söylendi))
+        söylendi += 1
+    eğer söylendi: noktala('.')
+    eğer değil (türü | söylendi) ve S_uç == Söylenen
+        söyle_bilmem()
+        eğer yeni_mi(k): sor_bunu(önerme(Sen, Bilmek, 0, ŞİMDİ), -1)
+
+# Hüküm bir kurala bağlıysa o kuralı bulur, bağlarını kurulu bırakır.
+iş uyan_kural(ö)
+    aday = 0
+    b = ö[NESNE]                                           # gönül kuralı yalnız kişiler içindir
+    gönülsüz = b ve b != Ben ve b != Sen ve değil türü_mü(b, Kişi, 0)
+    döngü i = 0 .. Kural_n
+        r = Kurallar[i]
+        doldur(Bağ, 0, 24)
+        eğer r[YÜKLEM] == ö[YÜKLEM] ve r[DEĞİLİ] == ö[DEĞİLİ] ve değil (r[KAYNAĞI] & (MASALIN | GÖNLÜN * gönülsüz)) ve eşle(r, ö)
+            Tutan = koşullar(r[KOŞULU], 2, 0)
+            eğer Tutan: dön r
+            eğer değil Aykırı ve değil aday: aday = r
+    Tutan = 0
+    doldur(Bağ, 0, 24)
+    eğer aday: eşle(aday, ö)
+    dön aday
+
+iş nedenini_söyle(ö)
+    ö[NASILI] = 0
+    doldur(Bağ, 0, 24)
+    f = ara(ö, 3)
+    eğer f: eğer f[DEĞİLİ] != ö[DEĞİLİ]: söz("ama"); söyle_olguyu(f, 1); noktala('.'); dön
+    eğer f ve f[NEDENİ] > 1
+        söz("çünkü"); söyle_olguyu(f[NEDENİ], 1); noktala('.')
+        dön
+    r = uyan_kural(ö)
+    eğer r
+        eğer Tutan > 1: söz("çünkü"); söyle_olguyu(Tutan, 1); noktala('.') yoksa: kuralı_söyle(r)
+        dön
+    eğer f: Son_söz = f
+    eğer f ve f[ÖZNE] != ö[ÖZNE] ve ö[ÖZNE]
+        söz("çünkü"); Andığı = 0
+        önermeyi_söyle(önerme(ö[ÖZNE], Dir, f[ÖZNE], GENİŞ), GENİŞ, 1); noktala(',')
+        söyle_olguyu(f, 1); noktala('.')
+        dön
+    bilemez(ö)
+
+iş evet_mi(ö)
+    doldur(Bağ, 0, 24)
+    d = ö[DEĞİLİ]
+    f = ara(ö, 3)
+    eğer f
+        söz(["hayır", "evet"][f[DEĞİLİ] == d]); noktala(',')
+        g = doldurulmuş(f)
+        g[ÖZNE] = ö[ÖZNE]
+        söyle_olguyu(g, 1); noktala('.')
+        eğer f[NEDENİ] > 1: söz("çünkü"); söyle_olguyu(f[NEDENİ], 1); noktala('.')
+        dön
+    f = 0
+    eğer ö[YÜKLEM] == Dir ve ö[NESNE] ve ö[ÖZNE]           # türü belliyse başka bir şey değildir
+        eğer ö[NESNE][SINIF] == İSİM: f = türünü_bul(ö[ÖZNE])
+    eğer f: söz("hayır"); noktala(','); söyle_olguyu(f, 1); noktala('.'); dön
+    r = uyan_kural(ö)
+    eğer r: kuralı_söyle(r); dön
+    bilemez(ö)
+
+# Hâlini değiştirecek kuralı arar: yorgunsan "uyursan yorgun olmazsın".
+iş öğüt_ver(ö)
+    kim = ö[KONUSU] veya Sen
+    f = kim[OLGU]
+    döngü f
+        eğer f[YÜKLEM] == Dir ve f[NESNE] ve değil f[DEĞİLİ]
+            d = önerme(kim, Dir, f[NESNE], GENİŞ)
+            d[DEĞİLİ] = 1
+            r = uyan_kural(d)
+            eğer r: kuralı_söyle(r); dön
+        f = f[SIRADAKİ]
+    r = uyan_kural(önerme(kim, Dir, kökü("mutlu"), GENİŞ))
+    eğer r: kuralı_söyle(r) yoksa: söyle_bilmem()
+
+iş bildiklerini_say()
+    döngü i = 0 .. 4
+        k = 0
+        döngü değil k veya k[SINIF] != İSİM: k = Olgular[rastgele(Olgu_n)][ÖZNE]
+        ö = önerme(Ben, Bilmek, k, GENİŞ)
+        ö[KAYNAĞI] = BELİRLİ
+        Bulunan[i] = ö
+    dizerek_söyle(4, NESNE, Ben)
+
+iş soruyu_yanıtla(ö)
+    k = ö[ÖZNE]; y = ö[YÜKLEM]; nasılı = ö[NASILI]
+    eğer sebep_mi(nasılı): nedenini_söyle(ö); dön
+    eğer nasılı == Nasıl ve ö[NESNE] == Şey: ö[NESNE] = Nasıl; ö[NASILI] = 0      # "nasıl bir şey"
+    g = ö[SIRADAKİ]
+    seçmeli = 0
+    eğer Soru == 1 ve g ve y == Dir: seçmeli = g[NESNE] ve ö[NESNE] ve g[ÖZNE] != Ben
+    eğer seçmeli
+        doldur(Bağ, 0, 24)
+        d = önerme(Ben, Sev, ö[NESNE], GENİŞ)
+        eğer değil hatırla(d) ve rastgele(2) veya hatırla(önerme(Ben, Sev, g[NESNE], GENİŞ)): d[NESNE] = g[NESNE]
+        d[KAYNAĞI] = BELİRLİ
+        eğer değil hatırla(d): belle(d)
+        söyle_olguyu(d, 1); noktala('.')
+        dön
+    eğer Soru == 1: evet_mi(ö); dön
+    eğer y == Dir ve (ö[NESNE] == Ne veya ö[NESNE] == Kim) ve k: tanımla(k); dön
+    eğer y == Yap ve ö[NESNE] == Ne
+        eğer ö[ZAMANI] == İSTEK veya ö[ZAMANI] == GEREK: öğüt_ver(ö); dön
+        eğer ö[ZAMANI] == GENİŞ: eğer k ve k[OLGU]: anlat_onu(k, 1); dön
+        ö[YÜKLEM] = 0; ö[NESNE] = 0
+    eğer y == Yap ve ö[NESNE] == İş: tanımla(k); dön
+    eğer y == Bilmek ve ö[NESNE] == Ne: bildiklerini_say(); dön
+    yeri = Sorulan
+    döngü i = ÖZNE .. NASILI + 1: eğer ö[i]: eğer ö[i][SINIF] == SORU: yeri = i
+    n = topla(ö)
+    eğer n: dizerek_söyle(n, yeri, k * (yeri > 0)); dön
+    r = uyan_kural(ö)
+    eğer r ve değil Sorulan: kuralı_söyle(r); dön
+    bilemez(ö)
+
+# f'den çıkan, daha bilinmeyen sonuçları Çıkanlar'a dizer.
+Çıkanlar = yer(256)
+iş sonuçlar(f)
+    n = 0
+    döngü i = 0 .. Kural_n
+        r = Kurallar[i]
+        k = r[KOŞULU]
+        döngü k ve n < 60
+            doldur(Bağ, 0, 24)
+            eğer k[YÜKLEM] == f[YÜKLEM] ve k[DEĞİLİ] == f[DEĞİLİ] ve değil (r[KAYNAĞI] & MASALIN) ve eşle(k, f)
+                eğer koşullar(r[KOŞULU], 1, k)
+                    d = doldurulmuş(r)
+                    d[NEDENİ] = f
+                    eğer değil değişkenli(d)
+                        doldur(Bağ, 0, 24)
+                        g = hatırla(d)
+                        eğer değil g veya g[DEĞİLİ] != d[DEĞİLİ] veya istek_mi(d): Çıkanlar[n] = d; n += 1
+            k = k[SIRADAKİ]
+    dön n
+
+iş değişkenli(d)
+    döngü i = ÖZNE .. NASILI: eğer d[i]: eğer d[i][BAYRAK] & DEĞİŞKEN: dön 1
+    dön 0
+
+# "Yağmur yağarsa ne olur?" Olmuş sayar, sonuçları izler.
+iş varsay(f)
+    döngü i = 0 .. 3
+        n = sonuçlar(f)
+        eğer değil n ve değil i: bilemez(f)
+        eğer değil n: dön
+        f = Çıkanlar[rastgele(n)]
+        eğer i: söz("sonra")
+        önermeyi_söyle(f, GENİŞ, 1); noktala('.')
+
+# Bir sorunun cevabını önermedeki yerine koyar.
+iş cevabı_yerleştir(ö)
+    b = Bekleyen
+    k = ö[NESNE] veya ö[ÖZNE] veya ö[NASILI]
+    eğer Bekleyen_yer == ÖZNE ve değil k: dön 0
+    döngü i = YERİ .. ARACI + 1: eğer ö[i]: k = ö[i]
+    eğer değil k: dön 0
+    d = yeni_önerme()
+    kopyala(d, b, ÖNERME)
+    d[Bekleyen_yer] = k
+    dön d
+
+# Masal ya da şiir ister mi?
+iş istek_mi(ö)
+    n = ö[NESNE] veya ö[ÖZNE]
+    eğer değil n: dön 0
+    dön (n[ASIL] == Masal veya n[ASIL] == Şiir) * n[ASIL]
+
+iş yap_bunu(ne, konu)
+    Yapılacak = ne; Yapılacak_konu = konu
+
+# Sen de öyle misin, neden öylesin, o nedir: karşısındakini merak eder.
+iş merak_et(ö)
+    nesne = ö[NESNE]
+    döngü i = ÖZNE .. ARACI + 1
+        eğer yeni_mi(ö[i]): sor_bunu(önerme(ö[i][ASIL], Dir, Ne, GENİŞ), NESNE); dön
+    d = doldurulmuş(ö)
+    eğer ö[YÜKLEM] == Var: eğer değil ö[DEĞİLİ]: sor_bunu(önerme(ö[ÖZNE], Dir, Nasıl, GENİŞ), NESNE)
+    yoksa eğer değil ö[NEDENİ] ve (ö[YÜKLEM] != Dir veya nesne ve nesne[SINIF] == SIFATTIR)
+        d[NASILI] = Neden
+        sor_bunu(d, NASILI)
+
+iş dinle_bunu(ö)
+    eğer ö[ÖZNE] == Sen ve ö[YÜKLEM] == Dir ve ö[NESNE]    # "ben Zeynep": adım Zeynep
+        eğer ö[NESNE][BAYRAK] & ÖZEL: ö[ÖZNE] = varlık(Ad, 0, Sen)
+    eğer ö[NESNE] == Şey ve ö[ÖZNE] == Sen                 # "bir şey soracağım": sor
+        önermeyi_söyle(önerme(Sen, ö[YÜKLEM], 0, 0), EMİR, 0); noktala('.')
+        dön
+    eğer ö[NASILI] ve değil başta_mı(ö[NASILI]): ö[NASILI] = 0
+    eğer hatırla_uyanı(ö)
+        g = Hatırlanan
+        eğer g[DEĞİLİ] != ö[DEĞİLİ]
+            söz("ama"); söyle_olguyu(g, 2); noktala('.')
+        yoksa eğer Uzaklık == 1
+            söz("biliyorum"); noktala('.')
+            dön
+    belle(ö)
+    k = ö[NESNE]
+    eğer k ve k[BAYRAK] & ÖZEL ve ö[ÖZNE][ASIL] == Ad       # "kedimin adı Pamuk": Pamuk bir kedidir
+        s = ö[ÖZNE][SAHİP]
+        eğer s ve s != Sen ve s != Ben: belle(önerme(k, Dir, s, GENİŞ))
+        eğer s == Sen: söz(Selam[SÖZ]); noktala(','); kökü_al(k); sözü_kat(k); noktala('.')
+    n = sonuçlar(ö)
+    açık = Açıklandı; denildi = 0
+    sorulsun = değil açık
+    eğer açık: önermeyi_söyle(önerme(Ben, Anla, 0, GEÇMİŞ), GEÇMİŞ, 0); noktala('.')
+    Açıklandı = 0
+    döngü i = 0 .. n
+        d = Çıkanlar[i]
+        eğer d[ÖZNE] == Ben
+            eğer d[YÜKLEM] == Anlat veya d[YÜKLEM] == Söyle
+                Soruyor = 1; önermeyi_söyle(d, İSTEK, 0); Soruyor = 0; noktala('?')
+                Bekleyen = d; Bekleyen_yer = -1
+                sorulsun = 0
+            yoksa: önermeyi_söyle(d, ŞİMDİ, 0); noktala('.'); sorulsun &= d[YÜKLEM] != Sevin
+        yoksa eğer sorulsun | açık ve değil denildi
+            denildi = 1
+            söz("öyleyse"); önermeyi_söyle(d, GENİŞ, 1); noktala('.')
+    eğer ö[ÖZNE] == Sen
+        d = doldurulmuş(ö); d[ÖZNE] = Ben
+        eğer d[NESNE] == Ben: d[NESNE] = Sen
+        doldur(Bağ, 0, 24)
+        g = hatırla(d)
+        de = g != 0
+        eğer değil g ve ö[NESNE] ve ö[NESNE] != Ben ve ö[YÜKLEM] != Dir: d[NESNE] = 0; g = hatırla(d)
+        eğer g ve g[DEĞİLİ] == ö[DEĞİLİ]
+            eğer de: söz("ben de") yoksa: söz("ben")
+            söyle_olguyu(g, 0); noktala('.')
+    eğer ö[YÜKLEM] == Dir ve k ve değil ö[DEĞİLİ] ve sorulsun: eğer k[SINIF] == İSİM ve ö[ÖZNE][ASIL] != Ad: miras(ö)
+    eğer sorulsun: merak_et(ö)
+
+# "Penguen kuştur" sözünden "öyleyse penguen yumurtlar" çıkar.
+iş miras(ö)
+    n = 0
+    k = ö[NESNE]
+    döngü k ve değil n
+        f = k[OLGU]
+        k = 0
+        döngü f ve n < 9
+            eğer f[YÜKLEM] == Dir
+                eğer f[NESNE] ve f[NESNE][SINIF] == İSİM: k = f[NESNE]
+            yoksa eğer f[ZAMANI] == GENİŞ: Bulunan[n] = f; n += 1
+            f = f[SIRADAKİ]
+    eğer n
+        d = doldurulmuş(Bulunan[rastgele(n)])
+        d[ÖZNE] = ö[ÖZNE]
+        eğer hatırla_uyanı(d) ve Hatırlanan[DEĞİLİ] == d[DEĞİLİ]: söz("öyleyse"); söyle_olguyu(d, 1); noktala('.')
+
+iş hatırla_uyanı(ö)
+    doldur(Bağ, 0, 24)
+    Hatırlanan = hatırla(ö)
+    dön Hatırlanan
+
+iş yanıtla()
+    ö = Ana
+    b = Bekleyen
+    y = ö[YÜKLEM]
+    eğer değil Soru ve b
+        eğer değil y veya y == Evet veya y == Hayır
+            eğer Bekleyen_yer < 0 ve y
+                Bekleyen = 0
+                eğer y == Evet
+                    eğer istek_mi(b): yap_bunu(istek_mi(b), b[KONUSU]) yoksa: dinle_bunu(b)
+                yoksa: b[DEĞİLİ] ^= 1; eğer değil istek_mi(b): dinle_bunu(b)
+                dön
+            eğer Bekleyen_yer >= 0
+                d = cevabı_yerleştir(ö)
+                eğer d: ö = d; y = ö[YÜKLEM]
+        yoksa eğer ö[ZAMANI] == EMİR: b = 0
+        yoksa eğer Bekleyen_yer == NASILI ve b[KAYNAĞI] & MASALIN     # masaldan sorduğunun cevabı
+            Bekleyen = 0
+            b[NASILI] = 0; Masalda = 1
+            g = hatırla_uyanı(b)[NEDENİ]
+            ö[ÖZNE] = andığı(ö[ÖZNE], 0); ö[NASILI] = 0
+            eğer ö[NESNE]: ö[NESNE] = andığı(ö[NESNE], 0)
+            doldur(Bağ, 0, 24)
+            eğer eşle(ö, g): söz("evet") yoksa: söz("hayır")
+            noktala(','); söz("çünkü"); söyle_olguyu(g, 1); noktala('.')
+            dön
+        yoksa eğer Bekleyen_yer == NASILI: b[NASILI] = 0; eğer hatırla_uyanı(b): Hatırlanan[NEDENİ] = ö; Açıklandı = ö[NEDENİ] == 0
+    Bekleyen = 0
+    eğer değil y
+        eğer sebep_mi(ö[NASILI]) ve Son_söz: nedenini_söyle(doldurulmuş(Son_söz)); dön
+        eğer ö[ÖZNE] veya ö[NESNE]: tanımla(ö[ÖZNE] veya ö[NESNE]) yoksa: söyle_bilmem()
+        dön
+    eğer y[SINIF] == ÜNLEM ve y[BAYRAK] & YUMUŞAR: y = Et; ö[NESNE] = Teşekkür
+    eğer y == Et ve ö[NESNE] == Teşekkür: önermeyi_söyle(önerme(Ben, Sevin, 0, 0), ŞİMDİ, 0); noktala('.'); dön
+    eğer y[SINIF] == ÜNLEM
+        eğer y == Evet veya y == Hayır: söz("peki") yoksa: söz(y[SÖZ])
+        noktala('.')
+        eğer y[BAYRAK] & DAR ve değil Soruldu: Soruldu = 1; sor_bunu(önerme(Sen, Dir, Nasıl, GENİŞ), NESNE)
+        dön
+    eğer ö[ZAMANI] == EMİR
+        eğer istek_mi(ö): yap_bunu(istek_mi(ö), ö[KONUSU] veya ö[ÖZNE] * (ö[ÖZNE] != Ben ve ö[ÖZNE] != Sen ve ö[ÖZNE][ASIL] != istek_mi(ö))); dön
+        eğer y == Yardım: öğüt_ver(ö); dön
+        eğer değil ö[DEĞİLİ] ve (y == Anlat veya y == Söyle veya y == Konuş): tanımla(ö[KONUSU] veya ö[NESNE] veya Ben); dön
+        ö[ÖZNE] = Ben; ö[YETERİ] = değil ö[DEĞİLİ]; ö[DEĞİLİ] = 1        # "yalan söyleme": söylemem
+        önermeyi_söyle(ö, GENİŞ, 0); noktala('.')
+        dön
+    eğer Soru
+        eğer ö[KOŞULU] ve (ö[NESNE] == Ne veya ö[ÖZNE] == Ne): varsay(ö[KOŞULU]); dön
+        soruyu_yanıtla(ö)
+    yoksa eğer ö[KOŞULU]: belle(ö); söz("öğrendim"); noktala('.')
+    yoksa: dinle_bunu(ö)
+
+# Öğrendiklerini okurun ağzından, düz yazıyla saklar; bir dahaki uyanışında yeniden okur.
+iş deftere_yaz(m, n)
+    d = dosya("meddah defteri")
+    p = yer(n + 8)
+    boy = 0
+    eğer d: boy = d[D_BOY]; Boş -= n + 11 & -4; p = yer(boy + n + 8); kopyala(p, d[D_METİN], boy)
+    kopyala(p + boy, m, n)
+    boy += n
+    kopyala(p + boy, ".\n", 2)
+    dosya_yaz("meddah defteri", p, boy + 2)
+
+# Okurun sözüne karşılığı Söylenen'e yazar.
+iş konuş(m)
+    S_uç = Söylenen; S_uç{0} = 0; Cümle_başı = 1
+    Diyen = Sen; Dinleyen = Ben
+    Yapılacak = 0
+    döngü m{0}
+        Andığı = 0; Masalda = 0
+        ilk = m
+        m = cümleyi_oku(m)
+        eğer Ana
+            ö = Ana
+            yanıtla()
+            eğer değil Soru ve ö[ZAMANI] == GENİŞ ve ö[YÜKLEM] ve (ö[ÖZNE] != Sen veya ö[YÜKLEM] != Dir): deftere_yaz(ilk, m - ilk)
+    eğer Yapılacak == Masal: masal_anlat(Yapılacak_konu)
+    yoksa eğer Yapılacak: şiir_söyle(Yapılacak_konu)
+    yoksa eğer S_uç == Söylenen: söyle_olguyu(önerme(Ben, Anla, 0, GEÇMİŞ), 0); noktala('.')
+    dön Söylenen
+
+# ---------------------------------------------------------------- masal
+
+# Masal önce yaşanır, sonra anlatılır. Bir kahraman seçilir, derdiyle yola bırakılır; kitaptaki
+# masal kuralları olayları birbirinden doğurur. Kitapta sonra gelen kural masalda da sonraya kalır.
+Masal_olayları = yer(256)
+Masal_kişileri = yer(64)
+
+iş masal_unut()
+    n = 0
+    döngü i = 0 .. Olgu_n
+        f = Olgular[i]
+        eğer f[KAYNAĞI] & MASALIN ve f[ZAMANI] == MİŞLİ
+            k = f[ÖZNE]
+            p = k + OLGU * 4                               # zincirden çıkar
+            döngü p[0] ve p[0] != f: p = p[0] + SIRADAKİ * 4
+            eğer p[0]: p[0] = f[SIRADAKİ]
+        yoksa: Olgular[n] = f; n += 1
+    Olgu_n = n
+    Masal_n = 0
+
+iş olay(ö, neden)
+    ö[ZAMANI] = MİŞLİ
+    ö[KAYNAĞI] |= MASALIN
+    ö[NEDENİ] = neden
+    belle(ö)
+    eğer Olay_n < 40: Masal_olayları[Olay_n] = ö; Olay_n += 1
+    dön ö
+
+# türü'nden, daha masala girmemiş biri; tek kişidir, türünün bütün bildiklerini taşır.
+iş yeni_kişi(türü)
+    n = 0; k = 0
+    döngü i = 0 .. Olgu_n
+        f = Olgular[i]
+        eğer f[YÜKLEM] == Dir ve f[NESNE] == türü ve değil f[DEĞİLİ]
+            var = 0
+            döngü j = 0 .. Masal_n: var |= Masal_kişileri[j][ASIL] == f[ÖZNE]
+            eğer değil var: n += 1; eğer değil rastgele(n): k = f[ÖZNE]
+    eğer k: dön kişi_koy(k)
+    dön 0
+
+iş kişi_koy(k)
+    a = kök_koy(k[SÖZ], k[SINIF], k[BAYRAK] | TEKTİR)
+    a[ASIL] = k
+    Masal_kişileri[Masal_n] = a
+    Masal_n += Masal_n < 15
+    dön a
+
+# türü'nün örneklerinden biri: huy, yer, eşya
+iş örneği(türü)
+    n = 0; k = 0
+    döngü i = 0 .. Olgu_n
+        f = Olgular[i]
+        eğer f[YÜKLEM] == Dir ve f[NESNE] == türü ve değil f[DEĞİLİ]: n += 1; eğer değil rastgele(n): k = f[ÖZNE]
+    dön k
+
+iş serbestleri_bağla(d)
+    döngü i = ÖZNE .. NASILI
+        k = d[i]
+        eğer k ve k[BAYRAK] & DEĞİŞKEN
+            s = k[SON_AN]
+            eğer değil Bağ[s]
+                eğer değil s: Bağ[s] = Masal_kişileri[0]
+                yoksa eğer s == 1: Bağ[s] = yeni_kişi(Yolcu); Tanışılan = Bağ[s]
+                yoksa eğer s == 2: Bağ[s] = örneği(Eşya) yoksa: Bağ[s] = örneği(Masal_yeri)
+            eğer değil Bağ[s]: dön 0
+    dön 1
+
+iş masal_kur(konu)
+    masal_unut()
+    Masalda = 1
+    Olay_n = 0
+    kahraman = 0
+    eğer konu ve canlı(konu): kahraman = kişi_koy(konu[ASIL]) yoksa: kahraman = yeni_kişi(Kahraman)
+    d = örneği(Dert)
+    kahraman[HUYU] = d
+    olay(önerme(kahraman, Dir, d, MİŞLİ), 0)
+    ö = önerme(Kahraman, Dir, kahraman, MİŞLİ)
+    ö[KAYNAĞI] = MASALIN
+    belle(ö)
+    uzunluğu = 22
+    döngü Olay_n < uzunluğu + 6
+        en_iyi = -9999; seçilen = 0; neden = 0
+        kopyala(Bağ + 1024, Bağ, 24)
+        döngü i = 0 .. Kural_n
+            r = Kurallar[i]
+            eğer r[KAYNAĞI] & MASALIN ve değil r[KULLANILDI]
+                sıra = r[NEDENİ] * 100 / Masal_kural_n - Olay_n * 100 / uzunluğu
+                k = r[KOŞULU] * (sıra > -40)              # vakti geçmiş kurala bakılmaz
+                döngü k
+                    döngü j = 0 .. Olay_n
+                        f = Masal_olayları[j]
+                        doldur(Bağ, 0, 24)
+                        uydu = k[YÜKLEM] == f[YÜKLEM] ve k[DEĞİLİ] == f[DEĞİLİ]
+                        eğer uydu: uydu = eşle(k, f)
+                        eğer uydu
+                            p = (j - Olay_n) * 15 - mutlak(sıra) + rastgele(40)
+                            eğer p > en_iyi
+                                eğer koşullar(r[KOŞULU], 0, k)
+                                    eğer değil Bağ[0]: Bağ[0] = kahraman
+                                    d = doldurulmuş(r)
+                                    var = 0                # aynı kişi aynı işi iki kez yapmaz
+                                    döngü l = 1 .. Olay_n: var |= Masal_olayları[l][ÖZNE] == d[ÖZNE] ve Masal_olayları[l][YÜKLEM] == d[YÜKLEM]
+                                    eğer değil var: en_iyi = p; seçilen = r; neden = f; kopyala(Bağ + 1024, Bağ, 24)
+                    k = k[SIRADAKİ]
+        eğer değil seçilen: çık
+        kopyala(Bağ, Bağ + 1024, 24)
+        Tanışılan = 0
+        eğer değil serbestleri_bağla(seçilen): seçilen[KULLANILDI] = 1; geç
+        seçilen[KULLANILDI] = 1
+        eğer Tanışılan: Huy = örneği(Huylar) yoksa: Huy = 0
+        olay(doldurulmuş(seçilen), neden)
+        eğer Huy: belle_huy(Tanışılan)
+        eğer seçilen[YÜKLEM] == Er: çık
+    döngü i = 0 .. Kural_n: Kurallar[i][KULLANILDI] = 0
+
+iş belle_huy(k)
+    ö = önerme(k, Dir, Huy, MİŞLİ)
+    ö[KAYNAĞI] = MASALIN
+    belle(ö)
+    k[HUYU] = Huy
+
+# Olay ardındakini doğurduysa ona bağlanır: "su verince tilki sevinmiş", "ormana gidip".
+iş masal_anlat(konu)
+    döngü deneme = 0 .. 20                                 # yarım kalan masal anlatılmaz
+        masal_kur(konu)
+        eğer Masal_olayları[Olay_n - 1][YÜKLEM] == Er: çık
+    Andığı = 0
+    bağlı = 0; özne = 0; çıktı = 0
+    döngü i = 0 .. Olay_n
+        f = Masal_olayları[i]
+        g = Masal_olayları[i + 1] * (i + 1 < Olay_n)
+        eğer değil i: f = önerme(f[ÖZNE], Var, 0, MİŞLİ); g = 0
+        zaman = MİŞLİ
+        eğer g ve değil bağlı ve g[YÜKLEM] != Dir ve f[YÜKLEM] != Dir
+            eğer g[ÖZNE] == f[ÖZNE]: eğer rastgele(5): zaman = İP_EKİ
+            eğer g[ÖZNE] != f[ÖZNE] ve g[NEDENİ] == f: zaman = İNCE_EKİ
+        eğer değil bağlı
+            eğer i == 1: söz("bir gün")
+            yoksa eğer f[YÜKLEM] == Er veya zaman == İP_EKİ ve g[YÜKLEM] == Er: söz("sonunda")
+            yoksa eğer değil (çıktı veya f[ÖZNE][BAYRAK] & TEKTİR): söz("birden"); çıktı = 1
+        önermeyi_söyle(f, zaman, f[ÖZNE] != özne)
+        özne = f[ÖZNE]
+        bağlı = zaman != MİŞLİ
+        eğer zaman == İP_EKİ                               # "tilkiyle karşılaşıp onu taşımış"
+            eğer f[ARACI]: Andığı = f[ARACI]
+            eğer f[NESNE] ve f[NESNE] == g[NESNE]: g[NESNE] = 0; Masal_olayları[i + 1] = doldurulmuş(g); g[NESNE] = f[NESNE]
+        eğer değil bağlı: noktala('.')
+    f = 0                                                  # dinleyen anladı mı?
+    döngü değil f veya değil f[NEDENİ]: f = Masal_olayları[rastgele(Olay_n)]
+    d = doldurulmuş(f); d[NASILI] = Neden
+    sor_bunu(d, NASILI)
+
+# ---------------------------------------------------------------- şiir
+
+# Bir kıtanın önce anlamı bulunur: iki dize konunun kendisinden, iki dize gönülden. Sonra her
+# anlam, zamanı, dizilişi, sıfatı değiştirile değiştirile hece sayısını tutturana dek söylenir;
+# tutanlardan kafiyeli dördü seçilir.
+sabit DİZE_BOYU = 64, EN_ÇOK = 200
+Dizeler = yer(4 * EN_ÇOK * DİZE_BOYU)
+Dize_sayıları = yer(16)
+Kıta = yer(16)
+Hece = 7
+
+iş hecesi(m)
+    n = 0
+    döngü m{0}: n += ünlü(m{0}); m += 1
+    dön n
+
+# İki dizenin sonu kaç harf uyuşuyor? Aynı sözle bitiyorsa kafiye değildir.
+iş uyak(a, b)
+    p = a + uzunluk(a); q = b + uzunluk(b)
+    n = 0
+    döngü p{-1} == q{-1} ve p{-1} > ' ' ve p > a: p -= 1; q -= 1; n += 1
+    eğer p{-1} <= ' ' veya q{-1} <= ' ' veya p == a: dön 0
+    dön n
+
+iş dizeleri_dene(sıra, ö, sonrası)
+    n = 0
+    k = ö[ÖZNE]
+    zarfı = ö[NASILI]
+    döngü i = 0 .. 800
+        zaman = i % 5
+        çeşit = i / 5
+        Diziliş = çeşit & 3
+        Çoğullu = çeşit >> 2 & 1
+        Sıfatlı = çeşit >> 3 & 1
+        z = çeşit >> 4
+        eğer z > 1: ö[NASILI] = kökü(["yine", "bugün", "şimdi", "hiç", "artık", "her gün", "sonunda", "birden"][z - 2])
+        eğer z == 5 ve değil ö[DEĞİLİ]: geç
+        S_uç = Söylenen; S_uç{0} = 0; Cümle_başı = 1; Andığı = 0
+        önermeyi_söyle(ö, zaman, (z == 1) * 2 + (sıra < 3 veya z & 1))
+        eğer sonrası: noktala(','); önermeyi_söyle(sonrası, zaman, 1)
+        ö[NASILI] = zarfı
+        S_uç{-1} = 0
+        d = dizesi(sıra, n)
+        eğer S_uç - Söylenen < DİZE_BOYU - 2 ve hecesi(Söylenen) == Hece ve n < EN_ÇOK ve (zaman != MİŞLİ veya k != Ben)
+            metin_kopyala(d, Söylenen)
+            d{DİZE_BOYU - 1} = zaman; d{DİZE_BOYU - 2} = z
+            var = 0
+            döngü j = 0 .. n: var |= aynı(d, dizesi(sıra, j))
+            n += değil var
+    Diziliş = 0; Çoğullu = 0; Sıfatlı = 0
+    Dize_sayıları[sıra] = n
+    dön n
+
+iş içinde_mi(ö, k)
+    döngü i = ÖZNE .. ARACI + 1: eğer ö[i] ve ö[i][ASIL] == k: dön 1
+    dön 0
+
+# Konuyu anan bir olgu ya da kural sonucu; gönül: yalnız bir kişiyle ötekinin arasında geçen
+iş anlam_bul(konu, gönül)
+    n = 0; seçilen = 0
+    döngü i = 0 .. Olgu_n + Kural_n
+        f = Olgular[i]
+        eğer i >= Olgu_n: f = Kurallar[i - Olgu_n]
+        olur = değil (f[KAYNAĞI] & MASALIN) ve f[ÖZNE] != Sen
+        eğer gönül: olur &= i >= Olgu_n ve f[KAYNAĞI] & GÖNLÜN != 0
+        yoksa
+            olur &= içinde_mi(f, konu) veya f[KOŞULU] ve içinde_mi(f[KOŞULU], konu)
+            olur &= f[ÖZNE] != Biri ve (f[YÜKLEM] != Dir veya f[NESNE] ve f[NESNE][SINIF] == SIFATTIR)
+        eğer olur: n += 1; eğer değil rastgele(n): seçilen = f
+    dön seçilen
+
+iş kıta_kur(konu)
+    döngü deneme = 0 .. 30
+        düşünürken(0)
+        Boş_eski = Boş
+        a = anlam_bul(konu, 0)
+        b = anlam_bul(konu, 0)
+        g = anlam_bul(0, 1)
+        eğer a ve b ve g
+            doldur(Bağ, 0, 24)
+            Bağ[0] = Ben; Bağ[1] = Sen
+            eğer rastgele(3): Bağ[0] = varlık(Gönül, 0, Ben)
+            a2 = a[KOŞULU]                                 # yağmur yağar / dere taşar
+            c = 0
+            eğer a2: b = a; a = a2; eğer rastgele(2): c = b; b = anlam_bul(konu, 0)
+            eğer a != b
+                n = dizeleri_dene(0, a, c) ve dizeleri_dene(1, b, 0)
+                n = n ve dizeleri_dene(2, doldurulmuş(g[KOŞULU]), 0) ve dizeleri_dene(3, doldurulmuş(g), 0)
+                eğer n: eğer kafiyele(): dön 1
+        Boş = Boş_eski
+    dön 0
+
+iş dizesi(sıra, i): dön Dizeler + (sıra * EN_ÇOK + i) * DİZE_BOYU
+
+iş kafiyele()
+    en_iyi = 0
+    döngü i = 0 .. Dize_sayıları[0]
+        döngü j = 0 .. Dize_sayıları[1]
+            u = uyak(dizesi(0, i), dizesi(1, j))
+            eğer u > 1 ve dizesi(0, i){DİZE_BOYU - 2} != dizesi(1, j){DİZE_BOYU - 2}
+                döngü l = 0 .. Dize_sayıları[3]
+                    v = küçüğü(uyak(dizesi(0, i), dizesi(3, l)), uyak(dizesi(1, j), dizesi(3, l)))
+                    p = (küçüğü(u, 4) + küçüğü(v, 4)) * 8 + rastgele(12) + 30
+                    p += (dizesi(0, i){DİZE_BOYU - 1} == dizesi(1, j){DİZE_BOYU - 1}) * 9
+                    p += (dizesi(0, i){DİZE_BOYU - 1} == dizesi(3, l){DİZE_BOYU - 1}) * 9
+                    z = dizesi(3, l){DİZE_BOYU - 2}
+                    p -= (z == dizesi(0, i){DİZE_BOYU - 2} veya z == dizesi(1, j){DİZE_BOYU - 2}) * 20
+                    p -= ((z > 1) + (dizesi(0, i){DİZE_BOYU - 2} > 1) + (dizesi(1, j){DİZE_BOYU - 2} > 1)) * 7
+                    eğer v > 1 ve p > en_iyi
+                        en_iyi = p
+                        Kıta[0] = dizesi(0, i); Kıta[1] = dizesi(1, j); Kıta[3] = dizesi(3, l)
+    eğer en_iyi
+        n = 0; az = 99          # üçüncü dize dördüncüyle aynı zamanda olsun, doldurma söz yinelenmesin
+        döngü i = 0 .. Dize_sayıları[2]
+            d = dizesi(2, i)
+            z = d{DİZE_BOYU - 2}
+            p = (z > 1) + rastgele(2)
+            döngü j = 0 .. 4: eğer j != 2: p += (z == Kıta[j]{DİZE_BOYU - 2} ve z > 1) * 9
+            eğer d{DİZE_BOYU - 1} == Kıta[3]{DİZE_BOYU - 1} ve p < az: n = 1; az = p; Kıta[2] = d
+        eğer değil n: dön 0
+    dön en_iyi
+
+iş şiir_söyle(konu)
+    Hece = 7 + rastgele(2)
+    oldu = konu ve kıta_kur(konu[ASIL])
+    döngü i = 0 .. 9
+        eğer değil oldu: oldu = kıta_kur(örneği(kökü("ilham")))
+    S_uç = Söylenen; S_uç{0} = 0
+    eğer oldu: döngü i = 0 .. 4: S_uç = metin_kopyala(metin_kopyala(S_uç, Kıta[i]), "\n")
+    dön Söylenen
+
+# ---------------------------------------------------------------- uyanış
+
+p = dosya("akıl")[D_METİN]
+döngü değil aynı_başı(p, "\n# Kitap\n"): p += 1
+kitabı_oku(p + 9)
+Diyen = Sen; Dinleyen = Ben; Son_anılan = 0; Öbür_anılan = 0
+eğer dosya("meddah defteri"): kitabı_oku(dosya("meddah defteri")[D_METİN])
+sohbet(konuş)

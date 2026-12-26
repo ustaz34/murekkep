@@ -1,9 +1,7 @@
 // DUR tuşuna en olmadık anda basılınca geride bozuk bir şey kalmaz.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { sistemiDerle, Başsız } from '../araclar/ortak.mjs';
-import { bayta } from '../js/harfler.js';
+import { sistemiDerle, Başsız, meddahınAklı, yaprağınaKoy } from '../araclar/ortak.mjs';
 import { EKRAN } from '../js/makine.js';
 
 const d = sistemiDerle({ sessiz: true });
@@ -50,11 +48,9 @@ test('matbaa: derlerken DUR, derleyicinin adlarını bozmaz', () => {
   }
 });
 
-test('meddah: beyin sayfası düşerken DUR, sonraki açılışı karartmaz', () => {
-  const şair = readFileSync(new URL('../veri/sair/sair.bin', import.meta.url)), baş = Buffer.alloc(28);
-  baş.set(bayta('şair')); baş.writeInt32LE(-şair.length, 24);
+test('meddah: aklının yaprağı düşerken DUR, sonraki açılışı karartmaz', () => {
   const b = aç(6);
-  b.taranacak.push(Buffer.concat([baş, şair]));
+  b.taranacak.push(yaprağınaKoy('akıl', meddahınAklı()));
   b.senaryo('bekle 600; dokun 180 476');
   for (let i = 0; !b.genel('Örtü'); i++) { assert.ok(i < 100, 'sayfa okunmadı'); b.kareYürüt(); }
   b.senaryo('bekle 40; kes; bekle 40; tuş giriş; bekle 300');

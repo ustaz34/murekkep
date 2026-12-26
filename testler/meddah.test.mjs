@@ -1,114 +1,126 @@
-// Meddah: beyni kâğıdın arkasından gelir; makinede söylediği şiir, ilk örneğinin (veri/sair/sair.mjs)
-// aynı numarayla yazdığının harfi harfine aynısı mı?
+// Meddah: aklı kâğıdın arkasından gelir, kitabını okuyarak uyanır. Dinler, düşünür, nedenini söyler,
+// öğrenir, masal kurar, şiir söyler; içinde hazır cümle yoktur.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { KÖK, sıra, sistemiDerle, Başsız } from '../araclar/ortak.mjs';
-import { bayta, metne } from '../js/harfler.js';
-import { yukle, siir } from '../veri/sair/sair.mjs';
+import { sistemiDerle, Başsız, dolapYap, meddahınAklı, yaprağınaKoy } from '../araclar/ortak.mjs';
+import { metne } from '../js/harfler.js';
 
-const beyin = new Uint8Array(readFileSync(join(KÖK, 'veri/sair/sair.bin'))), örnek = yukle(beyin);
-const BİÇİMLER = ['mani', 'kosma', 'semai', 'ilahi'], DİZE = 312;          // DİZE: kaynak/meddah.kalem
-const DÜĞMELER = ['Mani', 'Koşma', 'Semai', 'İlahi', 'Ayak ver', 'Bir daha', 'Sakla', 'Cönk'];
+const sistem = sistemiDerle({ sessiz: true }), akıl = meddahınAklı();
 
-// Ek yaprağın içindeki: ad, eksi boy (sıkıştırılmamış demektir), dosyanın kendisi
-function paket(ad, veri) {
-  const p = Buffer.alloc(28 + veri.length);
-  p.set(bayta(ad)); p.writeInt32LE(-veri.length, 24); p.set(veri, 28);
-  return new Uint8Array(p);
-}
-
-function meddahıAç(taranacak) {
-  const çekirdekte = sıra().çekirdek.map(({ yol }) => yol);
-  const ek = ['kaynak/katip', 'kaynak/okuma', 'veri/gravur/gravur', 'kaynak/matbaa', 'kaynak/hattat', 'kaynak/meddah']
-    .map((y) => join(KÖK, y + '.kalem')).filter((y) => !çekirdekte.includes(y));
-  const d = sistemiDerle({ sessiz: true, ek, uygulama: 'meddah' }), b = new Başsız(d, { kareMs: 100 });
-  b.taranacak.push(...taranacak);
-  b.kareYürüt();
-  b.komutlar.length = 0;                                 // sistemin açılışı bütçeye girmez
+function meddahıAç(seçenek = {}) {
+  const b = new Başsız(sistem, { kareMs: 33, ...seçenek });
   const { bayt, sözcük } = b.makine;
-  const genel = (ad) => sözcük[d.derleyici.simgeler.get(ad).değer];
+  const genel = (ad) => sözcük[sistem.derleyici.simgeler.get(ad).değer];
   const metin = (p) => metne(bayt.subarray(p, bayt.indexOf(0, p)));
   const o = {
     b, genel,
-    bekle(koşul) { for (let n = 0; !koşul(); n++) { assert.ok(n < 4000, 'takıldı'); b.kareYürüt(); } },
-    düğmesiHazır: () => bayt[0xC0000 + 466 * 48 + 22] === 255,       // beynini isteyen düğmenin üst kenarı
-    düğme(ad) { const i = DÜĞMELER.indexOf(ad); b.senaryo(`dokun ${52 + i % 4 * 85} ${467 + (i >> 2) * 27}; bekle 3`); },
-    dizeler() {
-      return [...metin(genel('Düzeni'))].map((_, i) => {
-        let p = genel('Dizeler') + (i + 1) * DİZE - 1;
-        while (bayt[p - 1]) p--;
-        return metin(p);
-      });
+    bekle(koşul, ne) { for (let n = 0; !koşul(); n++) { assert.ok(n < 3000, `takıldı: ${ne}`); b.kareYürüt(4e9); } },
+    // Son karşılığın satırları
+    söz() {
+      const satırlar = [];
+      for (let i = genel('Yeni_satır'); i < genel('Satır_n'); i++) satırlar.push(metin(sözcük[genel('Söz_satırları') / 4 + i] + 1));
+      return satırlar;
     },
-    // Şiirin bitmesini bekler, ilk örneğin aynı numarayla yazdığıyla karşılaştırır.
-    şiir(ayak) {
-      o.bekle(() => genel('Aşama') === 1);
-      o.bekle(() => genel('Aşama') === 2);
-      const seçim = { bicim: BİÇİMLER[genel('Biçim')], tohum: genel('Şiir_no'), ayak }, ş = siir(örnek, seçim);
-      assert.ok(ş.kitalar.length, `ilk örnek vazgeçti: ${JSON.stringify(seçim)}`);
-      // Uygun söz bulamayan ilk örnek şiiri yarıda keser, makine bulana dek arar.
-      const ilk = ş.kitalar.flat(), bu = o.dizeler();
-      assert.deepEqual(bu.slice(0, ilk.length), ilk, JSON.stringify(seçim));
-      return { ...seçim, dizeler: ş.metin.split(/\n+/) };
-    },
-    dosya(ad) {
-      const s = Buffer.from(b.saklanan ?? []), i = s.indexOf(Buffer.from([...bayta(ad), 0]));
-      return i < 0 ? null : s.subarray(i + 24, i + 24 + s.readInt32LE(i - 4));
+    uyandı: () => genel('Satır_n') > 0 && !genel('Okuduğu') === false && metin(genel('Okuduğu')) === '',
+    sor(soru) {
+      const önce = genel('Yeni_satır');
+      b.senaryo(`yaz ${soru}; tuş giriş`);
+      o.bekle(() => genel('Yeni_satır') > önce && genel('Satır_n') > genel('Yeni_satır'), soru);
+      return o.söz().join(' ').trim();
     },
   };
   return o;
 }
+function konuşkan(saklanan = dolapYap({ akıl: akıl })) {
+  const o = meddahıAç({ saklanan });
+  o.b.bölümeGit(6);
+  o.bekle(o.uyandı, 'uyanmıyor');
+  return o;
+}
 
-test('beynini kâğıdın arkasında bulur, numarası verilen şiiri söyler, saklar', () => {
-  const o = meddahıAç([paket('kedi', new Uint8Array(500)), paket('şair', beyin)]), { b } = o;
-  o.bekle(o.düğmesiHazır);
+test('aklını kâğıdın arkasında bulur, okuyarak uyanır, önce kendisi konuşur', () => {
+  const o = meddahıAç(), { b } = o;
+  b.taranacak.push(yaprağınaKoy('kedi', new Uint8Array(500)), yaprağınaKoy('akıl', akıl));
+  b.bölümeGit(6);
+  const düğmesi = () => b.makine.bayt[0xC0000 + 466 * 48 + 22] === 255;
+  o.bekle(düğmesi, 'düğme gelmedi');
   b.senaryo('tuş sekme; tuş giriş; bekle 5');            // yanlış yaprak: "Bu kimin?"
-  o.bekle(o.düğmesiHazır);
-  assert.equal(o.dosya('şair'), null);
+  o.bekle(düğmesi, 'yeniden sormadı');
   b.senaryo('tuş sekme; tuş giriş');
-  const ilk = o.şiir();
-  assert.deepEqual([ilk.bicim, ilk.tohum], ['mani', 1206]);
-  assert.ok(Buffer.from(o.dosya('şair')).equals(Buffer.from(beyin)));
-
-  o.düğme('Ayak ver');
-  b.senaryo('yaz Zeynep; tuş giriş');                    // büyük harf küçülür
-  const adlı = o.şiir('zeynep');
-  assert.match(adlı.dizeler[0], / zeynep$/);
-  o.düğme('Sakla');
-  assert.equal(metne(o.dosya('şiirler')),
-    ['= Cönk', 'Sakladığın şiirler:', '= Zeynep', `*Mani ${adlı.tohum}*`, '*', ...adlı.dizeler].join('\n\n'));
-  o.düğme('Cönk');
-  b.senaryo('bekle 20; tuş çık; bekle 2');               // cönkten sayfasına döner
-  assert.equal(o.genel('Aşama'), 3);
-
-  o.düğme('Koşma');
-  o.şiir('zeynep');
-  o.düğme('Semai');
-  o.düğme('Ayak ver');
-  b.senaryo('tuş sil; '.repeat(6) + 'yaz 34; tuş giriş');
-  assert.equal(o.şiir().tohum, 34);
-  o.düğme('İlahi');
-  o.şiir();
-  // Beynin yaprağının sayfaya serildiği tek kare dışında hiçbir kare 1,5 milyon komutu aşmaz.
-  const ağır = b.komutlar.filter((n) => n > 1.5e6);
-  assert.ok(ağır.length === 1 && ağır[0] < 8e6, `ağır kareler: ${ağır}`);
+  o.bekle(o.uyandı, 'uyanmıyor');
+  assert.ok(Buffer.from(b.saklanan).includes(Buffer.from(akıl)), 'aklı dolaba konmadı');
+  assert.equal(o.söz().join(' ').trim(), 'Selam. Sen nasılsın?');
 });
 
-test('dar ayaktan vazgeçer', () => {
-  const o = meddahıAç([paket('şair', beyin)]), ayak = () => o.b.makine.bayt[o.genel('Ayak') + 1];
-  o.bekle(o.düğmesiHazır);
-  o.b.senaryo('dokun 180 477; bekle 60');
-  // Bunlara kafiye bulmak zordur; üçünden birinde olsun pes edip kendi kafiyesiyle söylemeli.
-  for (const söz of ['şiir', 'dua', 'yol']) {
-    o.düğme('Ayak ver');
-    o.b.senaryo('tuş sil; '.repeat(4) + `yaz ${söz}; tuş giriş`);
-    o.bekle(() => o.genel('Aşama') === 1);
-    assert.ok(ayak());
-    o.bekle(() => o.genel('Aşama') === 2);
-    assert.ok(o.dizeler().every((d) => d.length > 10), o.dizeler().join('/'));
-    if (!ayak()) return;
+test('dinler, düşünür, nedenini söyler', () => {
+  const o = konuşkan();
+  for (const [soru, cevap] of [
+    ['at uçar mı', 'Hayır, at uçmaz. Çünkü kanadı yok.'],
+    ['ben neden uyumam', 'Birini özlersen uyumazsın.'],
+    ['sen neden ağlamazsın', 'Çünkü gözüm yok.'],
+    ['üzgünüm', 'Üzülüyorum. Öyleyse ağlarsın. Neden üzgünsün?'],
+    ['çünkü kedim öldü', 'Anladım. Üzülüyorum.'],
+    ['uzulur musun', 'Evet, üzülürüm. Çünkü üzgünsün.'],                   // harfleri şapkasız da anlar
+    ['balık karada yaşar mı', 'Hayır, balık denizde yaşar.'],
+    ['insan neden ölür', 'Çünkü insan bir canlıdır, canlı ölür.'],
+    ['ne yapıyosun', 'Ben seninle konuşuyorum.'],
+    ['zürafa ot yer', 'Zürafa nedir?'],
+    ['zürafa bir hayvandır', /^Öyleyse zürafa .*\.$/],
+    ['zürafa ne yer', 'Zürafa ot yer.'],
+    ['zürafa konuşur mu', 'Hayır, zürafa konuşmaz.'],
+    ['penguen bir kuştur', /^Öyleyse penguen .*\.$/],
+    ['penguen uçmaz', /^Ama /],
+    ['penguen uçar mı', 'Hayır, penguen uçmaz.'],
+    ['Biri çok gülerse karnı ağrır', 'Öğrendim.'],
+    ['çocuk çok gülerse ne olur', 'Çocuğun karnı ağrır.'],
+    ['kedimin adı Pamuk', 'Anladım.'],
+    ['Pamuk süt içer mi', 'Evet, Pamuk süt içer.'],
+    ['hoşça kal', 'Hoşça kal.'],
+  ]) {
+    const söz = o.sor(soru);
+    if (cevap instanceof RegExp) assert.match(söz, cevap, soru); else assert.equal(söz, cevap, soru);
   }
-  assert.fail('hiçbirinden vazgeçmedi');
+});
+
+test('öğrendiğini unutmaz, geçici hâlini saklamaz', () => {
+  const o = konuşkan();
+  o.sor('zürafa ot yer'); o.sor('zürafa bir hayvandır'); o.sor('yorgunum');
+  const kayıt = o.b.saklanan, yeni = konuşkan(kayıt);
+  assert.equal(yeni.sor('zürafa ot yer mi'), 'Evet, zürafa ot yer.');
+  assert.doesNotMatch(metne(kayıt), /yorgunum\./);
+});
+
+test('masal kurar: baştan sona bağlı, her seferinde başka', () => {
+  const o = konuşkan(), masallar = new Set();
+  for (let i = 0; i < 8; i++) {
+    const m = o.sor('masal anlat');
+    assert.match(m, /^(Yoksul|Yalnız|Meraklı) bir \S+ varmış\. Bir gün /);
+    assert.match(m, /[Ss]onunda .*muradına er\S+ .*neden .*\?$/);
+    const cümleler = m.split('. ');
+    assert.equal(new Set(cümleler).size, cümleler.length, `cümle yineleniyor: ${m}`);
+    masallar.add(m);
+    assert.match(o.sor(m.match(/[^.]+\?$/)[0].slice(0, -1).trim()), /^Çünkü /);   // sorduğunu kendi bilir
+  }
+  assert.equal(masallar.size, 8);
+});
+
+test('şiir söyler: ölçülü, kafiyeli', () => {
+  const o = konuşkan(), hece = (d) => d.match(/[aeıioöuüâîAEIİOÖUÜ]/g).length;
+  for (const istek of ['şiir söyle', 'bana deniz hakkında bir şiir söyle', 'şiir söyle', 'şiir söyle']) {
+    o.sor(istek);
+    const d = o.söz().map((s) => s.trim()).filter(Boolean);
+    assert.equal(d.length, 4, d.join('/'));
+    assert.ok([7, 8].includes(hece(d[0])) && d.every((x) => hece(x) === hece(d[0])), `ölçü bozuk: ${d.join('/')}`);
+    for (const j of [1, 3]) assert.equal(d[0].slice(-2), d[j].slice(-2), `kafiye yok: ${d.join('/')}`);
+  }
+});
+
+test('içinde hazır cümle yoktur', () => {
+  const [program, kitap] = metne(akıl).split('\n# Kitap\n');
+  for (const [, m] of program.matchAll(/"((?:\\.|[^"\\])*)"|#.*/g)) {
+    assert.ok(!m || m.split(/\s+/).filter(Boolean).length <= 2, `uzun metin: "${m}"`);
+  }
+  // Masalın cümleleri kitapta da yoktur: kitapta yalnız "Biri … -sa … -r" kuralları durur.
+  const o = konuşkan();
+  for (const c of o.sor('masal anlat').split('. ')) assert.ok(!kitap.includes(c), `kitapta hazır duruyor: ${c}`);
 });

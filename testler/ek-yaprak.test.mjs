@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { KÖK, sistemiDerle, Başsız, ekranGri, dolapYap } from '../araclar/ortak.mjs';
+import { KÖK, sistemiDerle, Başsız, ekranGri, dolapYap, meddahınAklı, yaprağınaKoy } from '../araclar/ortak.mjs';
 import { yapraklariBul, Toplayici } from '../js/yaprak-oku.js';
 import { bayta, metne } from '../js/harfler.js';
 import { kâğıdaDök, fotoğrafla } from './cekim.mjs';
@@ -55,17 +55,19 @@ test('dosya ekrandan geçer', () => {
   assert.deepEqual(başkaMakineyeVer(oku(ekranGri(b.makine.bayt, b.adres, 2), 6, 8)), { ad: 'mektup', metin: mektup });
 });
 
-// Arka yüzün son sütunundaki yaprak dolaptaki "şair" dosyasıdır. Kâğıt baş aşağı da okunur.
-test('şair arka yüzden okunur', () => {
-  const beyin = Uint8Array.from({ length: 12700 }, (_, i) => i * 2654435761 >>> 24);
+// Arka yüzün son sütunundaki yaprak dolaptaki "akıl" dosyasıdır; sıkışıp sığar. Kâğıt baş aşağı
+// da okunur.
+test("Meddah'ın aklı arka yüzden okunur", () => {
+  const akıl = meddahınAklı();
   const b = makine(`kâğıdı_ser(75, 36)
     yaprak_kur(PUL_ENİ, PUL_BOYU, ONARIM)
     arka_yüzü_bas(yer(0x12000), 1000)
-    kâğıdı_çıkar()`, { saklanan: dolapYap({ şair: beyin }) });
-  for (let i = 0; i < 400 && !b.kâğıtlar.length; i++) b.kareYürüt();
-  const [, m, n] = matbaa.match(/şair = dosya[^]*?yaprak_kur\((\d+), (\d+)/).map(Number);
+    kâğıdı_çıkar()`, { saklanan: dolapYap({ akıl: akıl }) });
+  for (let i = 0; i < 900 && !b.kâğıtlar.length; i++) b.kareYürüt();
+  const [, m, n] = matbaa.match(/akıl = dosya[^]*?yaprak_kur\((\d+), (\d+)/).map(Number);
   const foto = fotoğrafla(kâğıdaDök(b.kâğıtlar[0], 300 / sabit('GÖZE')), { dönük: 3.1 });
-  const v = Buffer.from(oku(foto, m, n));
-  assert.equal(metne(v.subarray(0, 24)).replace(/\0.*/s, ''), 'şair');
-  assert.ok(Buffer.compare(v.subarray(28), beyin) === 0, 'yapraktan çıkan, basılanla aynı değil');
+  const v = Buffer.from(oku(foto, m, n)), paket = yaprağınaKoy('akıl', akıl);
+  assert.ok(paket.length <= v.length, `akıl yaprağa sığmıyor: ${paket.length} > ${v.length}`);
+  assert.ok(Buffer.compare(v.subarray(0, paket.length), paket) === 0, 'yapraktan çıkan, basılanla aynı değil');
+  assert.deepEqual(başkaMakineyeVer(v), { ad: 'akıl', metin: metne(akıl) });
 });
