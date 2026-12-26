@@ -13,9 +13,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
-import { KÖK, sistemiDerle } from '../araclar/ortak.mjs';
+import { KÖK, sistemiDerle, dolapYap } from '../araclar/ortak.mjs';
 import { görüntü as sistemGörüntüsü } from '../araclar/yap.mjs';
 import { yaprakla, damlala } from '../js/yaprak-yaz.js';
+import { Dolap, özet } from '../okuyucu/saklama.js';
 import { TR, EN } from '../okuyucu/sozler.js';
 import { pdfYap } from '../okuyucu/pdf.js';
 import { Çevirici } from '../okuyucu/ornekleme.js';
@@ -425,3 +426,15 @@ test('dosya olarak açılır; dili değişir; olağan geçişle de makineye var�
   await dene(s);
   await s.waitForSelector('#geçiş', { state: 'detached' });
 }, { yer: `file://${SİTE}/index.html`, reducedMotion: 'no-preference' }));
+
+test("sayfanın eskiden verdiği akıl kalkar, okurun dokunduğu ve öğrettikleri kalır", () => {
+  const eski = new Uint8Array(500).fill(65), defter = new Uint8Array(33).fill(66), d = new Dolap();
+  d.sakla = (v) => { d.veri = v; return true; };
+  const kur = (akıl) => { d.veri = dolapYap({ mektup: new Uint8Array(10).fill(67), akıl, 'meddah defteri': defter }); };
+  kur(eski);
+  assert.ok(d.eskiyseKaldır('akıl', [özet(eski)]));
+  assert.deepEqual(d.veri, dolapYap({ mektup: new Uint8Array(10).fill(67), 'meddah defteri': defter }));
+  const değişmiş = eski.slice(); değişmiş[7]++;
+  kur(değişmiş);
+  assert.ok(!d.eskiyseKaldır('akıl', [özet(eski)]) && d.içinde('akıl'));
+});

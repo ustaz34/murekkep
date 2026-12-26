@@ -15,6 +15,7 @@ import { join, resolve } from 'node:path';
 import { KÖK, meddahınAklı, yaprağınaKoy } from './ortak.mjs';
 import { metne } from '../js/harfler.js';
 import { TR } from '../okuyucu/sozler.js';
+import { özet } from '../okuyucu/saklama.js';
 import { pdfYap } from '../okuyucu/pdf.js';
 import { bağla } from '../okuyucu/araclar/bagla.mjs';
 import { bastır, bölümler, kâğıtBiçimi, önYüz, damlalarıSıkıştır } from '../okuyucu/araclar/bas.mjs';
@@ -124,7 +125,7 @@ function sayfaYap(dosya, { adı, özeti, biçemler, betik, işçiler, gömülü 
 
 sayfaYap('index.html', {
   adı: 'sayfa.ad', özeti: 'sayfa.anlat', biçemler: ['stil.css'], betik: 'ana', işçiler: ['hoparlor-isci', 'oku-isci'],
-  gömülü: { görüntü: kodla(görüntü), sıkı, akıl: akıl.toString('base64'), wasm: readFileSync(join(KÖK, 'okuyucu/makine.wasm')).toString('base64'), hat, biçim, üstlük, bölümler: bölümler().map(({ ad, ne }) => [ad, ne.replaceAll("'", '’')]) },
+  gömülü: { görüntü: kodla(görüntü), sıkı, akıl: akıl.toString('base64'), akılÖzeti: özet(meddahınAklı()), wasm: readFileSync(join(KÖK, 'okuyucu/makine.wasm')).toString('base64'), hat, biçim, üstlük, bölümler: bölümler().map(({ ad, ne }) => [ad, ne.replaceAll("'", '’')]) },
 });
 // Geliştirirken gömülen ham görüntü kâğıda sığmaz, röntgeni de çekilemez.
 if (!sıkı) sayfaYap('rontgen.html', {

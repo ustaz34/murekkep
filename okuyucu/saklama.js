@@ -65,15 +65,33 @@ export class Dolap {
     return true;
   }
   async boşalt() { this.veri = null; await yaz('dolap', null); }
-  // Dolapta bu adla bir dosya var mı? Kayıtların biçimini kaynak/dolap.kalem anlatır.
-  içinde(ad) {
+  // Dolaptaki dosyanın kaydı: [başı, boyu, içi]. Kayıtların biçimini kaynak/dolap.kalem anlatır.
+  kayıt(ad) {
     const v = this.veri, boylar = v && new DataView(v.buffer, v.byteOffset, v.byteLength);
     for (let i = 8, boy; v && i + 32 <= v.length; i += boy) {
-      if (metne(v.subarray(i + 8, i + 32)).split('\0')[0] === ad) return true;
       if ((boy = boylar.getInt32(i, true)) < 32) break;
+      if (metne(v.subarray(i + 8, i + 32)).split('\0')[0] === ad) return [i, boy, v.subarray(i + 32, i + 32 + boylar.getInt32(i + 4, true))];
     }
-    return false;
+    return null;
   }
+  içinde(ad) { return !!this.kayıt(ad); }
+
+  // Sayfanın eskiden verdiği, okurun hiç dokunmadığı dosyayı kaldırır: yenisi yerine gelebilsin.
+  // Değiştirilmiş olanın özeti tutmaz, o kalır.
+  eskiyseKaldır(ad, eskiler) {
+    const k = this.kayıt(ad);
+    if (!k || !eskiler.includes(özet(k[2]))) return false;
+    const [i, boy] = k, v = new Uint8Array(this.veri.length - boy);
+    v.set(this.veri.subarray(0, i)); v.set(this.veri.subarray(i + boy), i);
+    new DataView(v.buffer).setInt32(4, v.length, true);
+    return this.sakla(v);
+  }
+}
+
+export function özet(bayt) {
+  let h = 0x811c9dc5;
+  for (const x of bayt) h = Math.imul(h ^ x, 0x01000193);
+  return (h >>> 0).toString(16);
 }
 
 // Küçük tercihler (dil, negatif, ses)

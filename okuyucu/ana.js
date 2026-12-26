@@ -9,7 +9,7 @@ import { Okuma } from './okuma.js';
 import { MakineSayfası } from './makine-sayfasi.js';
 import { Matbaa } from './matbaa.js';
 import { geçiş, gözeNoktaları } from './gecis.js';
-import { Dolap, yaz, oku } from './saklama.js';
+import { Dolap, yaz, oku, tercih } from './saklama.js';
 import { Ses } from './ses.js';
 
 const bul = (s) => document.querySelector(s);
@@ -64,6 +64,15 @@ addEventListener('popstate', () => {
 let kâğıtsız = false;                       // "Kâğıtsız dene" ile mi açıldı?
 let açılış = null;                          // sürmekte olan açılıştan vazgeçirecek AbortController
 
+// Meddah'ın aklı dolaba bir kez konur. Sayfanın verdiği akıl yenilendiyse eskisi kalkar, Meddah bir
+// dahaki açılışında yenisini ister; öğrendikleri ayrı bir defterde durur, onlara dokunulmaz.
+const ESKİ_AKILLAR = ['bc305ef'];
+function aklıTazele() {
+  if (!kâğıtsız) return;                     // kâğıdı olanın aklı kâğıdındadır
+  dolap.eskiyseKaldır('akıl', [...ESKİ_AKILLAR, tercih.al('akıl')].filter((ö) => ö && ö !== gömülü.akılÖzeti));
+  tercih.koy('akıl', gömülü.akılÖzeti);
+}
+
 // Bilgisayarı açar; kâğıdın noktalarından ilk sayfası olur. sahne(): geçişte uçacak levhalar ve
 // kalkacak noktalar (gecis.js)
 async function bilgisayarıAç(veri, sahne) {
@@ -75,7 +84,7 @@ async function bilgisayarıAç(veri, sahne) {
   if (kap.hidden) kap.classList.add('geliyor');
   kap.classList.add('uyuyor');
   makine.göster();
-  const sayfa = Promise.all([bilgisayar.kur(veri), dolap.aç()]).then(() => bilgisayar.uyandır({ akıt: !hareketAz(), iptal }));
+  const sayfa = Promise.all([bilgisayar.kur(veri), dolap.aç().then(aklıTazele)]).then(() => bilgisayar.uyandır({ akıt: !hareketAz(), iptal }));
   const başlarken = () => {
     // Okuma sayfası kapağın önündedir: o kalkarken arkasından kapak görünmesin.
     if (okuma.açık) { kapak.gizle(); okuma.kapat(); } else { kapak.kap.inert = true; kapak.kap.classList.add('soluyor'); }
@@ -265,7 +274,11 @@ function dosyalarıDinle() {
 // Bir kez açılan sayfa internetsiz de açılır. Dosya olarak açılmışsa zaten elindedir.
 function sakla() {
   if (!/^https?:$/.test(location.protocol)) { bul('link[rel=manifest]')?.remove(); return; }
-  navigator.serviceWorker?.register('cevrimdisi.js').catch(() => {});
+  const sw = navigator.serviceWorker;
+  if (!sw) return;
+  // Site yenilendiyse, daha bir şey açılmadan sayfa da yenilenir.
+  if (sw.controller) sw.addEventListener('controllerchange', () => { if (!açılıyor && !makine.açık && !okuma.açık && !makine.bilgisayar.uyanık) location.reload(); }, { once: true });
+  sw.register('cevrimdisi.js').catch(() => {});
 }
 
 async function başla() {
