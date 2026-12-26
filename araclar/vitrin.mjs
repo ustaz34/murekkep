@@ -45,7 +45,7 @@ const sahneler = {
   sazende: () => { const b = aç(3); b.senaryo('bekle 620'); return b; },
   hezarfen: () => { const b = aç(4); b.senaryo('bekle 100; dokun 180 480; bekle 80; dokun 180 300; bekle 40'); return b; },
   mangala: () => { const b = aç(5); b.senaryo('bekle 180'); return b; },
-  meddah: () => { const b = aç(6, akıl); b.senaryo("bekle 200; yaz Ayşe Ali'yi seviyor; tuş giriş; bekle 90; yaz Ayşe neden uyumaz?; tuş giriş; bekle 90; yaz sen ağlar mısın?; tuş giriş; bekle 90; yaz masal anlat; tuş giriş; bekle 500"); return b; },
+  meddah: () => { const b = aç(6, akıl); b.senaryo("bekle 200; yaz annem hasta ne yapayım; tuş giriş; bekle 90; yaz özür dilesem mi; tuş giriş; bekle 90; yaz masal anlat; tuş giriş; bekle 500"); return b; },
   matbaa: () => { const b = aç(7); b.senaryo('tuş sekme; tuş giriş'); for (let i = 0; i < 105; i++) b.kareYürüt(); return b; },
   ornekler: () => { const b = aç(8); b.senaryo('bekle 30'); return b; },
   kilavuz: () => { const b = aç(9); b.senaryo('tuş sağ; bekle 90; tuş sağ; bekle 160'); return b; },

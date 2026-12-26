@@ -54,7 +54,9 @@ iş görüntüyü_kur()
     d = yer(0x8000)
     ayrı_derle(["çekirdek", "derleyici", "açılış"], 3, 0x38000, 0x78000, 0xe00, d)
     kod = d + 8
-    m = yer(Kayıtlar + Kayıtlar[1] - DOLAP + 0x4000)               # sıkışacaklar: model, veri, kaynak
+    n = 0x4000                                                     # okurun yazdıkları sıkışmaz
+    döngü i = Dosyalar .. Dosyalar + Asıl_sayısı * 16 adım 16: n += i[D_BOY] + 32
+    m = yer(n)                                                     # sıkışacaklar: model, veri, kaynak
     ayrı_derle(["model"], 1, 0x30000, 0x34000, 8, m)
     ayrı_derle(["model"], 1, 0x30000, 0x30000 + m[0], 8, m)        # verisi kodunun ardında
     n = m[0] + m[1]
@@ -160,7 +162,7 @@ sabit SÜTUN_ENİ = 6500, SÜTUN_BAŞI = 3300, SÜTUN_BOYU = 24624, SÜTUN_KENAR
 
 # Yaprağın sol üst köşesini büyük basar: tarifin şekli.
 iş büyük_bas(x, y, çap)
-    eğer x < 34 ve y < 57: damla(14140 + x * 168, 3480 + y * 168, çap * 24)
+    eğer x < 34 ve y < 35: damla(14140 + x * 168, 3480 + y * 168, çap * 24)
 
 iş sütuna_yaz(m, y)
     Hedef = ARKA
@@ -188,11 +190,11 @@ iş arka_yüzü_bas(veri, uzun)
     yaprağı_hazırla(veri, uzun, 0, 0, 3, 1)
     işaretleri_gez(büyük_bas)
     gözeleri_gez(büyük_bas)
-    sütuna_yaz("*Öbür yüzün sol üst köşesi, 7,6 kat büyük: okuduğunla karşılaştır.*", 13060)
+    sütuna_yaz("*Öbür yüzün sol üst köşesi, 7,6 kat büyük: okuduğunla karşılaştır.*", 9364)
     akıl = dosya("akıl")
     eğer değil akıl: dön
-    sütuna_yaz("*Bu yaprak Meddah'ın aklı. Bilgisayar açılınca ona göster, seninle konuşsun.*", 14080)
-    yaprak_kur(9, 21, ONARIM)
+    sütuna_yaz("*Bu yaprak Meddah'ın aklı. Bilgisayar açılınca ona göster, seninle konuşsun.*", 10384)
+    yaprak_kur(10, 27, ONARIM)
     dosyayı_paketle(akıl)
     resmini_çiz(akıl)
     yaprağı_bas(1, 0, 1, SÜTUN_KENARI + SÜTUN_ENİ * 2 + (312 * 19 - Yaprak_eni * GÖZE) / 2,

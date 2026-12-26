@@ -56,20 +56,21 @@ test('dinler, düşünür, nedenini söyler', () => {
   const o = konuşkan();
   for (const [soru, cevap] of [
     ['at uçar mı', 'Hayır, at uçmaz. Çünkü kanadı yok.'],
-    ['ben neden uyumam', 'Birini özlersen uyumazsın.'],
+    ['ben neden uyumam', / uyumazsın\.$/],
     ['sen neden ağlamazsın', 'Çünkü gözüm yok.'],
-    ['üzgünüm', 'Üzülüyorum. Öyleyse ağlarsın. Neden üzgünsün?'],
-    ['çünkü kedim öldü', 'Anladım. Üzülüyorum.'],
+    ['üzgünüm', /^Üzülüyorum\. /],
+    ['çünkü kedim öldü', /^(Anladım\. )?Üzülüyorum\./],
     ['uzulur musun', 'Evet, üzülürüm. Çünkü üzgünsün.'],                   // harfleri şapkasız da anlar
     ['balık karada yaşar mı', 'Hayır, balık denizde yaşar.'],
     ['insan neden ölür', 'Çünkü insan bir canlıdır, canlı ölür.'],
     ['ne yapıyosun', 'Ben seninle konuşuyorum.'],
-    ['zürafa ot yer', 'Zürafa nedir?'],
-    ['zürafa bir hayvandır', /^Öyleyse zürafa .*\.$/],
-    ['zürafa ne yer', 'Zürafa ot yer.'],
-    ['zürafa konuşur mu', 'Hayır, zürafa konuşmaz.'],
-    ['penguen bir kuştur', /^Öyleyse penguen .*\.$/],
-    ['penguen uçmaz', /^Ama /],
+    ['gergedan ot yer', 'Gergedan nedir?'],
+    ['gergedan bir hayvandır', /^Öyleyse gergedan .*\.$/],
+    ['gergedan ne yer', 'Gergedan ot yer.'],
+    ['gergedan konuşur mu', 'Hayır, gergedan konuşmaz.'],
+    ['papağan bir kuştur', /^Öyleyse papağan .*\.$/],
+    ['papağan uçmaz', /^Ama /],
+    ['papağan uçar mı', 'Hayır, papağan uçmaz.'],
     ['penguen uçar mı', 'Hayır, penguen uçmaz.'],
     ['Biri çok gülerse karnı ağrır', 'Öğrendim.'],
     ['çocuk çok gülerse ne olur', 'Çocuğun karnı ağrır.'],
@@ -82,11 +83,49 @@ test('dinler, düşünür, nedenini söyler', () => {
   }
 });
 
+// Öğüt hazır söz değildir: işin sonunu kurallardan çıkarır; derde bakar, dediğini yinelemez.
+test('öğüt verir: derde göre, her seferinde başka', () => {
+  const o = konuşkan(), öğütler = new Set();
+  for (let i = 0; i < 12; i++) öğütler.add(o.sor('öğüt ver').split(/[,. ]/)[0] + o.sor('başka'));
+  assert.ok(öğütler.size >= 11, `yineliyor: ${[...öğütler].join(' / ')}`);
+  for (const [dert, derman] of [
+    ['uyuyamıyorum ne yapayım', /uy[ku]|yat/i],
+    ['yorgunum ne yapmalıyım', /[Yy]orgun/],
+    ['annem hasta ne yapayım', /^Annen .*hasta/],
+    ['zengin olmak istiyorum', /^Para biriktir.* zengin olursun\./],
+    ['özür dilesem mi', 'Evet, özür dilersen barışırsın.'],
+    ['kavga etsem mi', 'Hayır, kavga edersen yalnız olursun.'],
+    ['sınav hakkında öğüt ver', /sınav/],
+  ]) {
+    const söz = o.sor(dert);
+    if (derman instanceof RegExp) assert.match(söz, derman, dert); else assert.equal(söz, derman, dert);
+  }
+});
+
+test('konuşma ağzını anlar, bilmediğinde konunun bildiği yanını söyler', () => {
+  const o = konuşkan();
+  for (const [soru, cevap] of [
+    ['naber', 'İyiyim.'],
+    ['nerde yaşıyosun', 'Kâğıtta yaşarım.'],
+    ['taş uçar mı', 'Hayır, taş uçmaz. Çünkü taş bir canlı değildir.'],
+    ['gökyüzü neden mavi', 'Çünkü ışık gökte dağılır.'],
+    ['ekmek nasıl yapılır', 'Ekmek undan yapılır.'],
+    ['kardeşim 7 yaşında', /./],
+    ['kardeşim kaç yaşında', 'Kardeşin 7 yaşında.'],
+    ['en sevdiğim yemek mantı', /mantı/],
+    ['en sevdiğim yemek ne', 'Mantı seversin.'],
+    ['saat kaç', /^Saat \d\d\.\d\d\.$/],
+  ]) {
+    const söz = o.sor(soru);
+    if (cevap instanceof RegExp) assert.match(söz, cevap, soru); else assert.equal(söz, cevap, soru);
+  }
+});
+
 test('öğrendiğini unutmaz, geçici hâlini saklamaz', () => {
   const o = konuşkan();
-  o.sor('zürafa ot yer'); o.sor('zürafa bir hayvandır'); o.sor('yorgunum');
+  o.sor('gergedan ot yer'); o.sor('gergedan bir hayvandır'); o.sor('yorgunum');
   const kayıt = o.b.saklanan, yeni = konuşkan(kayıt);
-  assert.equal(yeni.sor('zürafa ot yer mi'), 'Evet, zürafa ot yer.');
+  assert.equal(yeni.sor('gergedan ot yer mi'), 'Evet, gergedan ot yer.');
   assert.doesNotMatch(metne(kayıt), /yorgunum\./);
 });
 

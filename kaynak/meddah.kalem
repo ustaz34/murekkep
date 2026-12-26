@@ -133,7 +133,7 @@ iş son_ünlü()
         eğer s >= 0: dön s | İnce
     dön 0
 
-iş harf_koy(h): Uç{0} = h; Uç += 1; Yumuşak = 0; Uç{0} = 0
+iş harf_koy(h): Uç{0} = h; Uç += 1; Yumuşak = 0; Düşen = 0; Uç{0} = 0
 
 # Eki uydurarak ekler. A: a e, I: ı i u ü, D: d t; Y S N V kaynaştırır, U ünlüden sonra düşer,
 # J kendinden önceki ünlüyü yutar, Q yalnız iyelikten sonra n olur, K iki ünlü arasında yumuşar.
@@ -172,7 +172,7 @@ iş ekle(e)
                 eğer i == 3 ve Uç{-2} == 'n': Uç{-1} = 'g'
             eğer Düşen: Uç{-2} = Uç{-1}; Uç -= 1
             harf_koy(ek)
-            Düşen = 0; İnce = 0
+            İnce = 0
 
 iş kökü_al(k)
     Uç = metin_kopyala(Kurulan, k[SÖZ])

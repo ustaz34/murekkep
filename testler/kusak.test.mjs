@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { KÖK, DOLAP, Başsız, dolapYap, kaynağıOku, sistemiDerle } from '../araclar/ortak.mjs';
+import { KÖK, DOLAP, Başsız, dolapYap, kaynağıOku, sistemiDerle, meddahınAklı } from '../araclar/ortak.mjs';
 import { görüntü } from '../araclar/yap.mjs';
 import { bölümler, kâğıtBiçimi } from '../okuyucu/araclar/bas.mjs';
 import { WasmMakine } from '../okuyucu/makine-wasm.js';
@@ -43,8 +43,10 @@ function okut({ en, boy, damlalar }, yırtık) {
 }
 const aynı = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
 
+// Dolapta Meddah'ın aklı ile okurun bir yazısı da durur: bellek yine yetmelidir.
 test('kâğıttan uyanan bilgisayar kendinin tıpkısını basar', async () => {
-  assert.ok(aynı(okut(await bastır(ana), 1), ana), 'basılan, basandan farklı');
+  const dolap = { akıl: meddahınAklı(), roman: new Uint8Array(30000).fill(97) };
+  assert.ok(aynı(okut(await bastır(ana, dolap), 1), ana), 'basılan, basandan farklı');
 });
 
 test('değişen bilgisayar basılır, çocuğu değişmiş doğar, torunu çocuğun tıpkısıdır', async () => {

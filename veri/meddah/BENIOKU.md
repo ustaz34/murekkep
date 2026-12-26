@@ -1,6 +1,6 @@
 # Meddah: önce anlam, sonra söz
 
-Meddah konuşur, masal anlatır, şiir söyler, neden öyle düşündüğünü açıklar. İçinde sinir ağı, dil
+Meddah konuşur, öğüt verir, masal anlatır, şiir söyler, neden öyle düşündüğünü açıklar. İçinde sinir ağı, dil
 modeli, istatistik ya da hazır cümle yoktur. Aklı iki dosyadır; ikisi birlikte sıkışır, kâğıdın
 arkasındaki tek yaprağa sığar.
 
@@ -22,6 +22,14 @@ Dilbilgisi ile konuşma ekranı ön yüzdedir: [`kaynak/meddah.kalem`](../../kay
    Evet, martı görür. Çünkü hayvanın gözü var.
 > sen ağlar mısın
    Hayır, ağlamam. Çünkü gözüm yok.
+> annem hasta ne yapayım
+   Annen çorba içmeli. Çünkü annen hasta.
+> özür dilesem mi
+   Evet, özür dilersen barışırsın.
+> kavga etsem mi
+   Hayır, kavga edersen yalnız olursun.
+> taş uçar mı
+   Hayır, taş uçmaz. Çünkü taş bir canlı değildir.
 ```
 
 Bu cevapların hiçbiri bir yerde yazılı değildir. Kitapta "Biri ötekini severse ötekini özler",
@@ -44,6 +52,16 @@ Bu cevapların hiçbiri bir yerde yazılı değildir. Kitapta "Biri ötekini sev
    Kuş bir hayvansa hayvanın bildiği her şey kuşta da vardır; tavuk için ayrıca "uçmaz" yazıyorsa
    yakındaki bilgi uzaktakini yener.
 5. **En son cümle kurulur.** Önermeyi çekimler, sırasına koyar, bilineni "o" diye anar.
+
+**Öğüt** bir işin sonunu düşünmektir. Kitapta hangi sözün tadının iyi, hangisinin kötü olduğu yazar
+("mutlu" iyi, "yorul" kötü, "bit" tersine çevirir); cümleninki bunlardan çıkar: "param bitti" iyi
+bir şeyin bitmesidir, "uyuyamıyorum" yapamamaktır, ikisi de derttir. Meddah yapılabilecek her işin
+sonunu kurallardan bulur; sonu iyiyse önerir, kötüyse vazgeçirir, derdin varsa onu gidereni seçer.
+Söylediğini uzun süre yinelemez. "Neden" dersen dayandığını, "başka" dersen bir yenisini söyler.
+
+**Bilmediğinde** susmaz: konunun bildiği bir yanını söyler, tanımadığı sözü sorar, cansızın canlı işi
+yapmayacağını kendisi çıkarır. Bir şeyi sevip sevmediğine de o an karar verir, sonra kararından
+dönmez. "napim", "nerde", "bişey" gibi konuşma ağzını da kitabındaki bir satırdan tanır.
 
 **Masal** önce yaşanır, sonra anlatılır. Bir kahraman ile bir dert seçilir; masal kuralları olayları
 birbirinden doğurur ("hırsız çalarsa biri aç kalır"). Yolda yardım edilen, dara düşünce yardıma
@@ -69,11 +87,12 @@ Aşağıdaki masal ile şiirler ilk denemede çıkanlardır.
 
 ## Sınırları
 
-- **Az şey bilir.** Beş yüz elli kadar kök, üç yüz kadar olgu, yüz yetmiş kadar kural. Gerisi için
-  "Bilmiyorum" der, ya da sorar: "Robot nedir?". Bir şeyin kanadını, gözünü, ayağını
+- **Az şey bilir.** Bin kadar kök, beş yüze yakın olgu, üç yüze yakın kural. Kitabını hiç görmemiş
+  birine yazdırılan 120 sözün 10'una "Bilmiyorum" dedi; önceki sürüm aynı listede 44'üne demişti.
+  Bilmediğini sorar da: "Gergedan nedir?". Bir şeyin kanadını, gözünü, ayağını
   duymadıysa yok sayar; bazen yanılır.
 - **Kısa cümleleri anlar.** İç içe uzun cümlede, deyimde, şakada yolunu kaybeder; "neden" sorusunun
-  yersiz kaçtığı da olur.
+  yersiz kaçtığı, konunun yanından konuştuğu da olur. Verdiği öğüt hekim ya da uzman sözü değildir.
 - **Söylediğine inanır.** Ona yanlış bir şey öğretirsen yanlıştan doğru sonuç çıkarır.
 - **Sözlüğü, kitabı ve çekim kuralları ona verilmiştir**, kendi bulmamıştır. Kendisinin olan, bunlardan
   çıkardığı düşünceler ile kurduğu cümlelerdir.
@@ -84,8 +103,9 @@ Aşağıdaki masal ile şiirler ilk denemede çıkanlardır.
 ## Denemek, değiştirmek
 
 Meddah'ın dolaptaki "akıl" dosyasını Kâtip'le aç: sonunda kitabı durur. Bir satır ekle, sakla,
-Meddah'ı yeniden uyandır. Sözlükteki imler: `'` yumuşar, `*` ünlüsü düşer, `^` ince ek alır, `+`
-geniş zamanı dardır, `~` "n" ister.
+Meddah'ı yeniden uyandır. "hoş", "nahoş" satırları sözlerin tadını, "ağız"
+satırları konuşma dilinin karşılıklarını verir. Sözlükteki imler: `'` yumuşar, `*` ünlüsü düşer,
+`^` ince ek alır, `+` geniş zamanı dardır, `~` "n" ister.
 
 Sınamalar: [`testler/meddah.test.mjs`](../../testler/meddah.test.mjs). İçlerinden biri, programda iki
 sözden uzun metin bulunmadığını ve masal cümlelerinin kitapta geçmediğini denetler.
