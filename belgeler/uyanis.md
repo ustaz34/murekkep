@@ -32,7 +32,7 @@ yırtılıp atılabilir.
 
 ## 3. Tek bir sayı
 
-Üç yaprağın baytları yan yana konunca 69.292 baytlık bir dizi çıkar. Baştaki 496 bayt küçük
+Üç yaprağın baytları yan yana konunca 69.904 baytlık bir dizi çıkar. Baştaki 496 bayt küçük
 bir programdır: tohum. Gerisi tek bir sayıdır. 0 ile 1 arasında, ikilik yazılışı 550.368 basamak
 süren bir kesir.
 
@@ -57,7 +57,7 @@ işe hiçbir şey bilmeden başlar: Türkçeyi de Kalem'i de açtıkları harfle
 
 Harflerin altındaki çubuklar, o harfin kâğıtta kaç nokta tuttuğudur. Sözcüklerin başı pahalı, gerisi
 ucuzdur; “döngü”nün “n”sinden sonrası neredeyse bedava. Ortalaması harf başına 1,8 nokta. Kaynak
-kodun 290.212 harfi böyle 64.213 bayta iner; açıklamalar da dahil.
+kodun 293.829 harfi böyle 64.827 bayta iner; açıklamalar da dahil.
 *Kaynağı: [`kaynak/model.kalem`](../kaynak/model.kalem).*
 
 ## 5. Tohum
@@ -77,7 +77,7 @@ model, derleyici. Üçünün kaynağı da kâğıttadır.
 ## 6. Derleyici
 
 Derleyici, dolapta duran bütün kaynağı baştan sona okur ve makine koduna çevirir: yazı tipleri, çizim,
-ses, sayfalar, uygulamalar. 6.498 satır, bir saniyenin altında. Sonra son satırı yürütür ve kapağa
+ses, sayfalar, uygulamalar. 6.588 satır, bir saniyenin altında. Sonra son satırı yürütür ve kapağa
 bir damla düşer.
 
 Derleyicinin kendi kaynağı da o satırların içindedir. Yani açılan sistem, kendi derleyicisini de

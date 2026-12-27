@@ -12,6 +12,7 @@ sabit GÖZE = 22, PUL_ENİ = 15, PUL_BOYU = 21, ONARIM = 56, YAPRAK_ARASI = 21
 # Kâğıdı okuyan sayfa; araclar/adres.mjs yazar.
 sabit KAREKOD_ENİ = 25
 Adres = "ustaz34.github.io/murekkep"
+sabit BASKI_ADI = "1. baskı, 2026", ZEYİLLİ_ADI = "1. baskı, zeyilli"
 Karekod = "OCEIO1::;@MJG8GMBO9GM:J9G1JJ:@O;EJO0H820;67I=I8KNI>C1@K8<FC@330L4HIGMLINO08>4M;2G:9NG08:2MOK>:G12E21MB;N7MJ9G9MB6BB1JNO@O;02A"
 
 # Dosyaları, çalışan sistemden bağımsız bir program olarak (kod, veri, genel) adreslerine derler;
@@ -149,6 +150,8 @@ iş üstlüğü_bas(y)
     alt = paragraf("Karekodu telefonuna okut, açılan sayfadan bu kâğıdın fotoğrafını çek. Dört parçadan biri yitse de açılır.", 0, 0, 330)
     yazı(Defter, KALIN)
     konum(0, alt + 6); yaz_metin(Adres)
+    yazı(Defter, EĞİK)
+    sağa_yasla([BASKI_ADI, ZEYİLLİ_ADI][Zeyilli], 330, alt + 6)
     resmi_bas(ARKA, EN, alt + 30, 12950, y, 16)
     sil()
     döngü i = 0 .. KAREKOD_ENİ * KAREKOD_ENİ
@@ -278,14 +281,68 @@ iş dosyayı_bas(d)
     yaprak_kur(PUL_ENİ, PUL_BOYU, ONARIM)
     sayfa("Matbaa")
     kâğıdı_ser(75, 36)
+    eğer aynı(d[D_AD], "zeyil")
+        sütuna_yaz(BASKI_ADI, 900)
+        sütuna_yaz("Kâğıttan sonra değişenler. Önce kâğıdı okut; Matbaa'da \"Bir yaprak oku\" de, bunu göster.", 1300)
     resmini_çiz(d)
     yaprakları_bas(1, (Paket_boyu + Yük - 1) / Yük)
     kâğıdı_çıkar()
     döngü kare(): geç
 
+# Zeyil, kâğıt basıldıktan sonra değişen dosyalardır: kendi yaprağına basılır, asıl kâğıdın yanında
+# durur. Kâğıttaki bilgisayar onu okuyunca kendini yeniden derler, yeni hâline geçer.
+iş değişmiş_mi(d): dön d[D_METİN] >= Kayıtlar ve (d < Dosyalar + Asıl_sayısı * 16 veya aynı(d[D_AD], "akıl"))
+iş zeyili_bas(d)
+    m = yer(Kayıtlar[1] + 64)
+    m[0] = Kâğıt_özeti
+    p = m + 4
+    döngü d = Dosyalar .. Dosyalar + Dosya_sayısı * 16 adım 16
+        eğer değişmiş_mi(d)
+            p[0] = d[D_BOY] + 36 & -4
+            p[1] = d[D_BOY]
+            metin_kopyala(p + 8, d[D_AD])
+            kopyala(p + 32, d[D_METİN], d[D_BOY])
+            p += p[0]
+    d = yer(16)
+    d[D_AD] = "zeyil"; d[D_METİN] = m; d[D_BOY] = p - m
+    dosyayı_bas(d)
+
+# Zeyildekinin önüne geçen kayıt: okur o dosyayı değiştirmiştir.
+iş gölgeleyen()
+    z = kaydı("zeyil")
+    r = z + 36
+    döngü r < z + 32 + z[1]
+        k = kaydı(r + 8)
+        eğer k: dön k
+        r += r[0]
+    dön 0
+
+iş zeyili_al(t)
+    paketi_kaldır("zeyil", t)
+    sayfa("Zeyil")
+    m = "Bu zeyil başka bir baskının."
+    eğer Zeyilli
+        eğer gölgeleyen()
+            y = paragraf("Zeyildeki bir dosya dolabında da var. Zeyildeki onun yerine geçsin mi?", 24, 60, 312) + 10
+            döngü gölgeleyen() ve kare()
+                eğer düğme("Geçsin", 24, y, 152): döngü gölgeleyen(): dosya_sil(gölgeleyen() + 8)
+                eğer düğme("Benimki kalsın", 184, y, 152): çık
+        dolabı_sakla()
+        paragraf("Bilgisayar yeniden kuruluyor…", 24, 120, 312)
+        kare()
+        sistemi_derle()
+        eğer Kurulacak: bilgisayarı_kur()
+        m = "Bu zeyil kurulamadı."
+    dosya_sil("zeyil")
+    dolabı_sakla()
+    sayfa("Zeyil")
+    paragraf(m, 24, 60, 312)
+    döngü kare(): geç
+
 iş yaprağı_oku()
     t = yer(0x40000)
     eğer aygıt(6, t, 0x40000) < 28: dön
+    eğer aynı(t, "zeyil"): zeyili_al(t); dön
     kopyala(TAMPONLAR, t, 24)
     eğer sor("Dolaba hangi adla konsun?", TAMPONLAR, 23): paketi_kaldır(TAMPONLAR, t)
 
@@ -303,8 +360,9 @@ iş bilgisayarı_bas()
     g = görüntüyü_kur()
     uzun = g[3]
     yaprak_kur(PUL_ENİ, PUL_BOYU, ONARIM)
-    eğer uzun > Yük * 3
+    eğer değil g veya uzun > Yük * 3
         tampona(TAMPONLAR); yaz "Sığmadı: {uzun} bayt, yer {Yük * 3}.",; tampondan()
+        eğer değil g: metin_kopyala(TAMPONLAR, "Bellek yetmedi: dolaptan büyük bir dosyayı sil.")
         altına_yaz(TAMPONLAR)
         döngü kare(): geç
         dön
@@ -345,8 +403,12 @@ iş matbaa()
         eğer değil dosya("akıl"): ü = paragraf("*Meddah'ın aklı dolapta yok, arka yüzdeki yeri boş kalacak.*", 24, ü, 312)
         ü = paragraf("Yazdığın bir şey de kendi yaprağına sığar: kâğıda bas, sakla, birine ver; ya da ekranda göster, başka bir telefon karşıdan okusun.", 24, ü + 8, 312)
         f = 0; d = 0
+        değişen = 0
+        döngü i = Dosyalar .. Dosyalar + Dosya_sayısı * 16 adım 16: değişen |= değişmiş_mi(i)
+        ü += değişen * 28
         döngü değil f
             eğer düğme("Bu bilgisayarı bas", 24, y + 10, 312): f = bilgisayarı_bas
+            eğer değişen: eğer düğme("Değişenleri zeyil olarak bas", 24, ü - 20, 312): f = zeyili_bas
             j = ü + 10
             i = Dosyalar + Dosya_sayısı * 16
             döngü i > Dosyalar ve j < 450

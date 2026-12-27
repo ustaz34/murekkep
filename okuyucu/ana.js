@@ -9,7 +9,7 @@ import { Okuma } from './okuma.js';
 import { MakineSayfası } from './makine-sayfasi.js';
 import { Matbaa } from './matbaa.js';
 import { geçiş, gözeNoktaları } from './gecis.js';
-import { Dolap, yaz, oku, tercih } from './saklama.js';
+import { Dolap, yaz, oku, tercih, özet } from './saklama.js';
 import { Ses } from './ses.js';
 
 const bul = (s) => document.querySelector(s);
@@ -127,6 +127,25 @@ async function kapaktanAç(al) {
   } finally { açılıyor = false; }
 }
 
+// Okunan kâğıt eski bir baskıysa hangisinin açılacağını sorar; okur bir şey demezse kâğıttaki açılır.
+// Zeyilini okumuş olana sorulmaz.
+async function hangisi(veri) {
+  const baskı = gömülü.baskılar.find(({ öz }) => öz === özet(veri)), yeni = await gömülüGörüntü();
+  if (!baskı || özet(yeni) === baskı.öz) return veri;
+  await dolap.aç();
+  if (dolap.içinde('zeyil')) return veri;
+  const p = bul('#eski');
+  p.querySelector('h2').textContent = sözcük('eski.başlık', { ad: baskı.ad });
+  p.querySelector('a').hidden = !baskı.zeyil;
+  p.returnValue = '';
+  p.showModal();
+  p.querySelector('[data-iş="kâğıttaki"]').focus();
+  await new Promise((bitti) => { p.addEventListener('close', bitti, { once: true }); });
+  if (p.returnValue !== 'yenisi') return veri;
+  kâğıtsız = true;
+  return yeni;
+}
+
 // Fotoğraftan açılış
 async function kâğıdıOku(dosyalar) {
   if (okuma.açık) return;
@@ -145,7 +164,8 @@ async function kâğıdıOku(dosyalar) {
   // Yaprakların kâğıttaki yeri; başka boydaki yapraklar kâğıdın ortasına dizilir.
   const biçim = m === gömülü.biçim.m && n === gömülü.biçim.n ? gömülü.biçim
     : { m, n, ara, göze, sol: (KÂĞIT_ENİ - (2 * S + ara) * göze) / 2, üst: (KÂĞIT_BOYU - (2 * T + ara) * göze) / 2 };
-  await bilgisayarıAç(sonuç.veri, () => ({
+  const açılacak = await hangisi(sonuç.veri);
+  await bilgisayarıAç(açılacak, () => ({
     levhalar: levhalar.map((l) => ({ tuval: l.tuval, nereden: l.nereden, nereye: yaprakKöşeleri(biçim, l.no) })),
     noktalar: () => {
       const hepsi = [];
@@ -215,6 +235,7 @@ function pusulalarıKur() {
     iş(yer, 'kapak', () => { kapat(); history.back(); });
   }
   iş('#diğer', 'kapat', kapat);
+  for (const ad of ['yenisi', 'kâğıttaki']) iş('#eski', ad, () => bul('#eski').close(ad));
   const negatif = bul('[data-iş="negatif"]');
   negatif.setAttribute('aria-pressed', makine.negatifMi);
   negatif.addEventListener('click', () => { makine.negatif(!makine.negatifMi); negatif.setAttribute('aria-pressed', makine.negatifMi); ölçüleriKur(); });

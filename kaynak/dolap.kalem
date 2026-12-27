@@ -23,26 +23,40 @@ iş dosya(ad)
         eğer aynı(d[D_AD], ad): dön d
     dön 0
 
+# Okurun kaydı; yoksa 0
+iş kaydı(ad)
+    r = Kayıtlar + 8
+    döngü r < Kayıtlar + Kayıtlar[1]
+        eğer aynı(r + 8, ad): dön r
+        r += r[0]
+    dön 0
+
+iş kayıtları_kat(r, son, tür)
+    döngü r < son
+        d = dosya(r + 8)
+        eğer d: d[D_METİN] = r + 32; d[D_BOY] = r[1]; d[D_TÜR] |= tür >> 1
+        yoksa: dosya_ekle(r + 8, r + 32, r[1], tür)
+        r += r[0]
+
+# Zeyil kâğıtla okurun yazdıkları arasına girer: "zeyil" adlı kaydın ilk sözcüğü hangi kâğıda
+# yazıldığını söyler, ardındaki kayıtlar o kâğıttaki adaşlarının yerine geçer. Kayıt silinirse
+# kâğıttakiler geri gelir.
 iş dolabı_tazele()
     kopyala(Dosyalar, Asıllar, 2048)
     Dosya_sayısı = Asıl_sayısı
-    r = Kayıtlar + 8
-    döngü r < Kayıtlar + Kayıtlar[1]
-        d = dosya(r + 8)
-        eğer d: d[D_METİN] = r + 32; d[D_BOY] = r[1]; d[D_TÜR] |= DEĞİŞTİ
-        yoksa: dosya_ekle(r + 8, r + 32, r[1], OKURUN)
-        r += r[0]
+    z = kaydı("zeyil")
+    Zeyilli = z > 0 ve z[8] == Kâğıt_özeti
+    eğer Zeyilli: kayıtları_kat(z + 36, z + 32 + z[1], KÂĞITTAN)
+    kayıtları_kat(Kayıtlar + 8, Kayıtlar + Kayıtlar[1], OKURUN)
 
 iş dolabı_sakla(): aygıt(7, Kayıtlar, Kayıtlar[1])
 
 # Okurun kaydını atar; kâğıttaki adaşı yeniden görünür.
 iş dosya_sil(ad)
-    r = Kayıtlar + 8
-    son = Kayıtlar + Kayıtlar[1]
-    döngü r < son ve değil aynı(r + 8, ad): r += r[0]
-    eğer r < son
+    r = kaydı(ad)
+    eğer r
         n = r[0]
-        kopyala(r, r + n, son - r - n)
+        kopyala(r, r + n, Kayıtlar + Kayıtlar[1] - r - n)
         Kayıtlar[1] -= n
     dolabı_tazele()
 
@@ -94,4 +108,5 @@ iş dolabı_aç()
     Kayıtlar[0] = 0
     aygıt(8, Kayıtlar, ÖZ - Kayıtlar)
     eğer Kayıtlar[0] != DOLAP_İMİ: Kayıtlar[0] = DOLAP_İMİ; Kayıtlar[1] = 8
+    Kâğıt_özeti = crc32(ÖZ, ÖZ[3])
     dolabı_tazele()

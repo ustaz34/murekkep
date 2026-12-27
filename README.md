@@ -52,16 +52,16 @@ var; sayfadan sayfaya yaprak çevirerek geçilir. Renk yok; mürekkep ya var ya 
 
 Kâğıtta derlenmiş program neredeyse yoktur. 496 baytlık bir tohum, onun açtığı küçük bir model,
 kendini derleyen bir derleyici ve gerisi, açıklamalarına kadar, **kaynak kod**. Bilgisayar her açılışta
-6.498 satırın hepsini baştan derler.
+6.588 satırın hepsini baştan derler.
 
 | | bayt |
 |---|---:|
-| Sistemin bütün kaynağı, açıklamalarıyla | 290.212 |
-| aynısı, bu iş için yazılmış sıkıştırıcıdan geçince | 64.213 |
-| derleyicinin makine kodu ile sözcükleri, sıkışmış | 3.412 |
+| Sistemin bütün kaynağı, açıklamalarıyla | 293.829 |
+| aynısı, bu iş için yazılmış sıkıştırıcıdan geçince | 64.827 |
+| derleyicinin makine kodu ile sözcükleri, sıkışmış | 3.410 |
 | kaynağı açan model, sıkışmış | 1.171 |
 | hepsini başlatan tohum, olduğu gibi | 496 |
-| **kâğıttaki toplam** | **69.292** |
+| **kâğıttaki toplam** | **69.904** |
 | kâğıdın alabildiği | 70.446 |
 
 Uyanış şöyle olur:
@@ -92,6 +92,22 @@ bayt aynısı çıkmazsa sınama kırılır.
 
 Bir de şunu dene: Kâtip'te `içindekiler` dosyasını aç, bir sözü değiştir, sistemi yeniden kur, sonra
 bas. Çıkan kâğıttan açılan bilgisayar senin sözünü taşır.
+
+## Duvardaki kâğıt eskimez
+
+Basıp çerçevelediğin kâğıt değişmez; köşesinde hangi baskı olduğu yazar. Sonradan gelen yenilik eski
+kitaplardaki gibi bir **zeyil**, yani ektir: yalnız değişen dosyaları taşıyan küçük bir yaprak. Önce kâğıdı
+okutursun, sonra Matbaa'da “Bir yaprak oku” deyip zeyili gösterirsin. Bilgisayar değişen dosyaları alır, kendini
+yeniden derler ve o telefonda hep yeni hâliyle açılır. Ne sunucu ister ne internet: kâğıdı kâğıt günceller.
+
+- Zeyil kâğıdın üstüne yazmaz. Kâtip'te “zeyil” dosyasını silersen kâğıttaki ilk hâl geri gelir.
+- Her zeyil tek bir baskınındır; başka kâğıda uymaz. Hep o baskıdan bu yana değişen her şeyi taşır,
+  bu yüzden yalnız sonuncusu gerekir.
+- Kendi değişikliklerini de Matbaa'dan zeyil olarak basıp aynı kâğıdı olan birine verebilirsin.
+- Site eski bir baskı okuyunca sorar: kâğıttaki mi açılsın, yenisi mi?
+
+[Zeyil sınaması](testler/zeyil.test.mjs) bunu baştan sona yapar: zeyili bir makineye bastırır, fotoğrafını kâğıttan
+açılmış başka bir makineye okutur; onun bastığı kâğıt yeni sürümle bayt bayt aynı olmalıdır.
 
 ## Kalem
 

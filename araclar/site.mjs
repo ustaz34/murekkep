@@ -18,6 +18,7 @@ import { TR } from '../okuyucu/sozler.js';
 import { özet } from '../okuyucu/saklama.js';
 import { pdfYap } from '../okuyucu/pdf.js';
 import { bağla } from '../okuyucu/araclar/bagla.mjs';
+import { baskılar, zeyilBas } from './zeyil.mjs';
 import { bastır, bölümler, kâğıtBiçimi, önYüz, damlalarıSıkıştır } from '../okuyucu/araclar/bas.mjs';
 import { hurufatOku, yazıTipi, SİMGE } from '../okuyucu/araclar/hurufat.mjs';
 import { sekmeSimgesi, uygulamaSimgesi } from '../okuyucu/araclar/resim.mjs';
@@ -40,17 +41,22 @@ const yazılan = new Map(), yaz = (ad, içerik) => { writeFileSync(join(çıktı
 
 // ---------------------------------------------------------------- kâğıt
 
+// Yazdırılan kâğıt son baskıdır. Ondan sonra bir şey değiştiyse yenisi basılmaz, zeyili basılır.
+const baskı = görüntü.length < 200000 ? baskılar().findLast((b) => b.görüntü) : null, kâğıttaki = baskı?.görüntü ?? görüntü;
+const zeyil = baskı && zeyilBas(baskı);
+if (zeyil) yaz('zeyil.pdf', await pdfYap([{ ...zeyil, damlalar: Int32Array.from(zeyil.damlalar.flat()) }]));
+
 // Kâğıdı makinenin kendisi basar. Üstündeki yazılar, kapaktaki kâğıda da konmak üzere saklanır.
 const biçim = kâğıtBiçimi(), ÜSTLÜK = join(KÖK, 'okuyucu/ustluk.txt');
 let üstlük = existsSync(ÜSTLÜK) ? readFileSync(ÜSTLÜK, 'utf8') : '';
 if (seçenek.pdf && üstlük) yaz('murekkep.pdf', readFileSync(seçenek.pdf));
 else {
   let ön, arka;
-  try { [ön, arka] = bastır(görüntü); } catch (e) {
+  try { [ön, arka] = bastır(kâğıttaki); } catch (e) {
     console.error(`Kâğıt basılamadı: ${e.message}\nYazdırılacak kâğıt hazırsa --pdf ile verilebilir.`);
     process.exit(1);
   }
-  const yüz = önYüz(ön, görüntü, biçim);
+  const yüz = önYüz(ön, kâğıttaki, biçim);
   üstlük = damlalarıSıkıştır(yüz.üstlük);
   writeFileSync(ÜSTLÜK, üstlük);
   yaz('murekkep.pdf', seçenek.pdf ? readFileSync(seçenek.pdf)
@@ -125,7 +131,7 @@ function sayfaYap(dosya, { adı, özeti, biçemler, betik, işçiler, gömülü 
 
 sayfaYap('index.html', {
   adı: 'sayfa.ad', özeti: 'sayfa.anlat', biçemler: ['stil.css'], betik: 'ana', işçiler: ['hoparlor-isci', 'oku-isci'],
-  gömülü: { görüntü: kodla(görüntü), sıkı, akıl: akıl.toString('base64'), akılÖzeti: özet(meddahınAklı()), wasm: readFileSync(join(KÖK, 'okuyucu/makine.wasm')).toString('base64'), hat, biçim, üstlük, bölümler: bölümler().map(({ ad, ne }) => [ad, ne.replaceAll("'", '’')]) },
+  gömülü: { baskılar: baskılar().map(({ ad, öz }) => ({ ad, öz, zeyil: !!zeyil && öz === baskı.öz })), görüntü: kodla(görüntü), sıkı, akıl: akıl.toString('base64'), akılÖzeti: özet(meddahınAklı()), wasm: readFileSync(join(KÖK, 'okuyucu/makine.wasm')).toString('base64'), hat, biçim, üstlük, bölümler: bölümler().map(({ ad, ne }) => [ad, ne.replaceAll("'", '’')]) },
 });
 // Geliştirirken gömülen ham görüntü kâğıda sığmaz, röntgeni de çekilemez.
 if (!sıkı) sayfaYap('rontgen.html', {
@@ -143,7 +149,7 @@ yaz('manifest.webmanifest', JSON.stringify({
   icons: [192, 512].flatMap((n) => ['any', 'maskable'].map((purpose) => ({ src: `ikon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose }))),
 }, null, 1));
 // Çevrimdışı saklananlar: paylaşım resmi dışında hepsi. Sürüm, içeriklerinin özetidir.
-const saklanan = [...yazılan].filter(([ad]) => ad !== 'paylasim.png'), sürüm = createHash('sha256'), İSTENİNCE = ['murekkep.pdf'];
+const saklanan = [...yazılan].filter(([ad]) => ad !== 'paylasim.png'), sürüm = createHash('sha256'), İSTENİNCE = ['murekkep.pdf', ...(zeyil ? ['zeyil.pdf'] : [])];
 for (const [ad, içerik] of saklanan) sürüm.update(ad).update(içerik);
 const liste = (l) => l.map((ad) => `'${ad === 'index.html' ? './' : ad}'`).join(', ');
 yaz('cevrimdisi.js', oku('cevrimdisi.js').replace('{sürüm}', sürüm.digest('hex').slice(0, 12))

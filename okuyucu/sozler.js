@@ -101,6 +101,10 @@ export const TR = {
   'diğer.kapak': 'Kapağa dön', 'diğer.kapak.ne': 'defter açık kalır',
   'diğer.kapat': 'Kapat',
 
+  'eski.başlık': 'Bu kâğıt: {ad}.',
+  'eski.anlat': 'Kâğıt basıldıktan sonra bilgisayar yenilendi. Hangisi açılsın?',
+  'eski.zeyil': 'Zeyilini yazdır: yeniliği kâğıdına ekleyen yaprak',
+  'eski.yenisi': 'Yenisi', 'eski.kâğıttaki': 'Kâğıttaki',
   'durdu.başlık': 'Makine durdu.',
   'durdu.anlat': 'Son yazdıkları:',
 
@@ -268,6 +272,10 @@ export const EN = {
   'diğer.kapak': 'Back to the cover', 'diğer.kapak.ne': 'the notebook stays open',
   'diğer.kapat': 'Close',
 
+  'eski.başlık': 'This sheet: {ad}.',
+  'eski.anlat': 'The computer has been updated since this sheet was printed. Which one shall I open?',
+  'eski.zeyil': 'Print its supplement: the leaf that adds the update to your paper',
+  'eski.yenisi': 'The new one', 'eski.kâğıttaki': 'The one on paper',
   'durdu.başlık': 'The machine stopped.',
   'durdu.anlat': 'Its last words:',
 

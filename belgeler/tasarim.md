@@ -36,6 +36,8 @@ açıldıktan sonra kâğıt çevrilip ona gösterilir.
 3. **Kendini çoğaltır.** Çalışan sistem kendi kaynağını derleyip sıkıştırıp yapraklara
    basabilir; sonuç özgün yapraklarla nokta nokta aynıdır. Değiştirirsen, basılan şey senin
    sürümündür: kâğıt üstünde çatallanma (fork).
+   Basılan kâğıt değişmez; yenilik, yalnız değişen dosyaları taşıyan bir **zeyil** yaprağıyla gelir ve
+   kâğıttan açılan bilgisayar kendini onunla yeniden kurar.
 4. **Tek renk.** Ekran 1 bittir: mürekkep var ya da yok. Gri tonlar nokta deseniyle (Bayer)
    elde edilir. Ekrandaki her şey kâğıda olduğu gibi basılabilir.
 5. **Dayanıklı.** Kâğıda kahve dökülse, üstü çizilse, bir çeyreği yırtılsa bile bilgisayar açılır.

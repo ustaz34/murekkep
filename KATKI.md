@@ -32,6 +32,14 @@ npm run site                     # okuyucu: yapim/site/index.html
 - Dışarıdan kütüphane, yazı tipi, resim ya da ses eklenmez. Her şey ya burada yapılmıştır ya da
   kamu malıdır, kaynağı yazılıdır.
 
+## Baskılar ve zeyiller
+
+Basılmış bir baskı değiştirilmez: görüntüsü [`baski/`](baski) içinde durur, sitedeki kâğıt da odur. Ondan sonra
+değişen her şey kendiliğinden bir zeyil yaprağına girer (`zeyil.pdf`). `node araclar/zeyil.mjs` son baskıdan bu
+yana neyin değiştiğini söyler. Zeyil var olan dosyaları değiştirir, yeni dosya ekleyemez; o zaman yeni bir baskı
+gerekir: `kaynak/matbaa.kalem` içindeki `BASKI_ADI` değişir, `npm run yap`, sonra
+`node araclar/zeyil.mjs dondur "2. baskı"`.
+
 ## Değişiklik göndermek
 
 Önce `npm test`. Davranış değiştiyse sınamasını da ekle, belgeyi de düzelt. Açıklamana ne

@@ -34,7 +34,7 @@ be torn off and thrown away.
 
 ## 3. A single number
 
-Put side by side, the bytes of three leaves make a sequence of 69,292 bytes. The first 496 of
+Put side by side, the bytes of three leaves make a sequence of 69,904 bytes. The first 496 of
 them are a small program: the seed. The rest is a single number, a fraction between 0 and 1 with
 550,368 binary digits.
 
@@ -59,8 +59,8 @@ start out knowing nothing: they learn both Turkish and Kalem from the letters th
 <img src="../resim/bedel.png" alt="A few lines of the source code; under each letter is a bar as long as the room the letter takes on paper.">
 
 The bars under the letters show how many dots each letter takes on the paper. The beginning of a word is
-expensive and the rest is cheap. On average a letter takes 1.8 dots. This is how the 290,212
-letters of the source, comments included, come down to 64,213 bytes.
+expensive and the rest is cheap. On average a letter takes 1.8 dots. This is how the 293,829
+letters of the source, comments included, come down to 64,827 bytes.
 *Source: [`kaynak/model.kalem`](../../kaynak/model.kalem), in Turkish.*
 
 ## 5. The seed
@@ -81,7 +81,7 @@ already compiled: the seed, the model and the compiler. The source of all three 
 ## 6. The compiler
 
 The compiler reads all the source from beginning to end and turns it into machine code: fonts, drawing,
-sound, pages, apps. 6,498 lines, in less than a second. Then it runs the last line, and a drop of ink
+sound, pages, apps. 6,588 lines, in less than a second. Then it runs the last line, and a drop of ink
 falls on the cover.
 
 The source of the compiler itself is among those lines. So the running system has compiled its own

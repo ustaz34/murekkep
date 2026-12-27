@@ -72,6 +72,7 @@ iş içindekiler(neden)
         çevir(1)
 
 defteri_aç()
+eğer Zeyilli ve (8)[0] == DOLAP: sistemi_derle(); eğer Kurulacak: bilgisayarı_kur()      # yeni hâliyle açılır
 kapak()
 çevir(-1)
 içindekiler(0)

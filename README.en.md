@@ -56,16 +56,16 @@ is there or it is not.
 
 There is almost no compiled code on the paper. There is a 496-byte seed, a small model that
 the seed unpacks, a compiler that can compile itself, and everything else is **source code**, comments
-included. The computer recompiles all 6,498 lines every time it boots.
+included. The computer recompiles all 6,588 lines every time it boots.
 
 | | bytes |
 |---|---:|
-| Source of the whole system, with comments | 290,212 |
-| the same after a compressor written for this job | 64,213 |
-| the compiler's machine code and word list, compressed | 3,412 |
+| Source of the whole system, with comments | 293,829 |
+| the same after a compressor written for this job | 64,827 |
+| the compiler's machine code and word list, compressed | 3,410 |
 | the model that unpacks the source, compressed | 1,171 |
 | the seed that starts it all, as it is | 496 |
-| **total on the paper** | **69,292** |
+| **total on the paper** | **69,904** |
 | what the paper can hold | 70,446 |
 
 This is what happens when you take the photo:
@@ -97,6 +97,15 @@ second generation is not byte for byte the first, the test fails.
 
 Then try this: open the file `içindekiler` in Kâtip, change a word, rebuild the system, and print. The
 computer that boots from the new sheet has your word in it.
+
+## The sheet on your wall does not go stale
+
+A sheet you have printed and framed never changes; its corner says which edition it is. Later updates come the
+way old Ottoman books were continued, as a **zeyil**, a supplement: a small leaf that carries only the files that
+changed. Read the sheet first, then choose “Bir yaprak oku” in Matbaa and show it the supplement. The computer
+takes the changed files, recompiles itself, and from then on starts in its new form on that phone. No server and
+no internet: paper updates paper. Delete the file `zeyil` in Kâtip and the original comes back. When the site reads
+an older edition it asks which one to open, the one on paper or the new one.
 
 ## The language
 

@@ -364,8 +364,8 @@ iş yarıda_kal(neden)
     kâtip()
     dön 0
 
-# Sistemin dolaptaki hâlini boş bir yere derleyip dener.
-iş sistemi_dene()
+# Sistemin dolaptaki hâlini boş bir yere derleyip dener. Yanlışı Hatalı adlı dosyadadır.
+iş sistemi_derle()
     anı_al()
     kaynak = yer(0xA0000)                                   # bütün metin; ardından kod ve veri
     son = dosyaları_diz(kaynak)
@@ -379,19 +379,28 @@ iş sistemi_dene()
         son{0} = 0
         yanlış = yanlışı_anlat(son + 1)
     anıya_dön()
-    eğer yanlış < 0
-        dipnot("Yanlış yok. Bilgisayarı yeniden kurmak için bir daha \E")
-        Kurulacak = kaynak
-    yoksa eğer değil aynı(ad, Açılan): dosyayı_al(ad)
+    Hatalı = ad
+    Kurulacak = (yanlış < 0) * kaynak
+    dön yanlış
+
+# Bilgisayar yerini derlenen hâline bırakır.
+iş bilgisayarı_kur()
+    aygıt(9, 0)
+    (4)[0] = 0xE000                                         # yarıda kesilirse baştan kurar
+    (8)[0] = Kurulacak
+    f = 0xE000
+    f()
+
+iş sistemi_dene()
+    yanlış = sistemi_derle()
+    k = Kurulacak
+    eğer k: dipnot("Yanlış yok. Bilgisayarı yeniden kurmak için bir daha \E")
+    yoksa eğer değil aynı(Hatalı, Açılan): dosyayı_al(Hatalı)
+    Kurulacak = k
     dön yanlış
 
 iş metni_çalıştır()
-    eğer Kurulacak
-        aygıt(9, 0)
-        (4)[0] = 0xE000                                     # yarıda kesilirse baştan kurar
-        (8)[0] = Kurulacak
-        f = 0xE000
-        f()
+    eğer Kurulacak: bilgisayarı_kur()
     kaydet()
     d = dosya(Açılan)
     yanlış = -1
@@ -678,6 +687,7 @@ iş kâtip()
         yoksa eğer istek == 10 ve d > 2 ve değil önce
             ad{0} = 0
             eğer d > 3: metin_kopyala(ad, d[D_AD])
+            eğer aynı(ad, "zeyil"): geç                      # yazı değildir
             eğer d > 3 ve d[D_BOY] == EKRAN_BOYU            # ekran boyundaki dosya bir resimdir
                 kopyala(EKRAN, d[D_METİN], EKRAN_BOYU)
                 döngü kare() ve değil Dokundu ve değil Tuş: Dokunuş = 0
